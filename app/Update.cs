@@ -1,6 +1,7 @@
 // Quillion - update check: once a day (and on "Check now") it reads the newest release number from GitHub.
 // Only a version number is read and nothing is sent. A newer version shows an "Update" button at the bottom
-// right that opens the download page in the browser - Quillion never downloads or runs an installer by itself.
+// right, and a popup asks once: download now, later (tomorrow) or skip this version. "Update now" lets the browser
+// download the installer from GitHub - Quillion itself never downloads or runs an installer.
 using System;
 using System.Net;
 using System.Text;
@@ -17,7 +18,7 @@ namespace Pulse
     {
         const string ReleasesApi = "https://api.github.com/repos/rhenoboy/quillion/releases/latest";
         string updateUrl;
-        bool updateBusy;
+        bool updateBusy, updateAsked;
 
         void WireUpdates()
         {
@@ -76,6 +77,7 @@ namespace Pulse
                     Settings.Set("updateLast", DateTime.UtcNow.Ticks.ToString());
                     Settings.Set("updateTag", tag);
                     Settings.Set("updateUrl", url ?? "https://github.com/rhenoboy/quillion/releases/latest");
+                    if (manual) { updateAsked = false; Settings.Set("updateSkip", null); Settings.Set("updateLater", null); }
                     ShowSavedUpdate();
                     if (manual && !IsNewer(tag)) Log("Quillion v" + Version + " is the newest version.", "ok");
                 }));
@@ -94,11 +96,42 @@ namespace Pulse
                 pill.Visibility = Visibility.Visible;
                 E<TextBlock>("UpdateState").Text = "Quillion v" + tag + " is out - click Update at the bottom right.";
                 if (Settings.Get("updateToldTag") != tag) { Settings.Set("updateToldTag", tag); Log("Quillion v" + tag + " is out - click Update at the bottom right.", "ok"); }
+                AskToUpdate(tag);
             }
             else
             {
                 pill.Visibility = Visibility.Collapsed;
                 E<TextBlock>("UpdateState").Text = "You have the newest version (v" + Version + ").";
+            }
+        }
+
+        /// The popup: at most once per start, never for a skipped version, and "Later" waits a day.
+        /// It waits until the Quillion window is on screen, so it never jumps up during a game.
+        void AskToUpdate(string tag)
+        {
+            if (updateAsked || selfTest || Settings.Get("updateSkip") == tag) return;
+            long later;
+            if (long.TryParse(Settings.Get("updateLater"), out later) && DateTime.UtcNow.Ticks < later) return;
+            if (!win.IsVisible || win.WindowState == WindowState.Minimized || !win.IsActive)
+            {
+                EventHandler again = null;
+                again = (s, e) => { win.Activated -= again; win.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => AskToUpdate(tag))); };
+                win.Activated += again;
+                return;
+            }
+            updateAsked = true;
+            var a = Ask("Quillion v" + tag + " is out! You have v" + Version + ".\n\nDo you want to update now?\n\n"
+                + "Yes = download the update now (then open it to install - your settings stay)\n"
+                + "No = remind me tomorrow\n"
+                + "Cancel = skip this version", MessageBoxButton.YesNoCancel, MessageBoxImage.Information);
+            if (a == MessageBoxResult.Yes)
+                OpenLink("https://github.com/rhenoboy/quillion/releases/download/v" + tag + "/Quillion.Setup.exe", "Downloading Quillion v" + tag + " - open the file when it is done to update.");
+            else if (a == MessageBoxResult.No)
+                Settings.Set("updateLater", DateTime.UtcNow.AddHours(20).Ticks.ToString());
+            else
+            {
+                Settings.Set("updateSkip", tag);
+                Log("Skipped Quillion v" + tag + " - the Update button stays at the bottom right.", "info");
             }
         }
 
