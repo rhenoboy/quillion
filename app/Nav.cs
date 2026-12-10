@@ -19,7 +19,7 @@ namespace Pulse
             new[] { "Home", "Dashboard" },
             new[] { "Optimize", "Performance", "Laptop", "Memory", "Cleanup", "Startup" },
             new[] { "Gaming", "Game", "Overlay", "Crosshair" },
-            new[] { "Apps", "Launcher", "Music", "Discord" },
+            new[] { "Apps", "Launcher", "Planner", "Music", "Discord" },
             new[] { "Tools", "Tools", "Activity" },
             new[] { "Settings", "Settings", "Support" },
         };
@@ -28,7 +28,7 @@ namespace Pulse
         {
             { "Performance", new[] { "PC", "" } }, { "Laptop", new[] { "Laptop", "" } }, { "Memory", new[] { "RAM", "" } },
             { "Cleanup", new[] { "Junk files", "" } }, { "Startup", new[] { "Startup apps", "" } },
-            { "Game", new[] { "Game Boost", "" } }, { "Overlay", new[] { "FPS Overlay", "" } }, { "Crosshair", new[] { "Crosshair", "\uE710" } }, { "Launcher", new[] { "Launcher", "\uE7FC" } },
+            { "Game", new[] { "Game Boost", "" } }, { "Overlay", new[] { "FPS Overlay", "" } }, { "Crosshair", new[] { "Crosshair", "\uE710" } }, { "Launcher", new[] { "Launcher", "\uE7FC" } }, { "Planner", new[] { "Planner", "\uE787" } },
             { "Music", new[] { "Spotify", "" } }, { "Discord", new[] { "Discord", "" } },
             { "Tools", new[] { "Tools", "" } }, { "Activity", new[] { "Activity log", "" } },
             { "Settings", new[] { "Settings", "\uE713" } }, { "Support", new[] { "Support", "\uE8BD" } },

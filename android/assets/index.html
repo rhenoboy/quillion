@@ -225,6 +225,7 @@ function refresh() {
   const tips = [];
   if (dev.powerSave) tips.push(["warn", "Battery saver is on", "It slows your phone down in games. Turn it off while you play.", "battery"]);
   if (dev.hzMax > dev.hz) tips.push(["warn", "Your screen can run smoother", `It runs at ${dev.hz} Hz but can do ${dev.hzMax} Hz. Pick the highest refresh rate in Display settings.`, "display"]);
+  else if (dev.hz && dev.hz <= 60 && dev.hzMax <= 60) tips.push(["warn", "Check for a smoother screen", "Many phones can do 90 or 120 Hz but only show it when it is switched on: Display › Motion smoothness (Samsung) or Refresh rate - pick the highest.", "display"]);
   if (diskUsed > .85) tips.push(["bad", "Storage is almost full", `Only ${GB(dev.diskFree)} left - a full phone gets slow. Remove apps or photos you don't need.`, "storage"]);
   if (dev.thermal >= 3) tips.push(["bad", "Your phone is hot", "It slows itself down to cool off. Take off the case, stop charging and let it cool before playing."]);
   else if (dev.batteryTemp >= 40) tips.push(["warn", "Battery is warm (" + dev.batteryTemp + "°C)", "Games run worse when the phone is hot. Avoid playing while charging."]);

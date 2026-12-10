@@ -585,6 +585,7 @@
                   <RadioButton x:Name="NavOverlay" GroupName="pages"/>
                   <RadioButton x:Name="NavCrosshair" GroupName="pages"/>
                   <RadioButton x:Name="NavLauncher" GroupName="pages"/>
+                  <RadioButton x:Name="NavPlanner" GroupName="pages"/>
                   <RadioButton x:Name="NavMusic" GroupName="pages"/>
                   <RadioButton x:Name="NavDiscord" GroupName="pages"/>
                   <RadioButton x:Name="NavLaptop" GroupName="pages"/>
@@ -1375,6 +1376,29 @@
                 </StackPanel>
                 <WrapPanel x:Name="LnList"/>
                 <TextBlock x:Name="LnEmpty" Text="Nothing found." Style="{StaticResource Small}" Visibility="Collapsed"/>
+              </StackPanel>
+            </ScrollViewer>
+
+            <ScrollViewer x:Name="PagePlanner" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+              <StackPanel Margin="36,0,36,28">
+                <TextBlock Text="Planner" Style="{StaticResource H1}"/>
+                <TextBlock x:Name="PlSummary" Text="" Style="{StaticResource Sub}" Margin="0,4,0,18"/>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                  <StackPanel>
+                    <TextBlock Text="New task" Style="{StaticResource CardTitle}"/>
+                    <Grid Margin="0,10,0,10">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <TextBox x:Name="PlTitle" Style="{StaticResource Input}" ToolTip="What do you need to do?"/>
+                      <TextBox Grid.Column="1" x:Name="PlTime" Style="{StaticResource Input}" Width="90" Margin="10,0,0,0" ToolTip="Time (optional), like 18:30 - you get a reminder then"/>
+                      <Button Grid.Column="2" x:Name="PlAdd" Style="{StaticResource Primary}" Content="Add" Padding="18,7" Margin="10,0,0,0"/>
+                    </Grid>
+                    <TextBlock Text="When?  (type a time like 18:30 in the small box for a reminder)" Style="{StaticResource Small}" Margin="0,0,0,8"/>
+                    <WrapPanel x:Name="PlDays" Margin="0,0,0,-8"/>
+                  </StackPanel>
+                </Border>
+                <StackPanel x:Name="PlGroups"/>
+                <TextBlock x:Name="PlEmpty" Text="No tasks yet - add your first one above." Style="{StaticResource Small}"/>
+                <Button x:Name="PlClearDone" Style="{StaticResource Ghost}" Content="Remove done tasks" HorizontalAlignment="Left" Padding="14,6" Margin="0,4,0,0"/>
               </StackPanel>
             </ScrollViewer>
 

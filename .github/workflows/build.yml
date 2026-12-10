@@ -40,9 +40,16 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE != '' }}
     steps:
+      - name: Signing key check
+        if: env.HAS_KEY != 'true'
+        run: echo "::warning::No ANDROID_KEYSTORE secret - no APK is built (an APK with another key could not update the app on phones)."
       - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
       - name: Build Quillion.apk
+        if: env.HAS_KEY == 'true'
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -51,10 +58,12 @@ jobs:
           case "$v" in [0-9]*.[0-9]*) ;; *) v=$(grep -oE 'Version = "[0-9.]+"' app/App.cs | head -1 | grep -oE '[0-9.]+') ;; esac
           VERSION="$v" bash android/build.sh
       - name: Sign the build provenance
+        if: env.HAS_KEY == 'true'
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: Quillion.apk
       - uses: actions/upload-artifact@v4
+        if: env.HAS_KEY == 'true'
         with:
           name: quillion-android
           path: Quillion.apk
@@ -72,11 +81,19 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "dist/Quillion Setup.exe" "dist/Quillion.apk" --title "Quillion $GITHUB_REF_NAME" --notes-file app/RELEASE_NOTES.md
+        run: |
+          files=("dist/Quillion Setup.exe")
+          [ -f dist/Quillion.apk ] && files+=("dist/Quillion.apk")
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "Quillion $GITHUB_REF_NAME" --notes-file app/RELEASE_NOTES.md
+      - name: Read the release notes
+        id: notes
+        run: grep -q '<!-- silent -->' app/RELEASE_NOTES.md && echo "text=silent" >> "$GITHUB_OUTPUT" || echo "text=announce" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # a release with <!-- silent --> in its notes is not announced in Discord (apps still find it as an update)
       - name: Post the release in Discord
+        if: ${{ !contains(steps.notes.outputs.text, 'silent') }}
         env:
           GH_TOKEN: ${{ github.token }}
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
