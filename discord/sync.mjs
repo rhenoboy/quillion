@@ -72,6 +72,37 @@ if (!ctx.guild.roles.some((r) => /update pings/i.test(r.name))) {
   ctx = await context();
 }
 
+// 0g. voice: a VOICE category with a few calls anyone can join
+{
+  const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
+  let cat = all.find((c) => c.type === 4 && /voice/i.test(c.name));
+  if (!cat) { cat = await api('POST', `/guilds/${ctx.guild.id}/channels`, { name: '🔊 | VOICE', type: 4 }); console.log('Made the VOICE category.'); }
+  for (const [name, limit] of [['🎙️ | Quillion Talk', 0], ['🎮 | Gaming', 0], ['🎧 | Chill', 0]]) {
+    if (all.some((c) => c.type === 2 && c.name === name)) continue;
+    await api('POST', `/guilds/${ctx.guild.id}/channels`, { name, type: 2, parent_id: cat.id, user_limit: limit, bitrate: 64000 });
+    console.log(`Made the voice channel ${name}.`);
+  }
+}
+
+// 0h. onboarding: channels made after onboarding was set up are hidden for members who did onboarding,
+// unless they are a default channel - so every public channel is added to the defaults
+try {
+  const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
+  const isPublic = (c) => {
+    const own = (c.permission_overwrites || []).find((o) => o.id === ctx.guild.id);
+    const parent = all.find((p) => p.id === c.parent_id);
+    const ow = own || (parent && (parent.permission_overwrites || []).find((o) => o.id === ctx.guild.id));
+    return !(ow && (BigInt(ow.deny) & 1024n));
+  };
+  const ob = await api('GET', `/guilds/${ctx.guild.id}/onboarding`);
+  const want = all.filter((c) => [0, 2, 5, 15].includes(c.type) && isPublic(c)).map((c) => c.id);
+  const missing = want.filter((id) => !ob.default_channel_ids.includes(id));
+  if (ob.enabled && missing.length) {
+    await api('PUT', `/guilds/${ctx.guild.id}/onboarding`, { default_channel_ids: [...ob.default_channel_ids, ...missing] });
+    console.log(`Onboarding: ${missing.length} new channel(s) are now visible to everyone.`);
+  }
+} catch (e) { console.log(`::warning::Could not update the onboarding channels: ${e.message}`); }
+
 // 0d. Discord's own protection: verification + media filter, and AutoMod rules that block instantly
 {
   const want = {};
