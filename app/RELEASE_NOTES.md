@@ -1,8 +1,8 @@
-### ⬆️ New: update check
-- Quillion now tells you when a new version is out: an **Update** button appears at the bottom right
-- It only reads the newest version number from GitHub once a day - nothing about you is sent
-- The button opens the download page; Quillion never downloads or runs anything by itself
-- Turn it off or check right away in *Settings › Support*
+### 🔔 New: update popup
+- When a new version is out, Quillion asks you once: **update now**, **remind me tomorrow** or **skip this version**
+- It only asks when the Quillion window is in front - never in the middle of a game
+- "Update now" downloads the installer straight from GitHub - open it and your settings stay
 
-### 🛠️ Better
-- The installer and Quillion.exe now show the publisher, description and license in their file details
+### ⬆️ Also in 2.4.3
+- The **Update** button at the bottom right when a new version is out
+- Turn the update check off or check right away in *Settings › Support*
