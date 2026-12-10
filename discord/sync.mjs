@@ -72,6 +72,24 @@ if (!ctx.guild.roles.some((r) => /update pings/i.test(r.name))) {
   ctx = await context();
 }
 
+// 0i. download counter: a voice channel nobody can join - only its name matters ("⬇️ Downloads: 123", kept up to date by the Worker)
+{
+  const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
+  if (!all.some((c) => c.type === 2 && c.name.startsWith('⬇️'))) {
+    const info = all.find((c) => c.type === 4 && /info/i.test(c.name));
+    let total = 0;
+    try {
+      const rels = await (await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY || 'rhenoboy/quillion'}/releases?per_page=100`, { headers: { 'User-Agent': 'quillion-bot' } })).json();
+      total = rels.reduce((n, r) => n + (r.assets || []).reduce((m, a) => m + (a.download_count || 0), 0), 0);
+    } catch { }
+    const ow = (info ? info.permission_overwrites : []).map((o) => ({ ...o }));
+    const every = ow.find((o) => o.id === ctx.guild.id);
+    if (every) every.deny = String(BigInt(every.deny) | (1n << 20n)); else ow.push({ id: ctx.guild.id, type: 0, allow: '0', deny: String(1n << 20n) }); // no Connect
+    await api('POST', `/guilds/${ctx.guild.id}/channels`, { name: `⬇️ Downloads: ${total.toLocaleString('en-US')}`, type: 2, parent_id: info ? info.id : undefined, position: 0, permission_overwrites: ow });
+    console.log('Made the download counter.');
+  }
+}
+
 // 0g. voice: a VOICE category with a few calls anyone can join
 {
   const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);

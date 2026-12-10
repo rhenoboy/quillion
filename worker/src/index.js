@@ -14,6 +14,7 @@ export default {
       await job('release', () => releaseQuarantine(env));
       await job('anti-nuke', () => antiNuke(env));
       await job('ideas', () => thankAddedIdeas(env));
+      if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 === 0) await job('counter', () => downloadCounter(env));
     })());
   },
 
@@ -595,6 +596,19 @@ async function thankAddedIdeas(env) {
     });
     await dapi(env, 'PATCH', `/channels/${t.id}`, { archived: true, locked: true }, 'Idea added - thread closed');
   }
+}
+
+// ------------------------------------------------------------ download counter (a locked voice channel "⬇️ Downloads: 123")
+/** Every 10 minutes: all downloads of every release (PC + Android) into the counter channel's name (Discord allows 2 renames per 10 min). */
+async function downloadCounter(env) {
+  const cfg = await channels(env.REPO);
+  if (!cfg || !cfg.guild) return;
+  const rels = await getJson(`https://api.github.com/repos/${env.REPO}/releases?per_page=100`, 600);
+  if (!Array.isArray(rels)) return;
+  const total = rels.reduce((n, r) => n + (r.assets || []).reduce((m, a) => m + (a.download_count || 0), 0), 0);
+  const chan = (await dapi(env, 'GET', `/guilds/${cfg.guild}/channels`)).find((c) => c.type === 2 && c.name.startsWith('⬇️'));
+  const name = `⬇️ Downloads: ${total.toLocaleString('en-US')}`;
+  if (chan && chan.name !== name) await dapi(env, 'PATCH', `/channels/${chan.id}`, { name }, 'Download counter');
 }
 
 function announceForm() {
