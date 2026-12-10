@@ -606,8 +606,8 @@ async function downloadCounter(env) {
   const rels = await getJson(`https://api.github.com/repos/${env.REPO}/releases?per_page=100`, 600);
   if (!Array.isArray(rels)) return;
   const total = rels.reduce((n, r) => n + (r.assets || []).reduce((m, a) => m + (a.download_count || 0), 0), 0);
-  const chan = (await dapi(env, 'GET', `/guilds/${cfg.guild}/channels`)).find((c) => c.type === 2 && c.name.startsWith('⬇️'));
-  const name = `⬇️ Downloads: ${total.toLocaleString('en-US')}`;
+  const chan = (await dapi(env, 'GET', `/guilds/${cfg.guild}/channels`)).find((c) => c.type === 0 && c.name.startsWith('⬇️'));
+  const name = `⬇️｜downloads-${total}`;
   if (chan && chan.name !== name) await dapi(env, 'PATCH', `/channels/${chan.id}`, { name }, 'Download counter');
 }
 
