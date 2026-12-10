@@ -298,7 +298,12 @@ const when2 = (iso) => new Date(iso).toISOString().replace('T', ' ').slice(0, 16
 
 function ticketPdf(ch, msgs, ownerId, closer) {
   const lines = []; // [font, size, text, gapBefore]
-  const add = (text, font = 'F1', size = 10, gap = 0) => lines.push([font, size, text, gap]);
+  // @mentions as names: everyone who wrote or was mentioned in the ticket
+  const names = {};
+  for (const m of msgs) { names[m.author.id] = NAMES(m.author); for (const x of m.mentions || []) names[x.id] = NAMES(x); }
+  names[closer.id] = NAMES(closer);
+  const named = (t) => String(t).replace(/<@!?(\d+)>/g, (all, id) => '@' + (names[id] || id));
+  const add = (text, font = 'F1', size = 10, gap = 0) => lines.push([font, size, named(text), gap]);
   const opener = (msgs.find((m) => m.author.id === ownerId) || {}).author || { username: ownerId };
   add('Quillion - ticket transcript', 'F2', 18);
   add(`Ticket: #${ch.name}`, 'F1', 10, 6);
