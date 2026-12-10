@@ -16,6 +16,19 @@ if (!ctx.ch.tickets) {
   console.log('Made the #tickets channel.');
   ctx = await context();
 }
+// 0a. #ticket-logs: private (STAFF category) - the bot posts a PDF of every closed ticket there
+if (!ctx.ch['ticket-logs']) {
+  const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
+  const staffCat = all.find((c) => c.type === 4 && /staff/i.test(c.name));
+  const staffChan = all.find((c) => c.id === ctx.ch.staff);
+  await api('POST', `/guilds/${ctx.guild.id}/channels`, {
+    name: '📄｜ticket-logs', type: 0, parent_id: staffCat ? staffCat.id : undefined,
+    topic: 'A PDF of every closed ticket - only the team can see this.',
+    permission_overwrites: (staffChan || staffCat || { permission_overwrites: [{ id: ctx.guild.id, type: 0, allow: '0', deny: '1024' }] }).permission_overwrites,
+  });
+  console.log('Made the #ticket-logs channel.');
+  ctx = await context();
+}
 // 0b. #new-members: Discord posts its "X joined" message there and the bot turns it into a custom welcome
 if (!ctx.ch['new-members']) {
   const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);

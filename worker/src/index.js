@@ -253,11 +253,122 @@ async function closeTicket(i, env) {
   const ch = i.channel || {}, u = who(i), owner = ownerOf(ch.topic);
   if (!owner) throw new Error('this is not a ticket channel');
   const cfg = await channels(env.REPO);
-  let count = 0;
-  try { count = (await dapi(env, 'GET', `/channels/${ch.id}/messages?limit=100`)).filter((m) => !m.author.bot).length; } catch { /* still close */ }
-  if (cfg && cfg.channels && cfg.channels.staff)
-    await dapi(env, 'POST', `/channels/${cfg.channels.staff}/messages`, { allowed_mentions: { parse: [] }, content: `🔒 Ticket **#${ch.name}** closed by <@${u.id}> · opened by <@${owner}> · ${count} message${count === 1 ? '' : 's'}` }).catch(() => {});
+  let msgs = [];
+  try { msgs = await allMessages(env, ch.id); } catch { /* still close */ }
+  const count = msgs.filter((m) => !m.author.bot).length;
+  const log = cfg && cfg.channels && (cfg.channels['ticket-logs'] || cfg.channels.staff);
+  if (log) {
+    const text = `🔒 Ticket **#${ch.name}** closed by <@${u.id}> · opened by <@${owner}> · ${count} message${count === 1 ? '' : 's'}`;
+    try {
+      const pdf = ticketPdf(ch, msgs, owner, u);
+      await dapiFile(env, `/channels/${log}/messages`, { content: text + '\n📄 Full conversation in the PDF below.', allowed_mentions: { parse: [] } }, `${ch.name}.pdf`, pdf);
+    } catch (e) {
+      await dapi(env, 'POST', `/channels/${log}/messages`, { allowed_mentions: { parse: [] }, content: `${text}\n⚠️ The PDF could not be made: ${e.message}` }).catch(() => {});
+    }
+  }
   await dapi(env, 'DELETE', `/channels/${ch.id}`, null, `Ticket closed by ${u.username}`);
+}
+
+/** Every message of a channel, oldest first (up to 1000). */
+async function allMessages(env, id) {
+  const out = [];
+  let before = '';
+  for (let n = 0; n < 10; n++) {
+    const page = await dapi(env, 'GET', `/channels/${id}/messages?limit=100${before ? '&before=' + before : ''}`);
+    out.push(...page);
+    if (page.length < 100) break;
+    before = page[page.length - 1].id;
+  }
+  return out.reverse();
+}
+
+/** Posts a message with one file (multipart), for the ticket transcript. */
+async function dapiFile(env, path, payload, name, bytes) {
+  const form = new FormData();
+  form.append('payload_json', JSON.stringify({ ...payload, attachments: [{ id: 0, filename: name }] }));
+  form.append('files[0]', new Blob([bytes], { type: 'application/pdf' }), name);
+  const r = await fetch('https://discord.com/api/v10' + path, { method: 'POST', headers: { Authorization: `Bot ${env.DISCORD_TOKEN}`, 'User-Agent': 'DiscordBot (https://github.com, 1.0) QuillionBot' }, body: form });
+  if (!r.ok) throw new Error(`Discord said ${r.status}`);
+}
+
+// ------------------------------------------------------------ ticket transcript PDF
+// A tiny PDF writer (built-in Helvetica, A4, text only) - no library needed on Cloudflare.
+const NAMES = (u) => (u && (u.global_name || u.username)) || 'unknown';
+const when2 = (iso) => new Date(iso).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+
+function ticketPdf(ch, msgs, ownerId, closer) {
+  const lines = []; // [font, size, text, gapBefore]
+  const add = (text, font = 'F1', size = 10, gap = 0) => lines.push([font, size, text, gap]);
+  const opener = (msgs.find((m) => m.author.id === ownerId) || {}).author || { username: ownerId };
+  add('Quillion - ticket transcript', 'F2', 18);
+  add(`Ticket: #${ch.name}`, 'F1', 10, 6);
+  add(`Topic: ${(ch.topic || '').replace(/\s*·\s*uid:\d+/, '')}`);
+  add(`Opened by: ${NAMES(opener)} (${ownerId})`);
+  add(`Closed by: ${NAMES(closer)} (${closer.id}) on ${when2(new Date().toISOString())}`);
+  add(`Messages: ${msgs.length}`);
+  add('', 'F1', 10, 4);
+  for (const m of msgs) {
+    add(`${NAMES(m.author)}${m.author.bot ? ' [bot]' : ''}  -  ${when2(m.timestamp)}`, 'F2', 10, 8);
+    const body = [];
+    if (m.content) body.push(m.content);
+    for (const e of m.embeds || []) {
+      if (e.title) body.push(`[${e.title}]`);
+      if (e.description) body.push(e.description);
+      for (const f of e.fields || []) body.push(`${f.name}: ${f.value}`);
+    }
+    for (const a of m.attachments || []) body.push(`Attachment: ${a.filename} - ${a.url}`);
+    if (!body.length) body.push('(no text visible - turn on "Message Content Intent" for the bot to log message text)');
+    for (const b of body) for (const para of String(b).split('\n')) for (const l of wrap(para, 95)) add(l);
+  }
+  return buildPdf(lines);
+}
+
+function wrap(text, max) {
+  if (!text) return [''];
+  const out = []; let cur = '';
+  for (const w of text.split(' ')) {
+    if ((cur + ' ' + w).trim().length > max) { if (cur) out.push(cur); cur = w; while (cur.length > max) { out.push(cur.slice(0, max)); cur = cur.slice(max); } }
+    else cur = (cur + ' ' + w).trim();
+  }
+  out.push(cur);
+  return out;
+}
+
+/** Text to Latin-1 for the PDF's standard fonts: smart quotes/dashes become plain ones, emoji become '?'. */
+function pdfText(s) {
+  return String(s).replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/[\u2022\u203a]/g, '>')
+    .replace(/<@!?(\d+)>/g, '@$1').replace(/<#(\d+)>/g, '#$1').replace(/<@&(\d+)>/g, '@role')
+    .replace(/[\u{10000}-\u{10FFFF}]/gu, '').replace(/[^\x20-\x7e\xa0-\xff]/g, '')
+    .replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+}
+
+function buildPdf(lines) {
+  const W = 595, H = 842, M = 50;
+  const pages = []; let ops = [], y = H - M;
+  for (const [font, size, text, gap] of lines) {
+    const lh = size * 1.35 + gap;
+    if (y - lh < M) { pages.push(ops); ops = []; y = H - M; }
+    y -= lh;
+    ops.push(`BT /${font} ${size} Tf ${M} ${y.toFixed(1)} Td (${pdfText(text)}) Tj ET`);
+  }
+  pages.push(ops);
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', null,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
+  const kids = [];
+  pages.forEach((p, n) => {
+    const stream = p.join('\n') + `\nBT /F1 8 Tf ${W - M - 40} 30 Td (Page ${n + 1} / ${pages.length}) Tj ET`;
+    objs.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${objs.length} 0 R >>`);
+    kids.push(`${objs.length} 0 R`);
+  });
+  objs[1] = `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;
+  let out = '%PDF-1.4\n'; const offs = [];
+  objs.forEach((o, n) => { offs.push(out.length); out += `${n + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Uint8Array.from(out, (c) => c.charCodeAt(0));
 }
 
 // ------------------------------------------------------------ welcome messages
