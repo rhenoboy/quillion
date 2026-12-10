@@ -1,5 +1,6 @@
 # Posts / updates the info embeds (welcome, rules, help, ...) and the slash commands.
 # Change a text in discord/sync.mjs, push, and the server updates itself.
+# The bot must be in the server first, or this run stops with an invite link.
 name: Update server
 
 on:
