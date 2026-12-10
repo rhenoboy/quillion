@@ -1,9 +1,10 @@
 // Runs on every push: registers the slash commands, posts/updates the info embeds and writes channels.json for the Worker.
 import { writeFileSync } from 'node:fs';
-import { api, context, field, removeOldPlainPosts, botMessages, allowBotToPost, RED, BLUE, ORANGE, YELLOW, PURPLE } from './lib.mjs';
+import { api, context, field, removeOldPlainPosts, botMessages, allowBotToPost, RED, BLUE, GREEN, ORANGE, YELLOW, PURPLE } from './lib.mjs';
 
 const ctx = await context();
 const { L, footer, icon } = ctx;
+const REPO = process.env.GITHUB_REPOSITORY || 'rhenoboy/quillion', REPO_URL = `https://github.com/${REPO}`;
 const BUG = '```\nWhat happened:\nWhat I expected:\nSteps to make it happen again:\nQuillion version:   (bottom right in the app)\nWindows version:\n```';
 
 // 1. slash commands (answered by the Cloudflare Worker)
@@ -74,6 +75,24 @@ const posts = [
     description: 'Share what Quillion should do next.\n\n› **One idea per message**\n› React with 👍 on ideas you like\n› The most popular ideas get built first',
     footer: footer(),
   }, ['## 💡 Share your ideas!']],
+  ['open-source', {
+    title: '🔓  Quillion is open source', color: GREEN, url: REPO_URL, thumbnail: icon ? { url: icon } : undefined,
+    description: `Every line of Quillion is public on GitHub - nothing hidden. Read the code, check what it does, or build it yourself.\n​`,
+    fields: [
+      field('📂  The code', `[github.com/${REPO}](${REPO_URL})\nThe app lives in the \`app\` folder.`),
+      field('🛡️  Is my download the real one?', `Every \`Quillion Setup.exe\` is built by GitHub from that public code and signed with a build attestation. Check it with:\n\`\`\`\ngh attestation verify "Quillion Setup.exe" --repo ${REPO}\n\`\`\``),
+      field('🌐  What goes online?', 'Only when you ask for it: your Roblox / Minecraft avatar (when you type your username) and artist photos for the music player. No accounts, no tracking.'),
+      field('🛠️  Build it yourself', `Clone the repo and run \`app\\build.ps1\` on Windows 10/11 - the C# compiler is already part of Windows.`),
+      field('💬  Found something?', `Post it in ${L('bug-reports')} or open an issue on GitHub.`),
+    ],
+    footer: footer('MIT license - free to read, use and change'),
+  }, [], [
+    { type: 1, components: [
+      { type: 2, style: 5, label: 'View the code', emoji: { name: '📂' }, url: REPO_URL },
+      { type: 2, style: 5, label: 'All releases', emoji: { name: '📦' }, url: `${REPO_URL}/releases` },
+      { type: 2, style: 5, label: 'Report an issue', emoji: { name: '🐞' }, url: `${REPO_URL}/issues` },
+    ] },
+  ]],
   ['setups', {
     title: '📸  Show your setup', color: PURPLE,
     description: 'Post a photo of your laptop, PC or desk!\n\n› What you play on it\n› Your FPS before and after Quillion\n› Your Quillion style *(Settings › Style)*',
