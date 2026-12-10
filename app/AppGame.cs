@@ -93,6 +93,7 @@ namespace Pulse
                 else if (curGame == null && autoBoostPid != 0) { autoBoostPid = 0; RestoreBoost(false); }
             }
             CrosshairOnGame();
+            FrameGenOnGame(curGame);
             bool visible = E<FrameworkElement>("PageGame").Visibility == Visibility.Visible;
             if (visible || analyze) RenderGameHero();
             if (analyze || (visible && changed)) Analyze();

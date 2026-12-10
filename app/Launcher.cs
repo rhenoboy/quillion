@@ -301,6 +301,12 @@ namespace Pulse
                 var boost = new Button { Style = (Style)win.FindResource("Ghost"), Content = "⚡ Boost & play", Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(8, 0, 0, 0), ToolTip = "Frees RAM and switches to best performance first, then starts the game" };
                 boost.Click += (s, e) => Launch(it, true);
                 buttons.Children.Add(boost);
+                if (Lossless.Installed)
+                {
+                    var fg = new Button { Style = (Style)win.FindResource("Ghost"), Content = "🎞️", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(8, 0, 0, 0), ToolTip = "Boost & play with Frame Gen (Lossless Scaling turns on when the game is in front)" };
+                    fg.Click += (s, e) => { Launch(it, true); FrameGenSoon(null); };
+                    buttons.Children.Add(fg);
+                }
             }
             var stack = new StackPanel();
             stack.Children.Add(grid); stack.Children.Add(buttons);

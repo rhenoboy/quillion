@@ -409,6 +409,7 @@ namespace Pulse
             WireLauncher();
             WirePlanner();
             WireResBoost();
+            WireFrameGen();
             var ovAvatar = E<ToggleButton>("OvAvatar");
             ovAvatar.IsChecked = Settings.Get("ovAvatar") == "1";
             ovAvatar.Click += (s, e) =>
@@ -532,6 +533,7 @@ namespace Pulse
             if (name == "Crosshair") { BuildXhProfiles(); BuildXhScreens(); }
             if (name == "Launcher" && lnItems == null) ScanApps();
             if (name == "Planner") { BuildPlanDays(); RenderPlanner(); }
+            if (name == "Game") RenderFrameGen();
             if (name == "Music") MusicTick();
             if (name == "Discord") DiscordUi();
             if (name == "Dashboard") UpdateHealth();
