@@ -1691,7 +1691,20 @@
                   </Grid>
                 </Border>
 
-                <Border Style="{StaticResource Card}">
+                <Border Style="{StaticResource Card}" Margin="0" Padding="18,14">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,12,0">
+                      <TextBlock Text="Check for updates" FontSize="14" FontWeight="SemiBold"/>
+                      <TextBlock Text="Once a day Quillion reads the newest version number from GitHub - nothing about you is sent. A new version shows an Update button at the bottom right." Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="UpdateState" Text="" Style="{StaticResource Small}" Margin="0,6,0,0" Foreground="{DynamicResource AccentText}"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" x:Name="BtnUpdateCheck" Style="{StaticResource Ghost}" Content="Check now" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <ToggleButton Grid.Column="2" x:Name="UpdateToggle" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
+                  </Grid>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,12,0,0">
                   <StackPanel>
                     <TextBlock Text="Stay safe" Style="{StaticResource CardTitle}"/>
                     <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="19"
@@ -1721,6 +1734,7 @@
                   </StackPanel>
                 </Border>
                 <TextBlock x:Name="SelfRam" Text="" Foreground="{DynamicResource Muted}" FontSize="11" Margin="0,0,14,0"/>
+                <Button x:Name="UpdatePill" Style="{StaticResource Primary}" Visibility="Collapsed" Padding="12,3" FontSize="11" Margin="0,0,10,0" Content="Update" ToolTip="Opens the download page in your browser"/>
                 <TextBlock x:Name="VersionText" Text="" Foreground="{DynamicResource Muted}" FontSize="11"/>
               </StackPanel>
             </Grid>

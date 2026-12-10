@@ -67,7 +67,8 @@ if (ch.changelog) {
 // 3. announcement
 if (ch.announcements) {
   const top = changes.length ? changes[0].value.split('\n').slice(0, 3).join('\n') + '\n\n' : '';
-  await api('POST', `/channels/${ch.announcements}/messages`, { allowed_mentions: { parse: [] }, embeds: [{
+  const ping = ctx.guild.roles.find((r) => /update pings/i.test(r.name)); // members who asked for a ping in #roles
+  await api('POST', `/channels/${ch.announcements}/messages`, { content: ping ? `<@&${ping.id}>` : undefined, allowed_mentions: { roles: ping ? [ping.id] : [] }, embeds: [{
     title: `🚀  Quillion v${ver} is out!`, color: RED, timestamp: when, url: jump,
     description: `${top ? 'Highlights:\n' + top : ''}📥 **Download:** ${L('downloads')}\n📝 **Everything new:** ${L('changelog')}`,
     footer: footer(),

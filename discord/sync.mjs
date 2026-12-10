@@ -61,6 +61,14 @@ async function ensureChannel(key, name, catTest, topic, copyFrom) {
 await ensureChannel('security-log', '🛡️｜security-log', /staff/i, 'Raids, nukes, new accounts, AutoMod alerts and the trap channel - only the team can see this.', ctx.ch.staff);
 await ensureChannel('dont-type-here', '🚫｜dont-type-here', /community/i, '⚠️ Do NOT type here. Anything posted here = automatic 5 hour mute and you lose access to the server for 5 hours.');
 
+// 0e. #roles: members pick or drop roles with buttons any time, plus an opt-in role for update pings
+await ensureChannel('roles', '🎭｜roles', /info/i, 'Click a button to get or remove a role.');
+if (!ctx.guild.roles.some((r) => /update pings/i.test(r.name))) {
+  await api('POST', `/guilds/${ctx.guild.id}/roles`, { name: '🔔 | Update pings', color: 0x3ddc84, hoist: false, mentionable: false, permissions: '0' });
+  console.log('Made the Update pings role.');
+  ctx = await context();
+}
+
 // 0d. Discord's own protection: verification + media filter, and AutoMod rules that block instantly
 {
   const want = {};
@@ -172,7 +180,7 @@ const posts = [
     fields: [
       field('📂  The code', `[github.com/${REPO}](${REPO_URL})\nThe app lives in the \`app\` folder.`),
       field('🛡️  Is my download the real one?', `Every \`Quillion Setup.exe\` is built by GitHub from that public code and signed with a build attestation. Check it with:\n\`\`\`\ngh attestation verify "Quillion Setup.exe" --repo ${REPO}\n\`\`\``),
-      field('🌐  What goes online?', 'Only when you ask for it: your Roblox / Minecraft avatar (when you type your username) and artist photos for the music player. No accounts, no tracking.'),
+      field('🌐  What goes online?', 'Your Roblox / Minecraft avatar (when you type your username), artist photos for the music player, and once a day the newest version number from GitHub. No accounts, no tracking.'),
       field('🛠️  Build it yourself', `Clone the repo and run \`app\\build.ps1\` on Windows 10/11 - the C# compiler is already part of Windows.`),
       field('💬  Found something?', `Post it in ${L('bug-reports')} or open an issue on GitHub.`),
     ],
@@ -201,6 +209,29 @@ const posts = [
       { type: 2, style: 2, custom_id: 'tk:open:bug', label: 'Bug', emoji: { name: '🐞' } },
       { type: 2, style: 4, custom_id: 'tk:open:report', label: 'Report a member', emoji: { name: '🚩' } },
       { type: 2, style: 2, custom_id: 'tk:open:other', label: 'Other', emoji: { name: '💬' } },
+    ] },
+  ]],
+  ['roles', {
+    title: '🎭  Pick your roles', color: PURPLE,
+    description: 'Click a button to **get** a role - click it again to **remove** it. Only you see the answer.\n​',
+    fields: [
+      field('🔔  Update pings', 'Get a ping when a new Quillion version is out.', false),
+      field('💻 / 🖥️  Laptop or PC', 'What you use Quillion on (pick one).', true),
+      field('🎮 🎧 🌙 🚀 🥔  Your vibe', 'Gamer, Music Lover, Night Owl, FPS Hunter, Potato PC - as many as you like.', true),
+    ],
+    footer: footer('You can change these any time'),
+  }, [], [
+    { type: 1, components: [
+      { type: 2, style: 3, custom_id: 'rl:updates', label: 'Update pings', emoji: { name: '🔔' } },
+      { type: 2, style: 2, custom_id: 'rl:laptop', label: 'Laptop', emoji: { name: '💻' } },
+      { type: 2, style: 2, custom_id: 'rl:pc', label: 'PC', emoji: { name: '🖥️' } },
+    ] },
+    { type: 1, components: [
+      { type: 2, style: 2, custom_id: 'rl:gamer', label: 'Gamer', emoji: { name: '🎮' } },
+      { type: 2, style: 2, custom_id: 'rl:music', label: 'Music Lover', emoji: { name: '🎧' } },
+      { type: 2, style: 2, custom_id: 'rl:night', label: 'Night Owl', emoji: { name: '🌙' } },
+      { type: 2, style: 2, custom_id: 'rl:fps', label: 'FPS Hunter', emoji: { name: '🚀' } },
+      { type: 2, style: 2, custom_id: 'rl:potato', label: 'Potato PC', emoji: { name: '🥔' } },
     ] },
   ]],
   ['dont-type-here', {

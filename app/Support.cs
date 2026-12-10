@@ -19,6 +19,7 @@ namespace Pulse
             E<Button>("BtnSupportGithub").Click += (s, e) => OpenLink(SourceUrl, "Opened the Quillion code on GitHub.");
             E<Button>("BtnSupportCopy").Click += (s, e) => CopyText((Button)s, SupportInvite);
             E<Button>("BtnSupportCopyInfo").Click += (s, e) => CopyText((Button)s, SupportInfo());
+            WireUpdates();
         }
 
         void OpenLink(string url, string msg)

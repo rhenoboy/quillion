@@ -13,6 +13,7 @@ export default {
       await job('trap', () => trapChannel(env));
       await job('release', () => releaseQuarantine(env));
       await job('anti-nuke', () => antiNuke(env));
+      await job('ideas', () => thankAddedIdeas(env));
     })());
   },
 
@@ -31,6 +32,11 @@ export default {
       return json({ type: 4, data: { embeds: [embed], flags: ephemeral ? 64 : 0, allowed_mentions: { parse: [] } } });
     }
 
+    // #roles buttons: anyone can use them
+    if (i.type === 3 && String(i.data.custom_id || '').startsWith('rl:')) {
+      ctx.waitUntil(toggleRole(i, env).catch((e) => edit(i, { content: `⚠️ That did not work: ${e.message}` })));
+      return json({ type: 5, data: { flags: 64 } });
+    }
     // tickets: anyone can open one (tk:...), so this comes before the staff-only admin panel
     if ((i.type === 3 || i.type === 5) && String(i.data.custom_id || '').startsWith('tk:')) return tickets(i, ctx, env);
 
@@ -547,6 +553,47 @@ async function antiNuke(env) {
       content: `<@${guild.owner_id}> 🚨 **Anti-nuke:** <@${uid}> did ${what} within 3 minutes → ${done}. Check the audit log and put back what was removed.\n-# nuke:${uid}`,
       allowed_mentions: { users: [guild.owner_id] },
     });
+  }
+}
+
+// ------------------------------------------------------------ #roles and ideas
+const ROLE_BUTTONS = { updates: /update pings/i, laptop: /\| *laptop/i, pc: /\| *pc$/i, gamer: /gamer/i, music: /music lover/i, night: /night owl/i, fps: /fps hunter/i, potato: /potato pc/i };
+
+/** A #roles button: adds the role, or removes it when you already have it (Laptop and PC exclude each other). */
+async function toggleRole(i, env) {
+  const key = i.data.custom_id.slice(3), g = i.guild_id, uid = i.member.user.id;
+  if (!ROLE_BUTTONS[key]) throw new Error('unknown role button');
+  const roles = await dapi(env, 'GET', `/guilds/${g}/roles`);
+  const role = roles.find((r) => ROLE_BUTTONS[key].test(r.name));
+  if (!role) throw new Error('that role does not exist (anymore)');
+  const has = i.member.roles.includes(role.id);
+  await dapi(env, has ? 'DELETE' : 'PUT', `/guilds/${g}/members/${uid}/roles/${role.id}`, null, 'Role button in #roles');
+  let extra = '';
+  const other = key === 'laptop' ? 'pc' : key === 'pc' ? 'laptop' : null;
+  if (!has && other) {
+    const o = roles.find((r) => ROLE_BUTTONS[other].test(r.name));
+    if (o && i.member.roles.includes(o.id)) { await dapi(env, 'DELETE', `/guilds/${g}/members/${uid}/roles/${o.id}`, null, 'Role button in #roles'); extra = ` (and removed **${o.name}**)`; }
+  }
+  await edit(i, { content: has ? `➖ Removed **${role.name}**.` : `✅ You got **${role.name}**${extra}!` });
+}
+
+/** An idea in the ideas forum got the "Added" tag: thank whoever posted it, then close the post (closed = done). */
+async function thankAddedIdeas(env) {
+  const cfg = await channels(env.REPO);
+  const forum = cfg && cfg.channels && cfg.channels.ideas;
+  if (!forum) return;
+  const f = await dapi(env, 'GET', `/channels/${forum}`);
+  const added = (f.available_tags || []).find((t) => /^added$/i.test(t.name));
+  if (!added) return;
+  const { threads } = await dapi(env, 'GET', `/guilds/${cfg.guild}/threads/active`);
+  const L = (k) => (cfg.channels[k] ? `<#${cfg.channels[k]}>` : `#${k}`);
+  for (const t of threads.filter((x) => x.parent_id === forum && (x.applied_tags || []).includes(added.id)).slice(0, 5)) {
+    await dapi(env, 'POST', `/channels/${t.id}/messages`, {
+      allowed_mentions: { users: [t.owner_id] },
+      embeds: [{ title: '✅  Added to Quillion!', color: GREEN, description: `<@${t.owner_id}>, your idea made it into Quillion - thank you! 🎉\nIt's in the next update - watch ${L('changelog')}.` }],
+      content: `<@${t.owner_id}>`,
+    });
+    await dapi(env, 'PATCH', `/channels/${t.id}`, { archived: true, locked: true }, 'Idea added - thread closed');
   }
 }
 
