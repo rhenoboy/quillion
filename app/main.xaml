@@ -593,6 +593,7 @@
                   <RadioButton x:Name="NavTools" GroupName="pages"/>
                   <RadioButton x:Name="NavActivity" GroupName="pages"/>
                   <RadioButton x:Name="NavSettings" GroupName="pages"/>
+                  <RadioButton x:Name="NavSupport" GroupName="pages"/>
                 </StackPanel>
               </StackPanel>
             </ScrollViewer>
@@ -1601,6 +1602,102 @@
                 <StackPanel Orientation="Horizontal">
                   <Button x:Name="BtnResetLook" Style="{StaticResource Ghost}" Content="Reset to the default red glass look"/>
                 </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
+
+            <ScrollViewer x:Name="PageSupport" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+              <StackPanel Margin="36,0,36,28">
+                <TextBlock Text="Support" Style="{StaticResource H1}"/>
+                <TextBlock Text="Stuck, found a bug or got an idea? The Quillion community on Discord is where you get help - from the team and from other players." Style="{StaticResource Sub}" Margin="0,4,0,22"/>
+
+                <Border Style="{StaticResource Hero}" Margin="0,0,0,16">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Grid Width="104" Height="104" VerticalAlignment="Center">
+                      <Ellipse Fill="#5865F2"/>
+                      <TextBlock Text="&#xE8BD;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="42" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <StackPanel Grid.Column="1" Margin="26,0,4,0" VerticalAlignment="Center">
+                      <TextBlock Text="QUILLION COMMUNITY" Style="{StaticResource Kicker}"/>
+                      <TextBlock Text="Join the Discord server" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource HeroText}" FontFamily="{DynamicResource HeadFont}" Margin="0,4,0,0"/>
+                      <TextBlock Text="Free to join. Ask questions, report bugs, vote on ideas and be the first to know about new versions." FontSize="13.5" Foreground="{DynamicResource HeroSub}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                      <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button x:Name="BtnSupportJoin" Style="{StaticResource Primary}" Content="Join the server" ToolTip="Opens the invite in your browser"/>
+                        <Button x:Name="BtnSupportCopy" Style="{StaticResource Ghost}" Content="Copy invite link" Margin="10,0,0,0"/>
+                      </StackPanel>
+                      <TextBlock x:Name="SupportLink" Text="discord.gg/sq8KaxEPZu" Style="{StaticResource Small}" Margin="0,8,0,0"/>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                  <StackPanel>
+                    <TextBlock Text="What you'll find there" Style="{StaticResource CardTitle}"/>
+                      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="#" FontWeight="Bold" Foreground="{DynamicResource AccentText}" Width="16"/>
+                        <TextBlock Text="help" FontWeight="SemiBold" Foreground="{DynamicResource Text}" Width="112"/>
+                        <TextBlock Text="Answers to the most common problems - check here first." Style="{StaticResource Small}" TextWrapping="Wrap" MaxWidth="460"/>
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="#" FontWeight="Bold" Foreground="{DynamicResource AccentText}" Width="16"/>
+                        <TextBlock Text="bug-reports" FontWeight="SemiBold" Foreground="{DynamicResource Text}" Width="112"/>
+                        <TextBlock Text="Something broken? Post it with the bug template (type /bug)." Style="{StaticResource Small}" TextWrapping="Wrap" MaxWidth="460"/>
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="#" FontWeight="Bold" Foreground="{DynamicResource AccentText}" Width="16"/>
+                        <TextBlock Text="ideas" FontWeight="SemiBold" Foreground="{DynamicResource Text}" Width="112"/>
+                        <TextBlock Text="Share what Quillion should do next and vote with a thumbs up." Style="{StaticResource Small}" TextWrapping="Wrap" MaxWidth="460"/>
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="#" FontWeight="Bold" Foreground="{DynamicResource AccentText}" Width="16"/>
+                        <TextBlock Text="downloads" FontWeight="SemiBold" Foreground="{DynamicResource Text}" Width="112"/>
+                        <TextBlock Text="The newest version - the only place to download it, besides GitHub." Style="{StaticResource Small}" TextWrapping="Wrap" MaxWidth="460"/>
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="#" FontWeight="Bold" Foreground="{DynamicResource AccentText}" Width="16"/>
+                        <TextBlock Text="changelog" FontWeight="SemiBold" Foreground="{DynamicResource Text}" Width="112"/>
+                        <TextBlock Text="What changed in every update." Style="{StaticResource Small}" TextWrapping="Wrap" MaxWidth="460"/>
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="#" FontWeight="Bold" Foreground="{DynamicResource AccentText}" Width="16"/>
+                        <TextBlock Text="setups" FontWeight="SemiBold" Foreground="{DynamicResource Text}" Width="112"/>
+                        <TextBlock Text="Show your laptop, PC or desk and your FPS before and after." Style="{StaticResource Small}" TextWrapping="Wrap" MaxWidth="460"/>
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="#" FontWeight="Bold" Foreground="{DynamicResource AccentText}" Width="16"/>
+                        <TextBlock Text="open-source" FontWeight="SemiBold" Foreground="{DynamicResource Text}" Width="112"/>
+                        <TextBlock Text="The link to the code on GitHub and how to check your download." Style="{StaticResource Small}" TextWrapping="Wrap" MaxWidth="460"/>
+                      </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                  <StackPanel>
+                    <TextBlock Text="Asking for help? Add this and you get an answer faster" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="19"
+                               Text="- Your Quillion version (bottom right in this window)&#10;- Your Windows version, and laptop or PC&#10;- What you did, what happened and what you expected&#10;- A screenshot if you can"/>
+                    <Button x:Name="BtnSupportCopyInfo" Style="{StaticResource Ghost}" Content="Copy my system info" HorizontalAlignment="Left" Margin="0,12,0,0" ToolTip="Copies your Quillion and Windows version - paste it in your message"/>
+                  </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="18,14">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,12,0">
+                      <TextBlock Text="Open source" FontSize="14" FontWeight="SemiBold"/>
+                      <TextBlock Text="Every line of Quillion is public on GitHub. Read the code, check what it does, or build it yourself." Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" x:Name="BtnSupportGithub" Style="{StaticResource Ghost}" Content="View on GitHub" VerticalAlignment="Center"/>
+                  </Grid>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                  <StackPanel>
+                    <TextBlock Text="Stay safe" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="19"
+                               Text="- The Quillion team will never DM you a download - only get Quillion from #downloads or GitHub.&#10;- Nobody from the team will ever ask for your password, a code or your account.&#10;- Got a weird DM? Don't click it - report it in the server."/>
+                  </StackPanel>
+                </Border>
               </StackPanel>
             </ScrollViewer>
           </Grid>

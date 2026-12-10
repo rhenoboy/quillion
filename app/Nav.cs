@@ -21,7 +21,7 @@ namespace Pulse
             new[] { "Gaming", "Game", "Overlay" },
             new[] { "Apps", "Music", "Discord" },
             new[] { "Tools", "Tools", "Activity" },
-            new[] { "Settings", "Settings" },
+            new[] { "Settings", "Settings", "Support" },
         };
         /// Sub-tab label + icon per page.
         static readonly Dictionary<string, string[]> Tabs = new Dictionary<string, string[]>
@@ -31,6 +31,7 @@ namespace Pulse
             { "Game", new[] { "Game Boost", "" } }, { "Overlay", new[] { "FPS Overlay", "" } },
             { "Music", new[] { "Spotify", "" } }, { "Discord", new[] { "Discord", "" } },
             { "Tools", new[] { "Tools", "" } }, { "Activity", new[] { "Activity log", "" } },
+            { "Settings", new[] { "Settings", "\uE713" } }, { "Support", new[] { "Support", "\uE8BD" } },
         };
 
         string curGroup, curPage = "Dashboard";

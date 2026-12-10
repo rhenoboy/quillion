@@ -36,7 +36,7 @@ namespace Pulse
         const string AppName = "Quillion";
         const string Version = "2.4.1";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings" };
+        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Support" };
 
         // game overlay
         OverlayWindow overlay;
@@ -396,6 +396,7 @@ namespace Pulse
             WireSettings();
             WireMusic();
             WireDiscord();
+            WireSupport();
             var ovAvatar = E<ToggleButton>("OvAvatar");
             ovAvatar.IsChecked = Settings.Get("ovAvatar") == "1";
             ovAvatar.Click += (s, e) =>
