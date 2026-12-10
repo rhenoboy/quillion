@@ -27,7 +27,9 @@ export async function context() {
   const me = await api('GET', '/users/@me');
   const app = await api('GET', '/oauth2/applications/@me');
   const guilds = await api('GET', '/users/@me/guilds');
-  if (!guilds.length) throw new Error(`The bot is in no server yet. Invite it: https://discord.com/oauth2/authorize?client_id=${app.id}&scope=bot%20applications.commands&permissions=268561408`);
+  if (!guilds.length) throw new Error(`The bot is in no server yet. Invite it: https://discord.com/oauth2/authorize?client_id=${app.id}&scope=bot%20applications.commands&permissions=8`);
+  // newest server first (Discord ids grow over time), so a rebuilt server wins over a leftover one
+  guilds.sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1));
   const guild = await api('GET', `/guilds/${guilds[0].id}`);
   const ch = {}, forum = {};
   for (const c of await api('GET', `/guilds/${guild.id}/channels`)) {

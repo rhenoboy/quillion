@@ -43,3 +43,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create $env:GITHUB_REF_NAME "Quillion Setup.exe" --title "Quillion $env:GITHUB_REF_NAME" --notes-file app/RELEASE_NOTES.md
+      - name: Post the release in Discord
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        run: |
+          gh api "repos/${{ github.repository }}/releases/tags/$GITHUB_REF_NAME" | jq '{release: .}' > event.json
+          GITHUB_EVENT_PATH=event.json node discord/release.mjs
