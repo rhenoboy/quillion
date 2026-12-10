@@ -94,11 +94,14 @@ posts.push(['admin-panel', {
     field('🐞  Open bugs', `Every post in ${L('bug-reports')} that isn't fixed yet.`, true),
     field('💡  Top ideas', `The ideas in ${L('ideas')} with the most 👍.`, true),
     field('📢  Announce', `Write a message - the bot posts it as an embed in ${L('announcements')}.`, true),
+    field('🔇  Mute', 'Pick someone and how long - they can read but not type or talk.', true),
+    field('🔨  Ban', 'Pick someone - they are removed and cannot come back.', true),
+    field('👻  Invisible', 'Pick someone - they stay in the server but see no channel at all.', true),
   ],
   footer: footer('Admin only'),
 }, [], [
   { type: 1, components: [button('ap:stats', 'Server stats', '📊'), button('ap:app', 'App stats', '📦'), button('ap:bugs', 'Open bugs', '🐞'), button('ap:ideas', 'Top ideas', '💡')] },
-  { type: 1, components: [button('ap:announce', 'Announce', '📢', 1)] },
+  { type: 1, components: [button('ap:announce', 'Announce', '📢', 1), button('ap:mute', 'Mute', '🔇'), button('ap:ban', 'Ban', '🔨', 4), button('ap:invis', 'Invisible', '👻')] },
 ]]);
 
 for (const [key, embed, oldHeaders, components] of posts) {

@@ -24,6 +24,8 @@ export default {
     if (i.type === 3 || i.type === 5) {
       if (!isStaff(i)) return json({ type: 4, data: { content: '🔒 Only the Quillion team can use this panel.', flags: 64 } });
       if (i.data.custom_id === 'ap:announce') return json({ type: 9, data: announceForm() });
+      const mod = moderation(i, ctx, env);
+      if (mod) return mod;
       ctx.waitUntil(panel(i, env).catch((e) => edit(i, { content: `⚠️ Something went wrong: ${e.message}` })));
       return json({ type: 5, data: { flags: 64 } }); // "thinking..." - the answer follows (only the clicker sees it)
     }
@@ -39,20 +41,126 @@ function isStaff(i) {
   catch { return false; }
 }
 
-async function dapi(env, method, path, body) {
+async function dapi(env, method, path, body, reason) {
   if (!env.DISCORD_TOKEN) throw new Error('the bot token is missing on Cloudflare');
-  const r = await fetch('https://discord.com/api/v10' + path, {
-    method, headers: { Authorization: `Bot ${env.DISCORD_TOKEN}`, 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://github.com, 1.0) QuillionBot' },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!r.ok) throw new Error(`Discord said ${r.status}`);
-  return r.status === 204 ? null : r.json();
+  const headers = { Authorization: `Bot ${env.DISCORD_TOKEN}`, 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://github.com, 1.0) QuillionBot' };
+  if (reason) headers['X-Audit-Log-Reason'] = encodeURIComponent(reason);
+  for (let tries = 0; ; tries++) {
+    const r = await fetch('https://discord.com/api/v10' + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 429 && tries < 3) { const w = await r.json().catch(() => ({})); await new Promise((ok) => setTimeout(ok, Math.ceil((w.retry_after || 1) * 1000))); continue; }
+    if (r.status === 403) throw new Error("Discord said no (403). In Server Settings › Roles, drag the bot's role above the roles of that person.");
+    if (!r.ok) throw new Error(`Discord said ${r.status}`);
+    return r.status === 204 ? null : r.json();
+  }
 }
 const edit = (i, data) => fetch(`https://discord.com/api/v10/webhooks/${i.application_id}/${i.token}/messages/@original`, {
   method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allowed_mentions: { parse: [] }, ...data }),
 });
 const when = (iso) => `<t:${Math.floor(Date.parse(iso) / 1000)}:R>`;
 const snowDate = (id) => Number((BigInt(id) >> 22n) + 1420070400000n);
+
+// ------------------------------------------------------------ moderation: mute, ban, invisible
+// Flow: panel button -> pick a person (user menu) -> pick what to do -> the bot does it and logs it in #staff.
+const INVISIBLE = '👻 | Invisible', VIEW_CHANNEL = 0x400n;
+const ACTIONS = {
+  mute: { title: '🔇  Mute someone', hint: 'They can still read, but cannot type, talk or react until the time is up.' },
+  ban: { title: '🔨  Ban someone', hint: 'They are removed from the server and cannot join again. Undo it in Server Settings › Bans.' },
+  invis: { title: '👻  Make someone invisible', hint: 'They stay in the server but see no channel at all - until you make them visible again.' },
+};
+const btn = (custom_id, label, style = 2, emoji) => ({ type: 2, style, custom_id, label, ...(emoji ? { emoji: { name: emoji } } : {}) });
+const row = (...components) => ({ type: 1, components });
+const MUTES = [['10m', 10], ['1 hour', 60], ['1 day', 1440], ['1 week', 10080]];
+
+function moderation(i, ctx, env) {
+  const id = i.data.custom_id || '';
+  // 1. a panel button: show a "who?" menu (only the clicker sees it)
+  if (ACTIONS[id.slice(3)] && id.startsWith('ap:') && i.type === 3) {
+    const a = ACTIONS[id.slice(3)];
+    return json({ type: 4, data: { flags: 64, embeds: [{ title: a.title, description: a.hint, color: ORANGE }], components: [row({ type: 5, custom_id: `ap:pick:${id.slice(3)}`, placeholder: 'Who?' })] } });
+  }
+  // 2. a person was picked: show the choices
+  if (id.startsWith('ap:pick:')) {
+    const act = id.slice(8), uid = i.data.values[0];
+    const u = (i.data.resolved && i.data.resolved.users && i.data.resolved.users[uid]) || { username: 'that person' };
+    const name = u.global_name || u.username;
+    const comps = act === 'mute'
+      ? [row(...MUTES.map(([label, min]) => btn(`ap:do:mute:${uid}:${min}`, label, 1, '🔇'))), row(btn(`ap:do:unmute:${uid}`, 'Unmute', 3, '🔊'), btn('ap:do:cancel', 'Cancel'))]
+      : act === 'ban'
+        ? [row(btn(`ap:do:ban:${uid}`, `Yes, ban ${name}`.slice(0, 80), 4, '🔨'), btn('ap:do:cancel', 'Cancel'))]
+        : [row(btn(`ap:do:hide:${uid}`, 'Make invisible', 4, '👻'), btn(`ap:do:show:${uid}`, 'Make visible again', 3, '👀'), btn('ap:do:cancel', 'Cancel'))];
+    return json({ type: 7, data: { embeds: [{ title: ACTIONS[act].title, description: `**${name}** (<@${uid}>)\n${ACTIONS[act].hint}`, color: ORANGE }], components: comps } });
+  }
+  // 3. a choice was made: do it (deferred, Discord wants an answer within 3 s)
+  if (id.startsWith('ap:do:')) {
+    if (id === 'ap:do:cancel') return json({ type: 7, data: { embeds: [{ title: 'Cancelled', description: 'Nothing was changed.', color: BLUE }], components: [] } });
+    ctx.waitUntil(doModeration(i, env).catch((e) => edit(i, { embeds: [{ title: '⚠️  Did not work', description: e.message, color: RED }], components: [] })));
+    return json({ type: 6 });
+  }
+  return null;
+}
+
+async function doModeration(i, env) {
+  const [, , act, uid, arg] = i.data.custom_id.split(':');
+  const g = i.guild_id, me = i.member.user;
+  const [guild, target] = await Promise.all([dapi(env, 'GET', `/guilds/${g}`), dapi(env, 'GET', `/guilds/${g}/members/${uid}`).catch(() => null)]);
+  if (!target && act !== 'ban') throw new Error('That person is not in the server (anymore).');
+  if (uid === me.id) throw new Error("You can't do that to yourself.");
+  if (target && target.user.bot) throw new Error("Bots can't be muted, banned or hidden from here.");
+  if (uid === guild.owner_id) throw new Error("That's the server owner.");
+  if (target) {
+    const perms = guild.roles.filter((r) => target.roles.includes(r.id) || r.id === g).reduce((p, r) => p | BigInt(r.permissions), 0n);
+    if ((perms & ADMINISTRATOR) || (perms & MANAGE_MESSAGES)) throw new Error("That's someone from the team - change their roles first.");
+  }
+  const name = target ? target.user.global_name || target.user.username : `<@${uid}>`;
+  const by = `by ${me.global_name || me.username} (admin panel)`;
+  let done;
+  switch (act) {
+    case 'mute': {
+      const min = Math.min(Number(arg) || 60, 40320);
+      await dapi(env, 'PATCH', `/guilds/${g}/members/${uid}`, { communication_disabled_until: new Date(Date.now() + min * 60000).toISOString() }, `Muted ${by}`);
+      done = `🔇 **${name}** is muted until <t:${Math.floor(Date.now() / 1000) + min * 60}:f>.`;
+      break;
+    }
+    case 'unmute':
+      await dapi(env, 'PATCH', `/guilds/${g}/members/${uid}`, { communication_disabled_until: null }, `Unmuted ${by}`);
+      done = `🔊 **${name}** can talk again.`;
+      break;
+    case 'ban':
+      await dapi(env, 'PUT', `/guilds/${g}/bans/${uid}`, { delete_message_seconds: 0 }, `Banned ${by}`);
+      done = `🔨 **${name}** is banned. Undo it in Server Settings › Bans.`;
+      break;
+    case 'hide': {
+      const role = await invisibleRole(env, g, guild);
+      await dapi(env, 'PUT', `/guilds/${g}/members/${uid}/roles/${role}`, null, `Made invisible ${by}`);
+      done = `👻 **${name}** is invisible: they see no channel at all now.`;
+      break;
+    }
+    case 'show': {
+      const role = guild.roles.find((r) => r.name === INVISIBLE);
+      if (role) await dapi(env, 'DELETE', `/guilds/${g}/members/${uid}/roles/${role.id}`, null, `Made visible ${by}`);
+      done = `👀 **${name}** can see the server again.`;
+      break;
+    }
+    default:
+      throw new Error('Unknown action.');
+  }
+  await edit(i, { embeds: [{ title: '✅  Done', description: done, color: GREEN }], components: [] });
+  const cfg = await channels(env.REPO);
+  if (cfg && cfg.channels && cfg.channels.staff)
+    await dapi(env, 'POST', `/channels/${cfg.channels.staff}/messages`, { allowed_mentions: { parse: [] }, content: `${done}  ·  <@${me.id}>` }).catch(() => {});
+}
+
+/** The "👻 | Invisible" role: made the first time, and hidden from every channel (also new ones) on each use. */
+async function invisibleRole(env, g, guild) {
+  let role = guild.roles.find((r) => r.name === INVISIBLE);
+  if (!role) role = await dapi(env, 'POST', `/guilds/${g}/roles`, { name: INVISIBLE, permissions: '0', color: 0x4b4b4b, hoist: false, mentionable: false }, 'Admin panel: invisible role');
+  for (const c of await dapi(env, 'GET', `/guilds/${g}/channels`)) {
+    const o = (c.permission_overwrites || []).find((x) => x.id === role.id);
+    if (o && (BigInt(o.deny) & VIEW_CHANNEL)) continue;
+    await dapi(env, 'PUT', `/channels/${c.id}/permissions/${role.id}`, { type: 0, allow: '0', deny: String(VIEW_CHANNEL | (o ? BigInt(o.deny) : 0n)) }, 'Admin panel: invisible role sees nothing');
+  }
+  return role.id;
+}
 
 function announceForm() {
   const input = (custom_id, label, style, max_length, placeholder) => ({ type: 1, components: [{ type: 4, custom_id, label, style, max_length, placeholder, required: true }] });
