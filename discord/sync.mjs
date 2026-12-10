@@ -2,7 +2,20 @@
 import { writeFileSync } from 'node:fs';
 import { api, context, field, removeOldPlainPosts, botMessages, allowBotToPost, RED, BLUE, GREEN, ORANGE, YELLOW, PURPLE } from './lib.mjs';
 
-const ctx = await context();
+let ctx = await context();
+
+// 0. the #tickets channel: made once in the read-only INFO category (same permissions as that category)
+if (!ctx.ch.tickets) {
+  const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
+  const info = all.find((c) => c.type === 4 && /info/i.test(c.name));
+  await api('POST', `/guilds/${ctx.guild.id}/channels`, {
+    name: '🎫｜tickets', type: 0, parent_id: info ? info.id : undefined,
+    topic: 'Need the team privately? Click a button to open your own private ticket.',
+    permission_overwrites: info ? info.permission_overwrites : [],
+  });
+  console.log('Made the #tickets channel.');
+  ctx = await context();
+}
 const { L, footer, icon } = ctx;
 const REPO = process.env.GITHUB_REPOSITORY || 'rhenoboy/quillion', REPO_URL = `https://github.com/${REPO}`;
 const BUG = '```\nWhat happened:\nWhat I expected:\nSteps to make it happen again:\nQuillion version:   (bottom right in the app)\nWindows version:\n```';
@@ -62,7 +75,7 @@ const posts = [
       field('⚡  High / Ultimate performance is missing', 'Laptops with Modern Standby hide them in Windows. Quillion builds them for you: *Optimize › Laptop › Power plan*.'),
       field('📦  The installer says Quillion is still open', 'Close Quillion (also the admin window) and run the installer again. New versions close Quillion by themselves.'),
       field('🗑️  How do I remove Quillion?', 'Windows *Settings › Apps › Installed apps* › **Quillion** › **Uninstall**. Your settings can be kept.'),
-      field('​', '**Still stuck?**\n› Bug? Post it in ' + L('bug-reports') + ' *(type `/bug` for the template)*\n› Question? Ask in ' + L('general') + '\n› Tip: add a screenshot of *Tools › Activity log*'),
+      field('​', '**Still stuck?**\n› Bug? Post it in ' + L('bug-reports') + ' *(type `/bug` for the template)*\n› Question? Ask in ' + L('general') + '\n› Private? Open a ticket in ' + L('tickets') + '\n› Tip: add a screenshot of *Tools › Activity log*'),
     ],
     footer: footer('Type /help any time'),
   }], ['## ❓ How to get help fast']],
@@ -92,6 +105,25 @@ const posts = [
       { type: 2, style: 5, label: 'View the code', emoji: { name: '📂' }, url: REPO_URL },
       { type: 2, style: 5, label: 'All releases', emoji: { name: '📦' }, url: `${REPO_URL}/releases` },
       { type: 2, style: 5, label: 'Report an issue', emoji: { name: '🐞' }, url: `${REPO_URL}/issues` },
+    ] },
+  ]],
+  ['tickets', {
+    title: '🎫  Open a ticket', color: BLUE, thumbnail: icon ? { url: icon } : undefined,
+    description: 'Need the team privately? Pick what it is about - you get your **own private channel** that only you and the Quillion team can see.\n​',
+    fields: [
+      field('❓  Help', 'Something in Quillion does not work for you.', true),
+      field('🐞  Bug', 'You found something broken.', true),
+      field('🚩  Report a member', 'Someone breaks the rules or sends weird DMs.', true),
+      field('💬  Other', 'Anything else for the team.', true),
+      field('​', `Quick question? The FAQ in ${L('help')} or a post in ${L('general')} is often faster. One ticket at a time - close it with the button when you're done.`),
+    ],
+    footer: footer('Tickets are private - nobody else can read them'),
+  }, [], [
+    { type: 1, components: [
+      { type: 2, style: 1, custom_id: 'tk:open:help', label: 'Help', emoji: { name: '❓' } },
+      { type: 2, style: 2, custom_id: 'tk:open:bug', label: 'Bug', emoji: { name: '🐞' } },
+      { type: 2, style: 4, custom_id: 'tk:open:report', label: 'Report a member', emoji: { name: '🚩' } },
+      { type: 2, style: 2, custom_id: 'tk:open:other', label: 'Other', emoji: { name: '💬' } },
     ] },
   ]],
   ['setups', {

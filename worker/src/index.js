@@ -20,6 +20,9 @@ export default {
       return json({ type: 4, data: { embeds: [embed], flags: ephemeral ? 64 : 0, allowed_mentions: { parse: [] } } });
     }
 
+    // tickets: anyone can open one (tk:...), so this comes before the staff-only admin panel
+    if ((i.type === 3 || i.type === 5) && String(i.data.custom_id || '').startsWith('tk:')) return tickets(i, ctx, env);
+
     // admin panel: buttons (type 3) and the announcement form (type 5) - only for Owner / Moderators
     if (i.type === 3 || i.type === 5) {
       if (!isStaff(i)) return json({ type: 4, data: { content: '🔒 Only the Quillion team can use this panel.', flags: 64 } });
@@ -160,6 +163,96 @@ async function invisibleRole(env, g, guild) {
     await dapi(env, 'PUT', `/channels/${c.id}/permissions/${role.id}`, { type: 0, allow: '0', deny: String(VIEW_CHANNEL | (o ? BigInt(o.deny) : 0n)) }, 'Admin panel: invisible role sees nothing');
   }
   return role.id;
+}
+
+// ------------------------------------------------------------ tickets
+// #tickets has buttons per kind -> a short form -> the bot makes a private channel in "🎫 | TICKETS" that only
+// that member, the Moderators and the Owner can see. "Close ticket" (member or team) logs it in #staff and removes the channel.
+const TICKET_CAT = '🎫 | TICKETS';
+const KINDS = {
+  help: { label: 'Help', emoji: '❓', color: BLUE, ask: 'What do you need help with?' },
+  bug: { label: 'Bug', emoji: '🐞', color: ORANGE, ask: 'What went wrong? Steps, Quillion and Windows version' },
+  report: { label: 'Report a member', emoji: '🚩', color: RED, ask: 'Who, what happened, and where? (links help)' },
+  other: { label: 'Other', emoji: '💬', color: 0x8b7cff, ask: 'What is it about?' },
+};
+const TICKET_ALLOW = String(0x400 | 0x800 | 0x10000 | 0x8000 | 0x4000 | 0x40); // view, send, history, files, links, reactions
+const ownerOf = (topic) => ((topic || '').match(/uid:(\d+)/) || [])[1];
+const who = (i) => (i.member && i.member.user) || i.user || {};
+
+async function tickets(i, ctx, env) {
+  const id = i.data.custom_id;
+  const kind = id.split(':')[2];
+  // 1. a kind button in #tickets -> the form
+  if (id.startsWith('tk:open:') && KINDS[kind]) {
+    const k = KINDS[kind];
+    const input = (custom_id, label, style, max_length, placeholder, required) => ({ type: 1, components: [{ type: 4, custom_id, label, style, max_length, placeholder, required }] });
+    return json({ type: 9, data: {
+      custom_id: `tk:form:${kind}`, title: `${k.emoji} ${k.label} ticket`,
+      components: [input('subject', 'Short title', 1, 80, k.label === 'Bug' ? 'FPS overlay does not show in Roblox' : 'In a few words', true), input('text', k.ask.slice(0, 45), 2, 1500, k.ask, true)],
+    } });
+  }
+  // 2. the form was sent -> make the channel (deferred: this takes a few API calls)
+  if (id.startsWith('tk:form:') && KINDS[kind]) {
+    ctx.waitUntil(openTicket(i, env, kind).catch((e) => edit(i, { content: `⚠️ Could not open a ticket: ${e.message}` })));
+    return json({ type: 5, data: { flags: 64 } });
+  }
+  // 3. close: only the member who opened it, or the team
+  // the channel topic says who opened the ticket (fetched when Discord leaves it out of the click)
+  if (i.channel && i.channel.topic === undefined) { try { i.channel = await dapi(env, 'GET', `/channels/${i.channel.id || i.channel_id}`); } catch { /* treat as no ticket */ } }
+  if (!i.channel && i.channel_id) { try { i.channel = await dapi(env, 'GET', `/channels/${i.channel_id}`); } catch { /* treat as no ticket */ } }
+  const mine = ownerOf(i.channel && i.channel.topic) === who(i).id;
+  if (id === 'tk:close' || id === 'tk:closeyes') {
+    if (!mine && !isStaff(i)) return json({ type: 4, data: { flags: 64, content: '🔒 Only the person who opened this ticket or the Quillion team can close it.' } });
+    if (id === 'tk:close')
+      return json({ type: 4, data: { flags: 64, content: 'Close this ticket? The channel will be removed.', components: [row(btn('tk:closeyes', 'Yes, close it', 4, '🔒'), btn('tk:cancel', 'Cancel'))] } });
+    ctx.waitUntil(closeTicket(i, env).catch((e) => edit(i, { content: `⚠️ Could not close it: ${e.message}`, components: [] })));
+    return json({ type: 6 });
+  }
+  if (id === 'tk:cancel') return json({ type: 7, data: { content: 'Okay, the ticket stays open.', components: [] } });
+  return json({ type: 4, data: { flags: 64, content: 'Unknown ticket button.' } });
+}
+
+async function openTicket(i, env, kind) {
+  const g = i.guild_id, u = who(i), k = KINDS[kind];
+  const value = (cid) => i.data.components.flatMap((r) => r.components).find((c) => c.custom_id === cid).value;
+  const [chans, roles, cfg] = await Promise.all([dapi(env, 'GET', `/guilds/${g}/channels`), dapi(env, 'GET', `/guilds/${g}/roles`), channels(env.REPO)]);
+  const open = chans.find((c) => ownerOf(c.topic) === u.id);
+  if (open) return edit(i, { content: `You already have an open ticket: <#${open.id}> - add to that one, or close it first.` });
+  const mod = roles.find((r) => /moderator/i.test(r.name));
+  const staff = mod ? [{ id: mod.id, type: 0, allow: TICKET_ALLOW, deny: '0' }] : [];
+  let cat = chans.find((c) => c.type === 4 && c.name === TICKET_CAT);
+  if (!cat) cat = await dapi(env, 'POST', `/guilds/${g}/channels`, { name: TICKET_CAT, type: 4, permission_overwrites: [{ id: g, type: 0, allow: '0', deny: '1024' }, ...staff] }, 'Tickets category');
+  const name = `${kind}-${(u.username || 'member').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20) || 'member'}`;
+  const ch = await dapi(env, 'POST', `/guilds/${g}/channels`, {
+    name, type: 0, parent_id: cat.id, topic: `${k.emoji} ${k.label} ticket · opened by <@${u.id}> · uid:${u.id}`,
+    permission_overwrites: [{ id: g, type: 0, allow: '0', deny: '1024' }, { id: u.id, type: 1, allow: TICKET_ALLOW, deny: '0' }, ...staff],
+  }, `Ticket by ${u.username}`);
+  const subject = value('subject'), text = value('text');
+  await dapi(env, 'POST', `/channels/${ch.id}/messages`, {
+    content: `<@${u.id}>${mod ? ` · <@&${mod.id}>` : ''}`,
+    allowed_mentions: { users: [u.id], roles: mod ? [mod.id] : [] },
+    embeds: [{
+      title: `${k.emoji}  ${subject}`.slice(0, 250), color: k.color, description: text,
+      fields: [{ name: 'Kind', value: k.label, inline: true }, { name: 'Opened by', value: `<@${u.id}>`, inline: true }],
+      footer: { text: 'Only you and the Quillion team can see this channel. Add screenshots below!', icon_url: (cfg && cfg.icon) || undefined },
+      timestamp: new Date().toISOString(),
+    }],
+    components: [row(btn('tk:close', 'Close ticket', 2, '🔒'))],
+  });
+  if (cfg && cfg.channels && cfg.channels.staff)
+    await dapi(env, 'POST', `/channels/${cfg.channels.staff}/messages`, { allowed_mentions: { parse: [] }, content: `🎫 New **${k.label}** ticket by <@${u.id}>: <#${ch.id}> - ${subject}`.slice(0, 1900) }).catch(() => {});
+  await edit(i, { content: `✅ Your ticket is open: <#${ch.id}> - the team will answer you there.` });
+}
+
+async function closeTicket(i, env) {
+  const ch = i.channel || {}, u = who(i), owner = ownerOf(ch.topic);
+  if (!owner) throw new Error('this is not a ticket channel');
+  const cfg = await channels(env.REPO);
+  let count = 0;
+  try { count = (await dapi(env, 'GET', `/channels/${ch.id}/messages?limit=100`)).filter((m) => !m.author.bot).length; } catch { /* still close */ }
+  if (cfg && cfg.channels && cfg.channels.staff)
+    await dapi(env, 'POST', `/channels/${cfg.channels.staff}/messages`, { allowed_mentions: { parse: [] }, content: `🔒 Ticket **#${ch.name}** closed by <@${u.id}> · opened by <@${owner}> · ${count} message${count === 1 ? '' : 's'}` }).catch(() => {});
+  await dapi(env, 'DELETE', `/channels/${ch.id}`, null, `Ticket closed by ${u.username}`);
 }
 
 function announceForm() {
