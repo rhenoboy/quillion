@@ -408,6 +408,7 @@ namespace Pulse
             WireCrosshair();
             WireLauncher();
             WirePlanner();
+            WireResBoost();
             var ovAvatar = E<ToggleButton>("OvAvatar");
             ovAvatar.IsChecked = Settings.Get("ovAvatar") == "1";
             ovAvatar.Click += (s, e) =>
@@ -440,6 +441,7 @@ namespace Pulse
                 try { UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(win).Handle, HotkeyId); } catch { }
                 try { UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(win).Handle, HotkeyId + 1); } catch { }
                 if (crosshair != null) crosshair.Close();
+                if (resBoosted || Settings.Get("resActive") == "1") { Screen.Restore(); Settings.Set("resActive", null); }
             };
             win.SourceInitialized += (s, e) =>
             {

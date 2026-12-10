@@ -126,7 +126,7 @@ namespace Pulse
             E<TextBlock>("GbTipsTitle").Text = tipsFor == null ? "Tips for better FPS" : "Tips for " + tipsFor;
             var tips = E<StackPanel>("GbTips");
             tips.Children.Clear();
-            foreach (var tip in Games.Tips(tipsFor))
+            foreach (var tip in new[] { UpscalerTip(tipsFor) }.Concat(Games.Tips(tipsFor)))
             {
                 var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -391,6 +391,7 @@ namespace Pulse
             try { using (var p = Process.GetProcessById(g.Pid)) { if (p.PriorityClass == ProcessPriorityClass.Normal) { p.PriorityClass = ProcessPriorityClass.High; applied.Add("high priority"); } } } catch { }
             var m = Native.Memory();
             if (m.ullTotalPhys > 0 && m.ullAvailPhys * 100.0 / m.ullTotalPhys < 30) { FreeRam(true); applied.Add("RAM freed"); }
+            if (Settings.Get("resBoost") == "1") { ResBoostOn(false); if (resBoosted) applied.Add("Resolution Boost"); }
             Log("Auto-boost: " + g.Name + " detected" + (applied.Count > 0 ? " - " + string.Join(", ", applied) + "." : " - already tuned."), "ok");
             UpdatePowerUi();
         }
@@ -398,6 +399,7 @@ namespace Pulse
         void RestoreBoost(bool manual)
         {
             var parts = new List<string>();
+            if (resBoosted || Settings.Get("resActive") == "1") { ResBoostOff(); parts.Add("resolution"); }
             string prev = Settings.Get("gbPrevOverlay");
             if (!string.IsNullOrEmpty(prev))
             {

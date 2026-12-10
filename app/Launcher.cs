@@ -328,6 +328,7 @@ namespace Pulse
             }
             FreeRam(true);
             done.Add("RAM freed");
+            if (Settings.Get("resBoost") == "1") { ResBoostOn(false); if (resBoosted) done.Add("Resolution Boost on"); }
             Log("Boost & play: " + string.Join(", ", done) + " - starting " + it.Name + ".", "ok");
             UpdatePowerUi();
             var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
