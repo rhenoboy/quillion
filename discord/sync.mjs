@@ -74,15 +74,17 @@ await ensureChannel('dont-type-here', '🚫｜dont-type-here', /community/i, '�
     { name: 'Quillion: spam', trigger_type: 3, actions: [block('That looks like spam - your message was blocked.'), ...alert] },
     { name: 'Quillion: mention spam', trigger_type: 5, trigger_metadata: { mention_total_limit: 5, mention_raid_protection_enabled: true }, actions: [block('Too many mentions in one message.'), ...alert, { type: 3, metadata: { duration_seconds: 3600 } }] },
     { name: 'Quillion: invite & scam links', trigger_type: 1, trigger_metadata: { regex_patterns: [
-      'discord(?:app)?\\.(?:gg|io|me|com/invite)/\\S+',
-      '(?:free|gift|claim)\\W{0,3}(?:discord\\W{0,3})?nitro',
-      'steam\\W{0,3}(?:gift|community)\\.(?:ru|co|ga|gq|cf|tk)',
+      'discord(?:app)?\\.(?:gg|io|me|com/invite)/[a-zA-Z0-9-]+',
+      '(?:free|gift|claim)[ -]?(?:discord[ -]?)?nitro',
+      'steam[ -]?(?:gift|community)\\.(?:ru|co|ga|gq|cf|tk)',
     ] }, actions: [block('Invite and scam links are not allowed here.'), ...alert, { type: 3, metadata: { duration_seconds: 600 } }] },
   ];
   const have = await api('GET', `/guilds/${ctx.guild.id}/auto-moderation/rules`);
   for (const r of rules) {
     const body = { ...r, event_type: 1, enabled: true, exempt_roles: roles };
-    const old = have.find((h) => h.name === r.name || (r.trigger_type !== 1 && h.trigger_type === r.trigger_type));
+    const old = have.find((h) => h.name === r.name);
+    // spam and mention spam may exist only once: if Discord's own rule (from the Community setup) is there, it already does the job
+    if (!old && r.trigger_type !== 1 && have.some((h) => h.trigger_type === r.trigger_type)) { console.log(`AutoMod: ${r.name} - Discord's own rule is already active`); continue; }
     try {
       if (old) await api('PATCH', `/guilds/${ctx.guild.id}/auto-moderation/rules/${old.id}`, body);
       else await api('POST', `/guilds/${ctx.guild.id}/auto-moderation/rules`, body);
