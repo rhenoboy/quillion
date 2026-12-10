@@ -61,6 +61,9 @@ async function ensureChannel(key, name, catTest, topic, copyFrom) {
 await ensureChannel('security-log', '🛡️｜security-log', /staff/i, 'Raids, nukes, new accounts, AutoMod alerts and the trap channel - only the team can see this.', ctx.ch.staff);
 await ensureChannel('dont-type-here', '🚫｜dont-type-here', /community/i, '⚠️ Do NOT type here. Anything posted here = automatic 5 hour mute and you lose access to the server for 5 hours.');
 
+// 0f. #is-it-safe: why antivirus tools sometimes flag Quillion, and how to check it yourself
+await ensureChannel('is-it-safe', '🛡️｜is-it-safe', /quillion/i, 'Why a virus scanner can flag Quillion - and how to check it is safe yourself.');
+
 // 0e. #roles: members pick or drop roles with buttons any time, plus an opt-in role for update pings
 await ensureChannel('roles', '🎭｜roles', /info/i, 'Click a button to get or remove a role.');
 if (!ctx.guild.roles.some((r) => /update pings/i.test(r.name))) {
@@ -145,7 +148,7 @@ const posts = [
     description: 'The most common questions - with the fix. Your problem not here? See the bottom of this post.\n​',
     fields: [
       field('🛡️  "Windows protected your PC" when installing', 'Quillion is new and not signed yet. Click **More info › Run anyway**. Only download it from ' + L('downloads') + '.'),
-      field('🦠  My antivirus or VirusTotal calls it a virus', 'A few scanners flag it with an AI guess like `Wacatac.B!ml` or *"Static ML"* - a **false alarm** that new, unsigned optimizers often get, because they change Windows settings and other apps\' memory. We reported it to Microsoft.\n› The full code is public: ' + L('open-source') + '\n› Every download is built by GitHub from that code - check it with `gh attestation verify`\n› Only download from ' + L('downloads') + ' or GitHub, never from a DM'),
+      field('🦠  My antivirus or VirusTotal calls it a virus', 'A few scanners flag it with an AI guess like `Wacatac.B!ml` or *"Static ML"* - a **false alarm** that new, unsigned optimizers often get, because they change Windows settings and other apps\' memory. We reported it to Microsoft.\n› Full explanation: ' + L('is-it-safe') + '\n› The full code is public: ' + L('open-source') + '\n› Every download is built by GitHub from that code - check it with `gh attestation verify`\n› Only download from ' + L('downloads') + ' or GitHub, never from a DM'),
       field('🔒  "Some features need administrator rights"', 'Click **Restart as admin** in Quillion (bottom left) and say **Yes**. Needed for the FPS counter, deep RAM cleaning and system tweaks.'),
       field('🎮  The FPS overlay shows "--" or nothing', '› Restart Quillion as admin\n› Put your game in front (borderless or windowed fullscreen works best)\n› Press **Ctrl + Shift + F** to show or hide it\n› Works with DirectX games (Roblox, Fortnite, Minecraft Bedrock, Valorant, CS2...)'),
       field('🎵  Spotify won\'t play or the mini-player is gone', '› Install the **Spotify desktop app** and log in once\n› Start one song in Spotify, then control it from Quillion\n› Check *Apps › Spotify › Mini-player in the status bar*'),
@@ -211,6 +214,38 @@ const posts = [
       { type: 2, style: 2, custom_id: 'tk:open:other', label: 'Other', emoji: { name: '💬' } },
     ] },
   ]],
+  ['is-it-safe', [{
+    title: '🛡️  Is Quillion safe? Why does my antivirus flag it?', color: GREEN, thumbnail: icon ? { url: icon } : undefined,
+    description: 'Short answer: **yes, it is safe** - and you don\'t have to take our word for it. Here is why some scanners still warn, and how you can check everything yourself.\n​',
+    fields: [
+      field('🤖  What kind of warning is it?', 'Most warnings look like `Trojan:Win32/Wacatac.B!ml`, *"Static ML"*, *"Static AI - Suspicious PE"* or *"Generic"*. The **ml / ML / AI** means it is **not** a real virus signature - it is a computer **guess** based on what a file *looks like*. Brand-new programs from small makers get these guesses a lot.'),
+      field('🔍  Why does Quillion look "suspicious" to a guess?', [
+        '› It is **new** and **not signed** yet (a signing certificate costs a lot of money) - so Windows has no reputation for it',
+        '› An optimizer changes **Windows settings**, the **registry** and **power plans**',
+        '› It lowers the **memory of other apps** (Discord, Spotify, browsers) so your game gets more RAM',
+        '› It can make a **restore point** with PowerShell and hide the Spotify window',
+        '› The installer puts a program in your user folder and makes shortcuts',
+        'Real malware does some of these things too - so an automatic guess sometimes mixes them up. **The difference is what the code really does - and ours is public.**',
+      ].join('\n')),
+      field('✅  Why it is safe', [
+        '› **Open source:** every line of code is public on GitHub - ' + L('open-source'),
+        '› **Built by GitHub, not on someone\'s PC:** every download is made by GitHub straight from that public code',
+        '› **No hidden internet:** only your game avatar (when you type your name), music artist photos and once a day the newest version number',
+        '› **No accounts, no tracking, no remote control** - and you can undo every change',
+      ].join('\n')),
+    ],
+    footer: footer(),
+  }, {
+    color: GREEN,
+    fields: [
+      field('🧪  Check it yourself', 'Every download has a **build certificate** from GitHub. With the GitHub tool (`gh`) installed, run:\n```\ngh attestation verify "Quillion Setup.exe" --repo ' + REPO + '\n```\nIt says **Verification succeeded** when the file is exactly what GitHub built from the public code - not changed by anyone.'),
+      field('📊  About VirusTotal', 'VirusTotal runs your file through ~70 scanners. A few **AI/ML** hits on a new, unsigned file are normal. Look at **how many** flag it and **what name** they give: a handful of `ML`/`Generic`/`Static AI` results = a guess, not a virus.'),
+      field('🛠️  What we do about it', '› Every new version is sent to **Microsoft** as a false positive, so Defender stops guessing\n› We are applying for a **free code-signing certificate** for open source projects - signed files get far fewer warnings'),
+      field('🚑  Defender removed or blocked it?', '1. Open **Windows Security › Virus & threat protection › Protection history**\n2. Click the Quillion entry › **Actions › Restore** (or **Allow on device**)\n3. "Windows protected your PC" when installing? Click **More info › Run anyway**'),
+      field('⚠️  Stay safe', 'Only download Quillion from ' + L('downloads') + ' or our GitHub. **Never** run a "Quillion" someone sends you in a DM - the team never does that. Something odd? Open a ticket in ' + L('tickets') + '.'),
+    ],
+    footer: footer('Questions? Ask in ' + 'general'),
+  }], []],
   ['roles', {
     title: '🎭  Pick your roles', color: PURPLE,
     description: 'Click a button to **get** a role - click it again to **remove** it. Only you see the answer.\n​',
