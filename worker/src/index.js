@@ -294,36 +294,40 @@ async function dapiFile(env, path, payload, name, bytes) {
 // ------------------------------------------------------------ ticket transcript PDF
 // A tiny PDF writer (built-in Helvetica, A4, text only) - no library needed on Cloudflare.
 const NAMES = (u) => (u && (u.global_name || u.username)) || 'unknown';
-const when2 = (iso) => new Date(iso).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+// times in Belgian time (the server owner's), e.g. "10 Dec 2026, 16:57"
+const when2 = (iso) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Brussels', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 
 function ticketPdf(ch, msgs, ownerId, closer) {
-  const lines = []; // [font, size, text, gapBefore]
-  // @mentions as names: everyone who wrote or was mentioned in the ticket
-  const names = {};
+  // each line: [font, size, text, gapBefore, color] - colors: 't' text, 'r' Quillion red, 'g' grey
+  const lines = [];
+  const names = {}; // @mentions as names: everyone who wrote or was mentioned in the ticket
   for (const m of msgs) { names[m.author.id] = NAMES(m.author); for (const x of m.mentions || []) names[x.id] = NAMES(x); }
   names[closer.id] = NAMES(closer);
-  const named = (t) => String(t).replace(/<@!?(\d+)>/g, (all, id) => '@' + (names[id] || id));
-  const add = (text, font = 'F1', size = 10, gap = 0) => lines.push([font, size, named(text), gap]);
+  const named = (t) => String(t).replace(/<@!?(\d+)>/g, (all, id) => '@' + (names[id] || id)).replace(/<@&\d+>/g, '@Moderator');
+  const add = (text, font = 'F1', size = 10, gap = 0, color = 't') => lines.push([font, size, named(text), gap, color]);
+  const clean = (t) => pdfText(t).replace(/\\([()\\])/g, '$1').trim(); // emoji gone -> no leftover spaces
   const opener = (msgs.find((m) => m.author.id === ownerId) || {}).author || { username: ownerId };
-  add('Quillion - ticket transcript', 'F2', 18);
-  add(`Ticket: #${ch.name}`, 'F1', 10, 6);
-  add(`Topic: ${(ch.topic || '').replace(/\s*·\s*uid:\d+/, '')}`);
-  add(`Opened by: ${NAMES(opener)} (${ownerId})`);
-  add(`Closed by: ${NAMES(closer)} (${closer.id}) on ${when2(new Date().toISOString())}`);
-  add(`Messages: ${msgs.length}`);
-  add('', 'F1', 10, 4);
+  const kind = clean((ch.topic || '').split('·')[0]) || 'Ticket';
+  add(`Ticket #${ch.name}`, 'F2', 14, 0, 't');
+  add(`${kind}  |  ${msgs.length} message${msgs.length === 1 ? '' : 's'}`, 'F1', 10, 2, 'g');
+  add(`Opened by ${NAMES(opener)}  |  closed by ${NAMES(closer)} on ${when2(new Date().toISOString())}`, 'F1', 10, 2, 'g');
+  add('—', 'F1', 10, 10, 'line');
   for (const m of msgs) {
-    add(`${NAMES(m.author)}${m.author.bot ? ' [bot]' : ''}  -  ${when2(m.timestamp)}`, 'F2', 10, 8);
+    add(`${NAMES(m.author)}${m.author.bot ? '  (bot)' : ''}`, 'F2', 11, 12, m.author.bot ? 'g' : 'r');
+    add(when2(m.timestamp), 'F1', 8, 0, 'g');
     const body = [];
-    if (m.content) body.push(m.content);
+    if (m.content && !(m.author.bot && /^<@/.test(m.content))) body.push(m.content); // skip the bot's ping line
     for (const e of m.embeds || []) {
-      if (e.title) body.push(`[${e.title}]`);
+      if (e.title) body.push('**' + clean(e.title));
       if (e.description) body.push(e.description);
-      for (const f of e.fields || []) body.push(`${f.name}: ${f.value}`);
+      for (const f of e.fields || []) body.push(`${clean(f.name)}: ${f.value}`);
     }
-    for (const a of m.attachments || []) body.push(`Attachment: ${a.filename} - ${a.url}`);
-    if (!body.length) body.push('(no text visible - turn on "Message Content Intent" for the bot to log message text)');
-    for (const b of body) for (const para of String(b).split('\n')) for (const l of wrap(para, 95)) add(l);
+    for (const a of m.attachments || []) body.push(`Attachment: ${a.filename}  ${a.url}`);
+    if (!body.length) body.push('(no text visible)');
+    for (const b of body) {
+      const bold = String(b).startsWith('**');
+      for (const para of String(bold ? b.slice(2) : b).split('\n')) for (const l of wrap(named(para), 92)) add(l, bold ? 'F2' : 'F1', 10, 2);
+    }
   }
   return buildPdf(lines);
 }
@@ -348,13 +352,20 @@ function pdfText(s) {
 }
 
 function buildPdf(lines) {
-  const W = 595, H = 842, M = 50;
-  const pages = []; let ops = [], y = H - M;
-  for (const [font, size, text, gap] of lines) {
-    const lh = size * 1.35 + gap;
-    if (y - lh < M) { pages.push(ops); ops = []; y = H - M; }
+  const W = 595, H = 842, M = 50, TOP = H - 110; // the first page starts below the red header band
+  const COL = { t: '0.10 0.10 0.12', r: '0.87 0.13 0.25', g: '0.45 0.45 0.50' };
+  const header = [
+    '0.87 0.13 0.25 rg 0 ' + (H - 80) + ' ' + W + ' 80 re f',
+    `BT /F2 22 Tf 1 1 1 rg ${M} ${H - 47} Td (Quillion) Tj ET`,
+    `BT /F1 11 Tf 1 1 1 rg ${M} ${H - 66} Td (Ticket transcript) Tj ET`,
+  ];
+  const pages = []; let ops = [...header], y = TOP;
+  for (const [font, size, text, gap, color] of lines) {
+    const lh = size * 1.4 + gap;
+    if (y - lh < M + 20) { pages.push(ops); ops = []; y = H - M; }
     y -= lh;
-    ops.push(`BT /${font} ${size} Tf ${M} ${y.toFixed(1)} Td (${pdfText(text)}) Tj ET`);
+    if (color === 'line') { ops.push(`0.85 0.85 0.88 RG 0.8 w ${M} ${(y + size * 0.4).toFixed(1)} m ${W - M} ${(y + size * 0.4).toFixed(1)} l S`); continue; }
+    ops.push(`BT /${font} ${size} Tf ${COL[color] || COL.t} rg ${M} ${y.toFixed(1)} Td (${pdfText(text)}) Tj ET`);
   }
   pages.push(ops);
   const objs = ['<< /Type /Catalog /Pages 2 0 R >>', null,
@@ -362,7 +373,7 @@ function buildPdf(lines) {
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
   const kids = [];
   pages.forEach((p, n) => {
-    const stream = p.join('\n') + `\nBT /F1 8 Tf ${W - M - 40} 30 Td (Page ${n + 1} / ${pages.length}) Tj ET`;
+    const stream = p.join('\n') + `\nBT /F1 8 Tf ${COL.g} rg ${M} 30 Td (Quillion  |  discord ticket log) Tj ET\nBT /F1 8 Tf ${COL.g} rg ${W - M - 45} 30 Td (Page ${n + 1} / ${pages.length}) Tj ET`;
     objs.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
     objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${objs.length} 0 R >>`);
     kids.push(`${objs.length} 0 R`);
