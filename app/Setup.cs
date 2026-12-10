@@ -18,15 +18,15 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Quillion Setup")]
 [assembly: AssemblyProduct("Quillion")]
-[assembly: AssemblyVersion("2.4.1.0")]
-[assembly: AssemblyFileVersion("2.4.1.0")]
+[assembly: AssemblyVersion("2.4.2.0")]
+[assembly: AssemblyFileVersion("2.4.2.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace PulseSetup
 {
     static class Setup
     {
-        public const string Name = "Quillion", Version = "2.4.1", ExeName = "Quillion.exe";
+        public const string Name = "Quillion", Version = "2.4.2", ExeName = "Quillion.exe";
         const string UninstKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Quillion";
 
         public static string Dir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", Name); } }
