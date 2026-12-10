@@ -1,0 +1,38 @@
+# Puts the slash-command bot online on Cloudflare (free) and tells Discord where to find it.
+name: Deploy bot
+
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', 'discord/lib.mjs', 'discord/public-key.mjs', 'discord/set-endpoint.mjs', '.github/workflows/worker.yml']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Deploy the Worker
+        run: |
+          node discord/public-key.mjs
+          key=$(cat key.txt)
+          cd worker
+          if ! npx --yes wrangler@4 deploy --var "DISCORD_PUBLIC_KEY:$key" --var "REPO:${{ github.repository }}" > ../deploy.txt 2>&1; then
+            cat ../deploy.txt
+            echo "::error::Cloudflare: $(grep -iE 'error|authentication|subdomain' ../deploy.txt | head -4 | tr '\n' ' ' | cut -c1-800)"
+            exit 1
+          fi
+          echo "$DISCORD_TOKEN" | npx --yes wrangler@4 secret put DISCORD_TOKEN > /dev/null && echo "Bot token saved as a Worker secret."
+      - name: Connect it to Discord
+        run: |
+          url=$(grep -o 'https://[a-zA-Z0-9.-]*\.workers\.dev' deploy.txt | head -1)
+          echo "::add-mask::$url"
+          node discord/set-endpoint.mjs "$url"
+          node discord/bot-info.mjs

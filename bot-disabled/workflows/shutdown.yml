@@ -1,0 +1,29 @@
+# Takes the Quillion bot offline: removes the slash commands, disconnects it from Discord and deletes the Cloudflare Worker.
+# To turn the bot back on later: move the files in bot-disabled/workflows back to .github/workflows and push.
+name: Bot offline
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/shutdown.yml']
+  workflow_dispatch:
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    env:
+      DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Remove the slash commands and the Discord connection
+        run: node discord/shutdown.mjs
+      - name: Delete the Cloudflare Worker
+        run: |
+          cd worker
+          npx --yes wrangler@4 delete --name quillion-bot --force
+          echo "::notice::The Quillion bot is offline."

@@ -1,0 +1,18 @@
+# One-time: removes the old v2.4 release (it was built before the code was public). Deleted again afterwards.
+name: Remove old release
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cleanup.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: gh release delete v2.4 --repo ${{ github.repository }} --cleanup-tag --yes || echo "v2.4 is already gone"

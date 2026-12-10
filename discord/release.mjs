@@ -1,0 +1,76 @@
+// Runs when a GitHub release is published: posts the download (with the .exe), the changelog and an announcement.
+import { readFileSync } from 'node:fs';
+import { api, context, field, removeOldPlainPosts, botMessages, allowBotToPost, RED, GREEN } from './lib.mjs';
+
+const ev = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+const rel = ev.release;
+if (!rel) throw new Error('This workflow must run on a release.');
+const ver = rel.tag_name.replace(/^v/i, '');
+const asset = (rel.assets || []).find((a) => a.name.toLowerCase().endsWith('.exe'));
+if (!asset) throw new Error('Attach "Quillion Setup.exe" to the release.');
+
+const ctx = await context();
+const { L, footer, icon, ch } = ctx;
+const when = new Date().toISOString();
+await allowBotToPost(ctx, ['downloads', 'changelog', 'announcements']);
+
+/** "### New" + "- item" lines of the release text -> embed fields. */
+function notes(body) {
+  const fields = []; let title = null, lines = [];
+  const flush = () => { if (title && lines.length) fields.push(field(title, lines.join('\n').slice(0, 1020))); lines = []; };
+  for (const raw of (body || '').split(/\r?\n/)) {
+    const l = raw.trim();
+    if (l.startsWith('#')) { flush(); title = l.replace(/^#+\s*/, ''); }
+    else if (/^[-*]\s+/.test(l)) { title ??= 'Changes'; lines.push('› ' + l.replace(/^[-*]\s+/, '')); }
+  }
+  flush();
+  return fields.slice(0, 20);
+}
+const changes = notes(rel.body);
+
+// 1. download: the newest version with the installer attached; older download posts are removed
+if (ch.downloads) {
+  await removeOldPlainPosts(ctx, 'downloads', ['# 📥 Quillion v']);
+  const file = Buffer.from(await (await fetch(asset.browser_download_url)).arrayBuffer());
+  const embed = {
+    title: `📥  Quillion v${ver}`, color: RED, timestamp: when, url: rel.html_url, thumbnail: icon ? { url: icon } : undefined,
+    description: 'The newest version - download **Quillion Setup.exe** below and run it.\n​',
+    fields: [
+      field('✅  Install', '› No admin password needed\n› Start menu + desktop shortcut\n› Remove it any time in Settings › Apps'),
+      field('🛡️  Windows SmartScreen', 'Quillion isn\'t signed yet, so Windows may say *"Windows protected your PC"*.\nClick **More info › Run anyway**.'),
+      field('📝  What\'s new', L('changelog'), true), field('📦  Size', `${Math.round(file.length / 1024)} KB`, true),
+    ],
+    footer: footer('Released'),
+  };
+  const old = await botMessages(ctx, 'downloads');
+  const form = new FormData();
+  form.append('payload_json', JSON.stringify({ embeds: [embed], attachments: [{ id: 0, filename: 'Quillion Setup.exe' }] }));
+  form.append('files[0]', new Blob([file]), 'Quillion Setup.exe');
+  var posted = await api('POST', `/channels/${ch.downloads}/messages`, null, form);
+  for (const m of old) await api('DELETE', `/channels/${ch.downloads}/messages/${m.id}`);
+  console.log(`Download posted, ${old.length} old download post(s) removed.`);
+}
+const jump = posted ? `https://discord.com/channels/${ctx.guild.id}/${ch.downloads}/${posted.id}` : rel.html_url;
+
+// 2. changelog (kept as history)
+if (ch.changelog) {
+  await removeOldPlainPosts(ctx, 'changelog', ['# 📝 Quillion v']);
+  await api('POST', `/channels/${ch.changelog}/messages`, { embeds: [{
+    title: `📝  Quillion v${ver}`, color: GREEN, timestamp: when, url: rel.html_url,
+    description: changes.length ? '​' : (rel.body || `A new version is out - see ${L('downloads')}.`).slice(0, 4000),
+    fields: [...changes, field('​', `[**Download v${ver}**](${jump})`)],
+    footer: footer(),
+  }] });
+  console.log('Changelog posted.');
+}
+
+// 3. announcement
+if (ch.announcements) {
+  const top = changes.length ? changes[0].value.split('\n').slice(0, 3).join('\n') + '\n\n' : '';
+  await api('POST', `/channels/${ch.announcements}/messages`, { allowed_mentions: { parse: [] }, embeds: [{
+    title: `🚀  Quillion v${ver} is out!`, color: RED, timestamp: when, url: jump,
+    description: `${top ? 'Highlights:\n' + top : ''}📥 **Download:** ${L('downloads')}\n📝 **Everything new:** ${L('changelog')}`,
+    footer: footer(),
+  }] });
+  console.log('Announcement posted.');
+}

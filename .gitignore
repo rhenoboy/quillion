@@ -1,0 +1,7 @@
+# build output
+*.exe
+*.pdb
+# bot run files
+key.txt
+deploy.txt
+discord/bot.json

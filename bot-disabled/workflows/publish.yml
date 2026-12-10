@@ -1,0 +1,46 @@
+# Put a new "Quillion Setup.exe" + a new "## x.y" section in releases/CHANGELOG.md, push,
+# and this makes the GitHub release and posts it in Discord (download, changelog, announcement).
+name: Publish new version
+
+on:
+  push:
+    branches: [main]
+    paths: ['releases/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Read the newest version from the changelog
+        id: v
+        run: |
+          ver=$(grep -m1 '^## ' releases/CHANGELOG.md | sed -E 's/^## *[vV]?//; s/[[:space:]]+$//')
+          awk -v v="## $ver" 'index($0, v)==1 {on=1; next} /^## / {if (on) exit} on' releases/CHANGELOG.md > notes.md
+          echo "ver=$ver" >> "$GITHUB_OUTPUT"
+          echo "Version $ver"; cat notes.md
+      - name: Make the GitHub release
+        id: rel
+        run: |
+          if gh release view "v${{ steps.v.outputs.ver }}" > /dev/null 2>&1; then
+            echo "v${{ steps.v.outputs.ver }} already exists - nothing to post."
+            echo "new=no" >> "$GITHUB_OUTPUT"
+          else
+            gh release create "v${{ steps.v.outputs.ver }}" "releases/Quillion Setup.exe" --title "Quillion v${{ steps.v.outputs.ver }}" --notes-file notes.md
+            echo "new=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Post it in Discord
+        if: steps.rel.outputs.new == 'yes'
+        run: |
+          curl -s -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/releases/tags/v${{ steps.v.outputs.ver }}" | jq '{release: .}' > event.json
+          GITHUB_EVENT_PATH=event.json node discord/release.mjs

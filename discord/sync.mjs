@@ -1,0 +1,119 @@
+// Runs on every push: registers the slash commands, posts/updates the info embeds and writes channels.json for the Worker.
+import { writeFileSync } from 'node:fs';
+import { api, context, field, removeOldPlainPosts, botMessages, allowBotToPost, RED, BLUE, ORANGE, YELLOW, PURPLE } from './lib.mjs';
+
+const ctx = await context();
+const { L, footer, icon } = ctx;
+const BUG = '```\nWhat happened:\nWhat I expected:\nSteps to make it happen again:\nQuillion version:   (bottom right in the app)\nWindows version:\n```';
+
+// 1. slash commands (answered by the Cloudflare Worker)
+await api('PUT', `/applications/${ctx.app.id}/guilds/${ctx.guild.id}/commands`, [
+  { name: 'download', description: 'Get the newest version of Quillion' },
+  { name: 'version', description: 'Which Quillion version is the newest?' },
+  { name: 'help', description: 'How to get help with Quillion' },
+  { name: 'bug', description: 'Get the bug report template' },
+]);
+console.log('Slash commands registered.');
+
+// 2. info embeds: [channel, embed, old plain-post headers it replaces]
+const posts = [
+  ['welcome', {
+    title: '⚡  Welcome to Quillion', color: RED, thumbnail: icon ? { url: icon } : undefined,
+    description: 'Quillion makes your Windows laptop or PC faster for gaming - safely, and every change can be undone.\n​',
+    fields: [
+      field('🚀  What it does', '› One-click optimize: junk, RAM and startup apps\n› Game Boost and a live FPS overlay\n› Spotify and Discord in the background without eating your RAM\n› Hidden Windows settings you won\'t find anywhere else\n› Uses less than 75 MB RAM itself'),
+      field('📥  Download', L('downloads'), true), field('📝  What\'s new', L('changelog'), true), field('📜  Rules', L('rules'), true),
+      field('❓  Help', L('help'), true), field('🐞  Bugs', L('bug-reports'), true), field('💡  Ideas', L('ideas'), true),
+    ],
+    footer: footer('Have fun!'),
+  }, ['# Welcome to Quillion']],
+  ['rules', {
+    title: '📜  Server rules', color: RED,
+    description: [
+      '**1 ·** Be kind - no insults, hate or harassment.',
+      '**2 ·** No spam, self-promotion or links to "cracked" software.',
+      `**3 ·** Only download Quillion from ${L('downloads')} - never from a DM.`,
+      '**4 ·** Never share passwords, tokens or personal details.',
+      `**5 ·** Keep it on topic: questions in ${L('help')}, bugs in ${L('bug-reports')}, ideas in ${L('ideas')}.`,
+      '**6 ·** English only, so everyone can follow along.',
+      '**7 ·** Follow Discord\'s Terms of Service.\n​',
+    ].join('\n'),
+    fields: [field('⚖️  If you break them', 'A warning first, then a timeout or a ban.')],
+    footer: footer(),
+  }, ['# 📜 Server rules']],
+  ['help', [{
+    title: '❓  Help & FAQ', color: BLUE,
+    description: 'The most common questions - with the fix. Your problem not here? See the bottom of this post.\n​',
+    fields: [
+      field('🛡️  "Windows protected your PC" when installing', 'Quillion is new and not signed yet. Click **More info › Run anyway**. Only download it from ' + L('downloads') + '.'),
+      field('🔒  "Some features need administrator rights"', 'Click **Restart as admin** in Quillion (bottom left) and say **Yes**. Needed for the FPS counter, deep RAM cleaning and system tweaks.'),
+      field('🎮  The FPS overlay shows "--" or nothing', '› Restart Quillion as admin\n› Put your game in front (borderless or windowed fullscreen works best)\n› Press **Ctrl + Shift + F** to show or hide it\n› Works with DirectX games (Roblox, Fortnite, Minecraft Bedrock, Valorant, CS2...)'),
+      field('🎵  Spotify won\'t play or the mini-player is gone', '› Install the **Spotify desktop app** and log in once\n› Start one song in Spotify, then control it from Quillion\n› Check *Apps › Spotify › Mini-player in the status bar*'),
+      field('💬  Discord says "a second Discord runs as administrator"', 'Quit Discord in the tray *(right-click › Quit Discord)* and start it again normally.'),
+      field('⏳  A tweak did nothing', 'Some tweaks work after you **sign out or restart** - look for the *Next sign-in* or *Restart Explorer* badge next to it.'),
+    ],
+  }, {
+    color: BLUE,
+    fields: [
+      field('↩️  I want to undo everything', '› *Optimize › PC* › **Restore defaults**\n› *Optimize › Laptop* › **Undo all**\n› Or use the restore point Quillion made: Start › "Create a restore point" › **System Restore**'),
+      field('😴  My laptop goes to sleep while I\'m away', '*Optimize › Laptop › Stay awake & sleep* › **Keep my laptop awake**, or set *Sleep after* to **Never**.'),
+      field('⚡  High / Ultimate performance is missing', 'Laptops with Modern Standby hide them in Windows. Quillion builds them for you: *Optimize › Laptop › Power plan*.'),
+      field('📦  The installer says Quillion is still open', 'Close Quillion (also the admin window) and run the installer again. New versions close Quillion by themselves.'),
+      field('🗑️  How do I remove Quillion?', 'Windows *Settings › Apps › Installed apps* › **Quillion** › **Uninstall**. Your settings can be kept.'),
+      field('​', '**Still stuck?**\n› Bug? Post it in ' + L('bug-reports') + ' *(type `/bug` for the template)*\n› Question? Ask in ' + L('general') + '\n› Tip: add a screenshot of *Tools › Activity log*'),
+    ],
+    footer: footer('Type /help any time'),
+  }], ['## ❓ How to get help fast']],
+  ['bug-reports', {
+    title: '🐞  Reporting a bug', color: ORANGE,
+    description: 'Copy the template, fill it in and post it here. Screenshots are gold!\n​',
+    fields: [field('Template', BUG)], footer: footer('Type /bug to get this template any time'),
+  }, ['## 🐞 Bug report template']],
+  ['ideas', {
+    title: '💡  Got an idea?', color: YELLOW,
+    description: 'Share what Quillion should do next.\n\n› **One idea per message**\n› React with 👍 on ideas you like\n› The most popular ideas get built first',
+    footer: footer(),
+  }, ['## 💡 Share your ideas!']],
+  ['setups', {
+    title: '📸  Show your setup', color: PURPLE,
+    description: 'Post a photo of your laptop, PC or desk!\n\n› What you play on it\n› Your FPS before and after Quillion\n› Your Quillion style *(Settings › Style)*',
+    footer: footer(),
+  }, []],
+];
+
+await allowBotToPost(ctx, posts.map((p) => p[0]).filter((k) => !ctx.forum[k]).concat(['downloads', 'changelog', 'announcements']));
+// the admin panel (private channel for Owner + Moderators); the buttons are answered by the Cloudflare Worker
+const button = (custom_id, label, emoji, style = 2) => ({ type: 2, style, custom_id, label, emoji: { name: emoji } });
+posts.push(['admin-panel', {
+  title: '🛠️  Quillion Admin Panel', color: RED, thumbnail: icon ? { url: icon } : undefined,
+  description: 'Your control room for the server and the app. Only the Owner and Moderators can use these buttons - and what a button shows is only visible to whoever clicked it.\n​',
+  fields: [
+    field('📊  Server stats', 'Members, who is online, boosts, channels and open forum posts.', true),
+    field('📦  App stats', 'Newest Quillion version and how often it was downloaded.', true),
+    field('​', '​', true),
+    field('🐞  Open bugs', `Every post in ${L('bug-reports')} that isn't fixed yet.`, true),
+    field('💡  Top ideas', `The ideas in ${L('ideas')} with the most 👍.`, true),
+    field('📢  Announce', `Write a message - the bot posts it as an embed in ${L('announcements')}.`, true),
+  ],
+  footer: footer('Admin only'),
+}, [], [
+  { type: 1, components: [button('ap:stats', 'Server stats', '📊'), button('ap:app', 'App stats', '📦'), button('ap:bugs', 'Open bugs', '🐞'), button('ap:ideas', 'Top ideas', '💡')] },
+  { type: 1, components: [button('ap:announce', 'Announce', '📢', 1)] },
+]]);
+
+for (const [key, embed, oldHeaders, components] of posts) {
+  if (!ctx.ch[key]) { console.log(`No ${key} channel - skipped`); continue; }
+  if (ctx.forum[key]) { console.log(`${key} is a forum - its rules live in the forum guidelines`); continue; }
+  await removeOldPlainPosts(ctx, key, oldHeaders);
+  const body = { embeds: Array.isArray(embed) ? embed : [embed], components: components || [], allowed_mentions: { parse: [] } };
+  const mine = (await botMessages(ctx, key)).filter((m) => m.embeds.length);
+  if (mine.length) await api('PATCH', `/channels/${ctx.ch[key]}/messages/${mine[mine.length - 1].id}`, body); // oldest bot post = the info post
+  else await api('POST', `/channels/${ctx.ch[key]}/messages`, body);
+  console.log(`${key}: ${mine.length ? 'updated' : 'posted'}`);
+}
+
+// 3. channel ids for the Worker (it can't ask Discord itself)
+writeFileSync(new URL('./channels.json', import.meta.url), JSON.stringify({ guild: ctx.guild.id, icon, channels: ctx.ch }, null, 2) + '\n');
+console.log('channels.json written.');
+
+// run after invite

@@ -1,0 +1,30 @@
+# Posts / updates the info embeds (welcome, rules, help, ...) and the slash commands.
+# Change a text in discord/sync.mjs, push, and the server updates itself.
+name: Update server
+
+on:
+  push:
+    branches: [main]
+    paths: ['discord/**', '!discord/channels.json', '!discord/bot.json', '.github/workflows/sync.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node discord/sync.mjs
+      - name: Save the channel list for the bot
+        run: |
+          git config user.name "quillion-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add discord/channels.json
+          git diff --cached --quiet || (git commit -m "Update channel list" && git pull --rebase && git push)

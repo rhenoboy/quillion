@@ -1,0 +1,45 @@
+# Builds Quillion from the code in app/ on a fresh GitHub Windows machine and signs a build provenance attestation,
+# so anyone can verify a download came from this exact code. A pushed tag like v2.4.1 also publishes a release.
+name: Build Quillion
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths: ['app/**', '.github/workflows/build.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Quillion.exe and Quillion Setup.exe
+        shell: powershell
+        run: |
+          .\app\build.ps1
+          .\app\build-setup.ps1
+      - name: Sign the build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            Quillion.exe
+            Quillion Setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quillion
+          path: |
+            Quillion.exe
+            Quillion Setup.exe
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME "Quillion Setup.exe" --title "Quillion $env:GITHUB_REF_NAME" --notes-file app/RELEASE_NOTES.md
