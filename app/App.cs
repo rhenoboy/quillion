@@ -37,7 +37,7 @@ namespace Pulse
         const string AppName = "Quillion";
         const string Version = "2.4.4";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Support" };
+        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Support" };
 
         // game overlay
         OverlayWindow overlay;
@@ -398,6 +398,7 @@ namespace Pulse
             WireMusic();
             WireDiscord();
             WireSupport();
+            WireCrosshair();
             var ovAvatar = E<ToggleButton>("OvAvatar");
             ovAvatar.IsChecked = Settings.Get("ovAvatar") == "1";
             ovAvatar.Click += (s, e) =>
@@ -428,17 +429,22 @@ namespace Pulse
                 FpsMonitor.Stop();
                 if (overlay != null) overlay.Close();
                 try { UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(win).Handle, HotkeyId); } catch { }
+                try { UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(win).Handle, HotkeyId + 1); } catch { }
+                if (crosshair != null) crosshair.Close();
             };
             win.SourceInitialized += (s, e) =>
             {
                 var h = new System.Windows.Interop.WindowInteropHelper(win).Handle;
                 // Ctrl + Shift + F (MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT)
                 if (!RegisterHotKey(h, HotkeyId, 0x0002 | 0x0004 | 0x4000, 0x46)) Log("Hotkey Ctrl+Shift+F is already used by another app.", "warn");
+                // Ctrl + Shift + X: crosshair
+                if (!RegisterHotKey(h, HotkeyId + 1, 0x0002 | 0x0004 | 0x4000, 0x58)) Log("Hotkey Ctrl+Shift+X is already used by another app.", "warn");
                 // a second start of Quillion asks this window to come forward (also when this one runs as admin)
                 try { ChangeWindowMessageFilterEx(h, ShowMeMsg, 1 /*MSGFLT_ALLOW*/, IntPtr.Zero); ChangeWindowMessageFilterEx(h, ExitMsg, 1, IntPtr.Zero); } catch { }
                 System.Windows.Interop.HwndSource.FromHwnd(h).AddHook((IntPtr hwnd, int msg, IntPtr wp, IntPtr lp, ref bool handled) =>
                 {
                     if (msg == 0x0312 && wp.ToInt32() == HotkeyId) { SetOverlay(overlay == null || !overlay.IsVisible); handled = true; }
+                    if (msg == 0x0312 && wp.ToInt32() == HotkeyId + 1) { CrosshairHotkey(); handled = true; }
                     if (msg == ExitMsg && msg != 0) { handled = true; win.Dispatcher.BeginInvoke(new Action(() => win.Close())); }
                     if (msg == ShowMeMsg && msg != 0)
                     {
