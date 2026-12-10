@@ -8,7 +8,14 @@ if (!rel) throw new Error('This workflow must run on a release.');
 const ver = rel.tag_name.replace(/^v/i, '');
 const asset = (rel.assets || []).find((a) => a.name.toLowerCase().endsWith('.exe'));
 if (!asset) throw new Error('Attach "Quillion Setup.exe" to the release.');
-const apk = (rel.assets || []).find((a) => a.name.toLowerCase().endsWith('.apk')); // Quillion Mobile (Android), from 2.5
+// Quillion Mobile (Android): from this release, or else the newest release that has one, so #downloads always offers it
+let apk = (rel.assets || []).find((a) => a.name.toLowerCase().endsWith('.apk'));
+if (!apk && process.env.GITHUB_REPOSITORY) {
+  try {
+    const all = await (await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases?per_page=20`, { headers: { 'User-Agent': 'quillion-bot', ...(process.env.GH_TOKEN ? { Authorization: `Bearer ${process.env.GH_TOKEN}` } : {}) } })).json();
+    for (const r of all) { apk = (r.assets || []).find((a) => a.name.toLowerCase().endsWith('.apk')); if (apk) { console.log(`Android app taken from ${r.tag_name}.`); break; } }
+  } catch { /* no Android download this time */ }
+}
 
 const ctx = await context();
 const downloadsOnly = process.env.DOWNLOADS_ONLY === '1'; // only replace the download post (a fixed file), no new changelog/announcement

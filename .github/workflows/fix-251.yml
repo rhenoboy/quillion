@@ -1,0 +1,33 @@
+# One-time: v2.5.1 should have been silent but went out with the 2.5.0 text. This fixes the release text,
+# removes the v2.5.1 changelog + announcement posts and puts the download post back with the Android app.
+name: Fix the 2.5.1 release
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fix-251.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Correct the release text
+        run: gh release edit v2.5.1 --notes-file app/RELEASE_NOTES.md --repo ${{ github.repository }}
+      - name: Remove the v2.5.1 posts that should not have been posted
+        run: |
+          node discord/remove-post.mjs changelog "v2.5.1"
+          node discord/remove-post.mjs announcements "v2.5.1"
+      - name: Download post with PC + Android again
+        run: |
+          gh api "repos/${{ github.repository }}/releases/tags/v2.5.1" | jq '{release: .}' > event.json
+          GITHUB_EVENT_PATH=event.json DOWNLOADS_ONLY=1 node discord/release.mjs
