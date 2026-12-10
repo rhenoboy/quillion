@@ -28,6 +28,11 @@ jobs:
           cur=$(curl -s -H "$auth" "$api" | jq -r '.result.subdomain // empty')
           [ -n "$cur" ] && echo "::add-mask::$cur"
           case "$cur" in quillion*) echo "workers.dev name is already neutral."; exit 0;; esac
+          # Cloudflare can't rename it in one go: remove the old name first, then claim a new one below
+          if [ -n "$cur" ]; then
+            del=$(curl -s -X DELETE -H "$auth" "$api")
+            echo "Removing the old name: $(echo "$del" | jq -c '{success, errors: [.errors[]?.message]}')"
+          fi
           for name in quillion quillion-app quillionapp quillion-pc quillion-$(openssl rand -hex 3); do
             res=$(curl -s -X PUT -H "$auth" -H "Content-Type: application/json" --data "{\"subdomain\":\"$name\"}" "$api")
             if [ "$(echo "$res" | jq -r .success)" = "true" ]; then echo "workers.dev name changed to $name."; exit 0; fi
