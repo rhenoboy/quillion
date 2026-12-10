@@ -1,0 +1,54 @@
+# One-time: v2.5.0's APK was signed with a temporary key because the signing secrets were not found.
+# This rebuilds it with the real key, replaces it in the release and in #downloads. Deleted again afterwards.
+name: Re-sign Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fix-apk.yml']
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v2.5.0
+      - name: Stop if the signing key is still missing
+        env:
+          K: ${{ secrets.ANDROID_KEYSTORE }}
+          P: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          [ -n "$K" ] || { echo "::error::The secret ANDROID_KEYSTORE is not visible to this workflow (check its name and that it is a Repository secret)."; exit 1; }
+          [ -n "$P" ] || { echo "::error::The secret ANDROID_KEYSTORE_PASSWORD is not visible to this workflow."; exit 1; }
+          echo "Both signing secrets found."
+      - name: Build Quillion.apk with the real key
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: VERSION=2.5.0 bash android/build.sh
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: Quillion.apk
+      - name: Replace the APK in the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v2.5.0 Quillion.apk --clobber --repo ${{ github.repository }}
+      - uses: actions/checkout@v4
+        with:
+          path: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Replace the download post in Discord
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        run: |
+          gh api "repos/${{ github.repository }}/releases/tags/v2.5.0" | jq '{release: .}' > event.json
+          GITHUB_EVENT_PATH=$PWD/event.json DOWNLOADS_ONLY=1 node latest/discord/release.mjs

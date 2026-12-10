@@ -11,6 +11,7 @@ if (!asset) throw new Error('Attach "Quillion Setup.exe" to the release.');
 const apk = (rel.assets || []).find((a) => a.name.toLowerCase().endsWith('.apk')); // Quillion Mobile (Android), from 2.5
 
 const ctx = await context();
+const downloadsOnly = process.env.DOWNLOADS_ONLY === '1'; // only replace the download post (a fixed file), no new changelog/announcement
 const { L, footer, icon, ch } = ctx;
 const when = new Date().toISOString();
 await allowBotToPost(ctx, ['downloads', 'changelog', 'announcements']);
@@ -60,7 +61,7 @@ if (ch.downloads) {
 const jump = posted ? `https://discord.com/channels/${ctx.guild.id}/${ch.downloads}/${posted.id}` : rel.html_url;
 
 // 2. changelog (kept as history)
-if (ch.changelog) {
+if (ch.changelog && !downloadsOnly) {
   await removeOldPlainPosts(ctx, 'changelog', ['# 📝 Quillion v']);
   await api('POST', `/channels/${ch.changelog}/messages`, { embeds: [{
     title: `📝  Quillion v${ver}`, color: GREEN, timestamp: when, url: rel.html_url,
@@ -72,7 +73,7 @@ if (ch.changelog) {
 }
 
 // 3. announcement
-if (ch.announcements) {
+if (ch.announcements && !downloadsOnly) {
   const top = changes.length ? changes[0].value.split('\n').slice(0, 3).join('\n') + '\n\n' : '';
   const ping = ctx.guild.roles.find((r) => /update pings/i.test(r.name)); // members who asked for a ping in #roles
   await api('POST', `/channels/${ch.announcements}/messages`, { content: ping ? `<@&${ping.id}>` : undefined, allowed_mentions: { roles: ping ? [ping.id] : [] }, embeds: [{
