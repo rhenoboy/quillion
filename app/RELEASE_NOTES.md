@@ -1,4 +1,3 @@
-<!-- silent -->
 ### ⚡ New: Resolution Boost
 - DLSS-style FPS for any game, also on Intel and AMD graphics - find it in *Gaming › Game Boost*
 - While a game runs, the screen goes to a lower resolution so your graphics draw far fewer pixels

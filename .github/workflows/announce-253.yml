@@ -1,0 +1,27 @@
+# One-time: v2.5.3 was released as silent by mistake - this announces it in Discord as usual. Deleted again afterwards.
+name: Announce 2.5.3
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/announce-253.yml']
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Wait for the v2.5.3 release
+        run: |
+          for i in $(seq 1 60); do gh release view v2.5.3 --repo ${{ github.repository }} > /dev/null 2>&1 && exit 0; sleep 15; done
+          echo "::error::v2.5.3 did not appear"; exit 1
+      - name: Post it in Discord (download, changelog, announcement)
+        run: |
+          gh api "repos/${{ github.repository }}/releases/tags/v2.5.3" | jq '{release: .}' > event.json
+          GITHUB_EVENT_PATH=event.json node discord/release.mjs
