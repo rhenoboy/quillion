@@ -71,7 +71,9 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        web.evaluateJavascript("window.qBack ? qBack() : false", v -> { if (!"true".equals(v)) finish(); });
+        web.evaluateJavascript("window.qBack ? qBack() : false", new android.webkit.ValueCallback<String>() {
+            @Override public void onReceiveValue(String v) { if (!"true".equals(v)) finish(); }
+        });
     }
 
     void openUrl(String url) {
