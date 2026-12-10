@@ -1,8 +1,7 @@
-### 🔔 New: update popup
-- When a new version is out, Quillion asks you once: **update now**, **remind me tomorrow** or **skip this version**
-- It only asks when the Quillion window is in front - never in the middle of a game
-- "Update now" downloads the installer straight from GitHub - open it and your settings stay
-
-### ⬆️ Also in 2.4.3
-- The **Update** button at the bottom right when a new version is out
-- Turn the update check off or check right away in *Settings › Support*
+### 🎯 New: Crosshair
+- A crosshair in the middle of your screen - find it under *Gaming › Crosshair*
+- 5 styles (cross, cross + dot, dot, circle, T-shape), 7 colours, length, thickness and gap
+- Black outline so it stays visible on any background, with a live preview
+- **Ctrl + Shift + X** shows or hides it, also in a game
+- It is only a see-through window on top - Quillion never touches the game, and clicks go straight through
+- Works in borderless and windowed games
