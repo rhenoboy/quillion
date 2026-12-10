@@ -5,3 +5,7 @@
 key.txt
 deploy.txt
 discord/bot.json
+*.apk
+*.p12
+*.jks
+android/out/

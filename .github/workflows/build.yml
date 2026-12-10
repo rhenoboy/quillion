@@ -1,12 +1,13 @@
-# Builds Quillion from the code in app/ on a fresh GitHub Windows machine and signs a build provenance attestation,
-# so anyone can verify a download came from this exact code. A pushed tag like v2.4.1 also publishes a release.
+# Builds Quillion for Windows (from app/) and Android (from android/) on fresh GitHub machines and signs a
+# build provenance attestation for both, so anyone can verify a download came from this exact code.
+# A pushed tag like v2.5.0 also publishes a release with both files and posts it in Discord.
 name: Build Quillion
 
 on:
   push:
     branches: [main]
     tags: ['v*']
-    paths: ['app/**', '.github/workflows/build.yml']
+    paths: ['app/**', 'android/**', '.github/workflows/build.yml']
   workflow_dispatch:
 
 permissions:
@@ -15,7 +16,7 @@ permissions:
   attestations: write
 
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,20 +33,50 @@ jobs:
             Quillion Setup.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: quillion
+          name: quillion-windows
           path: |
             Quillion.exe
             Quillion Setup.exe
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Quillion.apk
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          case "$v" in [0-9]*.[0-9]*) ;; *) v=$(grep -oE 'Version = "[0-9.]+"' app/App.cs | head -1 | grep -oE '[0-9.]+') ;; esac
+          VERSION="$v" bash android/build.sh
+      - name: Sign the build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: Quillion.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quillion-android
+          path: Quillion.apk
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
       - name: Publish the release
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: powershell
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create $env:GITHUB_REF_NAME "Quillion Setup.exe" --title "Quillion $env:GITHUB_REF_NAME" --notes-file app/RELEASE_NOTES.md
+        run: gh release create "$GITHUB_REF_NAME" "dist/Quillion Setup.exe" "dist/Quillion.apk" --title "Quillion $GITHUB_REF_NAME" --notes-file app/RELEASE_NOTES.md
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
       - name: Post the release in Discord
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}

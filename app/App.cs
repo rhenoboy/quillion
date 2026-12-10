@@ -37,7 +37,7 @@ namespace Pulse
         const string AppName = "Quillion";
         const string Version = "2.4.5";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Support" };
+        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Launcher", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Support" };
 
         // game overlay
         OverlayWindow overlay;
@@ -88,6 +88,13 @@ namespace Pulse
         [STAThread]
         public static int Main(string[] args)
         {
+            if (args.Length > 1 && args[0] == "--scantest")
+            {
+                var sw = Stopwatch.StartNew();
+                var found = AppScanner.Scan();
+                File.WriteAllLines(args[1], new[] { "ms=" + sw.ElapsedMilliseconds + " total=" + found.Count }.Concat(found.Select(i => (i.Game ? "GAME " : "app  ") + i.Source.PadRight(11) + (i.Icon != null ? " icon " : " ---- ") + i.Name + "  ->  " + i.Target)));
+                return 0;
+            }
             if (args.Length > 0 && args[0] == "--fpstest") return FpsTest(args.Length > 1 ? args[1] : ".");
             if (args.Length > 0 && args[0] == "--avatartest") return AvatarTest(args.Length > 1 ? args[1] : ".");
             if (args.Length > 1 && args[0] == "--spotpath") { File.WriteAllText(args[1], "exe=" + Spotify.Exe + " other=" + DeskUser.IsOther + " sid=" + DeskUser.Sid + " profile=" + DeskUser.Profile + " temp=" + DeskUser.Temp + " startup=" + DeskUser.StartupFolder); return 0; }
@@ -399,6 +406,7 @@ namespace Pulse
             WireDiscord();
             WireSupport();
             WireCrosshair();
+            WireLauncher();
             var ovAvatar = E<ToggleButton>("OvAvatar");
             ovAvatar.IsChecked = Settings.Get("ovAvatar") == "1";
             ovAvatar.Click += (s, e) =>
@@ -518,6 +526,8 @@ namespace Pulse
             AnimatePage(E<FrameworkElement>("Page" + name));
             if (name == "Game") { RenderGameHero(); if (started) ScanGames(true); }
             if (name == "Settings") BuildSettingsLists();
+            if (name == "Crosshair") { BuildXhProfiles(); BuildXhScreens(); }
+            if (name == "Launcher" && lnItems == null) ScanApps();
             if (name == "Music") MusicTick();
             if (name == "Discord") DiscordUi();
             if (name == "Dashboard") UpdateHealth();

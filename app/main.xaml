@@ -584,6 +584,7 @@
                   <RadioButton x:Name="NavGame" GroupName="pages"/>
                   <RadioButton x:Name="NavOverlay" GroupName="pages"/>
                   <RadioButton x:Name="NavCrosshair" GroupName="pages"/>
+                  <RadioButton x:Name="NavLauncher" GroupName="pages"/>
                   <RadioButton x:Name="NavMusic" GroupName="pages"/>
                   <RadioButton x:Name="NavDiscord" GroupName="pages"/>
                   <RadioButton x:Name="NavLaptop" GroupName="pages"/>
@@ -1113,7 +1114,7 @@
             <ScrollViewer x:Name="PageCrosshair" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">
                 <TextBlock Text="Crosshair" Style="{StaticResource H1}"/>
-                <TextBlock Text="A crosshair in the middle of your screen - handy in games without one. It is only a see-through window on top: Quillion never touches the game, and your clicks go straight through." Style="{StaticResource Sub}" Margin="0,4,0,22" TextWrapping="Wrap"/>
+                <TextBlock Text="Your own crosshair on top of any game - with a profile per game that switches by itself. It is only a see-through window: Quillion never touches the game, and your clicks go straight through." Style="{StaticResource Sub}" Margin="0,4,0,22" TextWrapping="Wrap"/>
 
                 <Border Style="{StaticResource Hero}" Margin="0,0,0,16">
                   <Grid>
@@ -1123,6 +1124,7 @@
                     </Border>
                     <StackPanel Grid.Column="1" Margin="28,0,16,0" VerticalAlignment="Center">
                       <TextBlock x:Name="XhTitle" Text="Crosshair is off" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource HeroText}" FontFamily="{DynamicResource HeadFont}"/>
+                      <TextBlock x:Name="XhProfileState" Text="Showing your default crosshair" Foreground="{DynamicResource AccentText}" Margin="0,4,0,0"/>
                       <TextBlock Text="Works in borderless and windowed games. In exclusive fullscreen Windows draws the game over everything - switch the game to borderless." Foreground="{DynamicResource HeroSub}" TextWrapping="Wrap" Margin="0,6,0,12"/>
                       <StackPanel Orientation="Horizontal">
                         <Border Background="{DynamicResource AccentSoft}" CornerRadius="{DynamicResource RSmall}" Padding="10,4">
@@ -1148,31 +1150,47 @@
                       <Button x:Name="XhStyle_crossdot" Style="{StaticResource Ghost}" Content="Cross + dot" Padding="14,7" Margin="0,0,8,8"/>
                       <Button x:Name="XhStyle_dot" Style="{StaticResource Ghost}" Content="Dot" Padding="14,7" Margin="0,0,8,8"/>
                       <Button x:Name="XhStyle_circle" Style="{StaticResource Ghost}" Content="Circle" Padding="14,7" Margin="0,0,8,8"/>
+                      <Button x:Name="XhStyle_ring" Style="{StaticResource Ghost}" Content="Ring" Padding="14,7" Margin="0,0,8,8"/>
                       <Button x:Name="XhStyle_t" Style="{StaticResource Ghost}" Content="T-shape" Padding="14,7" Margin="0,0,8,8"/>
+                      <Button x:Name="XhStyle_x" Style="{StaticResource Ghost}" Content="X" Padding="14,7" Margin="0,0,8,8"/>
+                      <Button x:Name="XhStyle_square" Style="{StaticResource Ghost}" Content="Square" Padding="14,7" Margin="0,0,8,8"/>
+                      <Button x:Name="XhStyle_chevron" Style="{StaticResource Ghost}" Content="Chevron" Padding="14,7" Margin="0,0,8,8"/>
                     </WrapPanel>
                   </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                   <StackPanel>
-                    <TextBlock Text="Look" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="Shape" Style="{StaticResource CardTitle}"/>
                     <Grid Margin="0,8,0,0">
-                      <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="50"/></Grid.ColumnDefinitions>
-                      <TextBlock Text="Length" VerticalAlignment="Center"/>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="Length / size" VerticalAlignment="Center"/>
                       <Slider Grid.Column="1" x:Name="XhSize" Style="{StaticResource Slim}" Minimum="2" Maximum="40"/>
                       <TextBlock Grid.Column="2" x:Name="XhSizeVal" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                     </Grid>
                     <Grid Margin="0,8,0,0">
-                      <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="50"/></Grid.ColumnDefinitions>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
                       <TextBlock Text="Thickness" VerticalAlignment="Center"/>
                       <Slider Grid.Column="1" x:Name="XhThick" Style="{StaticResource Slim}" Minimum="1" Maximum="8"/>
                       <TextBlock Grid.Column="2" x:Name="XhThickVal" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                     </Grid>
                     <Grid Margin="0,8,0,0">
-                      <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="50"/></Grid.ColumnDefinitions>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
                       <TextBlock Text="Gap in the middle" VerticalAlignment="Center"/>
                       <Slider Grid.Column="1" x:Name="XhGap" Style="{StaticResource Slim}" Minimum="0" Maximum="16"/>
                       <TextBlock Grid.Column="2" x:Name="XhGapVal" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <Grid Margin="0,8,0,0">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="Rotation" VerticalAlignment="Center"/>
+                      <Slider Grid.Column="1" x:Name="XhRotation" Style="{StaticResource Slim}" Minimum="0" Maximum="90"/>
+                      <TextBlock Grid.Column="2" x:Name="XhRotationVal" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <Grid Margin="0,8,0,0">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="Opacity" VerticalAlignment="Center"/>
+                      <Slider Grid.Column="1" x:Name="XhOpacity" Style="{StaticResource Slim}" Minimum="10" Maximum="100"/>
+                      <TextBlock Grid.Column="2" x:Name="XhOpacityVal" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                     </Grid>
                     <Grid Margin="0,12,0,0">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -1182,8 +1200,70 @@
                       </StackPanel>
                       <ToggleButton Grid.Column="1" x:Name="XhOutline" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
                     </Grid>
-                    <TextBlock Text="Colour" Foreground="{DynamicResource Text}" Margin="0,14,0,10"/>
-                    <WrapPanel x:Name="XhColorList" Margin="0,0,0,-8"/>
+                  </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                  <StackPanel>
+                    <TextBlock Text="Colour" Style="{StaticResource CardTitle}"/>
+                    <WrapPanel x:Name="XhColorList" Margin="0,10,0,0"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                      <TextBlock Text="Own colour" VerticalAlignment="Center" Width="100"/>
+                      <TextBox x:Name="XhHex" Style="{StaticResource Input}" Width="130" ToolTip="A colour code, for example #FF8800"/>
+                      <Button x:Name="XhHexUse" Style="{StaticResource Ghost}" Content="Use" Padding="14,6" Margin="8,0,0,0"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                  <StackPanel>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <StackPanel>
+                        <TextBlock Text="Position" Style="{StaticResource CardTitle}"/>
+                        <TextBlock Text="Move it if your game's aim point is not exactly in the middle." Style="{StaticResource Small}" Margin="0,2,0,0"/>
+                      </StackPanel>
+                      <Button Grid.Column="1" x:Name="XhCenter" Style="{StaticResource Ghost}" Content="Back to the middle" Padding="12,6" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="Left / right" VerticalAlignment="Center"/>
+                      <Slider Grid.Column="1" x:Name="XhOffX" Style="{StaticResource Slim}" Minimum="-300" Maximum="300"/>
+                      <TextBlock Grid.Column="2" x:Name="XhOffXVal" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <Grid Margin="0,8,0,0">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="Up / down" VerticalAlignment="Center"/>
+                      <Slider Grid.Column="1" x:Name="XhOffY" Style="{StaticResource Slim}" Minimum="-300" Maximum="300"/>
+                      <TextBlock Grid.Column="2" x:Name="XhOffYVal" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <Border x:Name="XhScreenCard" Style="{StaticResource Card}" Margin="0,0,0,12">
+                  <StackPanel>
+                    <TextBlock Text="Screen" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="Pick the screen your game is on." Style="{StaticResource Small}" Margin="0,2,0,10"/>
+                    <WrapPanel x:Name="XhScreenList" Margin="0,0,0,-8"/>
+                  </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                  <StackPanel>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <StackPanel>
+                        <TextBlock Text="Profiles per game" Style="{StaticResource CardTitle}"/>
+                        <TextBlock Text="Save a crosshair for a game - it switches by itself when that game is in front. Other games use your default crosshair." Style="{StaticResource Small}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <ToggleButton Grid.Column="1" x:Name="XhAutoProfile" Style="{StaticResource Switch}" VerticalAlignment="Center" ToolTip="Switch profiles automatically"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                      <Button x:Name="XhSaveProfile" Style="{StaticResource Primary}" Content="Save for this game" Padding="14,7"/>
+                      <TextBlock x:Name="XhSaveProfileHint" Text="" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    </StackPanel>
+                    <TextBlock x:Name="XhNoProfiles" Text="No profiles yet." Style="{StaticResource Small}" Margin="0,10,0,0"/>
+                    <StackPanel x:Name="XhProfileList" Margin="0,4,0,0"/>
                   </StackPanel>
                 </Border>
               </StackPanel>
@@ -1273,6 +1353,31 @@
 
             <!-- ============ ACTIVITY ============ -->
             <!-- ============ MUSIC ============ -->
+            <ScrollViewer x:Name="PageLauncher" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+              <StackPanel Margin="36,0,36,28">
+                <TextBlock Text="Launcher" Style="{StaticResource H1}"/>
+                <TextBlock Text="All your games and apps in one place - from Steam, Epic Games and the Start menu. Boost &amp; play frees RAM and switches to best performance before the game starts." Style="{StaticResource Sub}" Margin="0,4,0,18" TextWrapping="Wrap"/>
+                <Grid Margin="0,0,0,14">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBox x:Name="LnSearch" Style="{StaticResource Input}" Width="260" ToolTip="Search"/>
+                    <Button x:Name="LnFilter_all" Style="{StaticResource Primary}" Content="All" Padding="14,6" Margin="10,0,0,0"/>
+                    <Button x:Name="LnFilter_games" Style="{StaticResource Ghost}" Content="Games" Padding="14,6" Margin="8,0,0,0"/>
+                    <Button x:Name="LnFilter_apps" Style="{StaticResource Ghost}" Content="Apps" Padding="14,6" Margin="8,0,0,0"/>
+                  </StackPanel>
+                  <Button Grid.Column="1" x:Name="LnScan" Style="{StaticResource Ghost}" Content="Scan again" Padding="14,6"/>
+                </Grid>
+                <TextBlock x:Name="LnState" Text="Open this page to look for your games and apps." Style="{StaticResource Small}" Margin="0,0,0,12"/>
+                <StackPanel x:Name="LnRecentCard" Visibility="Collapsed" Margin="0,0,0,8">
+                  <TextBlock Text="Recently played" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                  <WrapPanel x:Name="LnRecent"/>
+                  <TextBlock Text="Everything" Style="{StaticResource CardTitle}" Margin="0,10,0,10"/>
+                </StackPanel>
+                <WrapPanel x:Name="LnList"/>
+                <TextBlock x:Name="LnEmpty" Text="Nothing found." Style="{StaticResource Small}" Visibility="Collapsed"/>
+              </StackPanel>
+            </ScrollViewer>
+
             <ScrollViewer x:Name="PageMusic" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">
                 <TextBlock Text="Spotify" Style="{StaticResource H1}"/>

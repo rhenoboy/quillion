@@ -8,6 +8,7 @@ if (!rel) throw new Error('This workflow must run on a release.');
 const ver = rel.tag_name.replace(/^v/i, '');
 const asset = (rel.assets || []).find((a) => a.name.toLowerCase().endsWith('.exe'));
 if (!asset) throw new Error('Attach "Quillion Setup.exe" to the release.');
+const apk = (rel.assets || []).find((a) => a.name.toLowerCase().endsWith('.apk')); // Quillion Mobile (Android), from 2.5
 
 const ctx = await context();
 const { L, footer, icon, ch } = ctx;
@@ -32,20 +33,26 @@ const changes = notes(rel.body);
 if (ch.downloads) {
   await removeOldPlainPosts(ctx, 'downloads', ['# 📥 Quillion v']);
   const file = Buffer.from(await (await fetch(asset.browser_download_url)).arrayBuffer());
+  const apkFile = apk ? Buffer.from(await (await fetch(apk.browser_download_url)).arrayBuffer()) : null;
   const embed = {
     title: `📥  Quillion v${ver}`, color: RED, timestamp: when, url: rel.html_url, thumbnail: icon ? { url: icon } : undefined,
-    description: 'The newest version - download **Quillion Setup.exe** below and run it.\n​',
+    description: apk
+      ? 'The newest version - for your **PC** and your **Android phone**. Download the file below for your device.\n​'
+      : 'The newest version - download **Quillion Setup.exe** below and run it.\n​',
     fields: [
-      field('✅  Install', '› No admin password needed\n› Start menu + desktop shortcut\n› Remove it any time in Settings › Apps'),
-      field('🛡️  Windows SmartScreen', 'Quillion isn\'t signed yet, so Windows may say *"Windows protected your PC"*.\nClick **More info › Run anyway**.'),
-      field('📝  What\'s new', L('changelog'), true), field('📦  Size', `${Math.round(file.length / 1024)} KB`, true),
+      field('💻  PC - Quillion Setup.exe', '› Run it - no admin password needed\n› Windows may say *"Windows protected your PC"*: click **More info › Run anyway**\n› Remove it any time in Settings › Apps'),
+      ...(apk ? [field('📱  Android - Quillion.apk', '› Open this channel **on your phone** and tap **Quillion.apk**\n› Allow your browser or Discord to *"install unknown apps"* when asked\n› Play Protect may warn because it\'s not from the Play Store: **More details › Install anyway**\n› Android 8 or newer · iPhone is not supported')] : []),
+      field('📝  What\'s new', L('changelog'), true), field('📦  Size', `PC ${Math.round(file.length / 1024)} KB${apkFile ? ` · Android ${Math.round(apkFile.length / 1024)} KB` : ''}`, true),
     ],
     footer: footer('Released'),
   };
   const old = await botMessages(ctx, 'downloads');
   const form = new FormData();
-  form.append('payload_json', JSON.stringify({ embeds: [embed], attachments: [{ id: 0, filename: 'Quillion Setup.exe' }] }));
+  const attachments = [{ id: 0, filename: 'Quillion Setup.exe' }];
+  if (apkFile) attachments.push({ id: 1, filename: 'Quillion.apk' });
+  form.append('payload_json', JSON.stringify({ embeds: [embed], attachments }));
   form.append('files[0]', new Blob([file]), 'Quillion Setup.exe');
+  if (apkFile) form.append('files[1]', new Blob([apkFile]), 'Quillion.apk');
   var posted = await api('POST', `/channels/${ch.downloads}/messages`, null, form);
   for (const m of old) await api('DELETE', `/channels/${ch.downloads}/messages/${m.id}`);
   console.log(`Download posted, ${old.length} old download post(s) removed.`);

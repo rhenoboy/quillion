@@ -1,0 +1,226 @@
+package com.quillion.mobile;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.PowerManager;
+import android.os.StatFs;
+import android.provider.Settings;
+import android.util.Base64;
+import android.view.Display;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.util.List;
+
+/** Quillion Mobile: the screens are a web page (assets/index.html); this class gives that page the phone's tools. */
+public class MainActivity extends Activity {
+    private WebView web;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().setStatusBarColor(0xFF0D0E12);
+        getWindow().setNavigationBarColor(0xFF0D0E12);
+        web = new WebView(this);
+        web.setBackgroundColor(0xFF0D0E12);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        web.setWebViewClient(new WebViewClient() {
+            // links to the web open in the browser, not inside the app
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                if (url.startsWith("file:///android_asset/")) return false;
+                openUrl(url);
+                return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient());
+        web.addJavascriptInterface(new Bridge(), "Q");
+        web.loadUrl("file:///android_asset/index.html");
+        setContentView(web);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 1);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (web != null) web.evaluateJavascript("window.qResume && qResume()", null);
+    }
+
+    @Override public void onBackPressed() {
+        web.evaluateJavascript("window.qBack ? qBack() : false", v -> { if (!"true".equals(v)) finish(); });
+    }
+
+    void openUrl(String url) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) { }
+    }
+
+    /** Everything the page can ask the phone. Each method returns plain text or JSON. */
+    class Bridge {
+        @JavascriptInterface public String version() {
+            try { PackageInfo p = getPackageManager().getPackageInfo(getPackageName(), 0); return p.versionName; } catch (Exception e) { return "?"; }
+        }
+
+        @JavascriptInterface public String device() {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("model", Build.MANUFACTURER + " " + Build.MODEL);
+                o.put("android", Build.VERSION.RELEASE);
+                o.put("sdk", Build.VERSION.SDK_INT);
+                o.put("cores", Runtime.getRuntime().availableProcessors());
+                ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+                ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+                o.put("ramTotal", mi.totalMem); o.put("ramFree", mi.availMem); o.put("ramLow", mi.lowMemory);
+                StatFs fs = new StatFs(Environment.getDataDirectory().getPath());
+                o.put("diskTotal", fs.getTotalBytes()); o.put("diskFree", fs.getAvailableBytes());
+                Intent bat = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                if (bat != null) {
+                    int lvl = bat.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), scale = bat.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+                    o.put("battery", lvl >= 0 ? Math.round(lvl * 100f / scale) : -1);
+                    int st = bat.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                    o.put("charging", st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL);
+                    o.put("batteryTemp", bat.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0);
+                }
+                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                o.put("powerSave", pm.isPowerSaveMode());
+                if (Build.VERSION.SDK_INT >= 29) o.put("thermal", pm.getCurrentThermalStatus());
+                Display d = getWindowManager().getDefaultDisplay();
+                o.put("hz", Math.round(d.getRefreshRate()));
+                float max = 0;
+                for (Display.Mode m : d.getSupportedModes()) max = Math.max(max, m.getRefreshRate());
+                o.put("hzMax", Math.round(max));
+                o.put("overlay", Settings.canDrawOverlays(MainActivity.this));
+                o.put("crosshair", CrosshairService.running);
+            } catch (Exception ignored) { }
+            return o.toString();
+        }
+
+        /** Apps with a home-screen icon; games first. */
+        @JavascriptInterface public String apps() {
+            JSONArray arr = new JSONArray();
+            PackageManager pm = getPackageManager();
+            Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            List<ResolveInfo> list = pm.queryIntentActivities(main, 0);
+            for (ResolveInfo r : list) {
+                try {
+                    ApplicationInfo ai = r.activityInfo.applicationInfo;
+                    if (ai.packageName.equals(getPackageName())) continue;
+                    boolean game = ai.category == ApplicationInfo.CATEGORY_GAME || (ai.flags & ApplicationInfo.FLAG_IS_GAME) != 0;
+                    JSONObject o = new JSONObject();
+                    o.put("name", String.valueOf(r.loadLabel(pm)));
+                    o.put("pkg", ai.packageName);
+                    o.put("game", game);
+                    arr.put(o);
+                } catch (Exception ignored) { }
+            }
+            return arr.toString();
+        }
+
+        /** An app's icon as a small PNG (data URL), loaded when its tile is shown. */
+        @JavascriptInterface public String icon(String pkg) {
+            try {
+                Drawable d = getPackageManager().getApplicationIcon(pkg);
+                Bitmap bmp = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(bmp);
+                d.setBounds(0, 0, 96, 96);
+                d.draw(c);
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                bmp.compress(Bitmap.CompressFormat.PNG, 90, out);
+                bmp.recycle();
+                return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+            } catch (Exception e) { return ""; }
+        }
+
+        @JavascriptInterface public boolean launch(String pkg) {
+            Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i == null) return false;
+            startActivity(i);
+            return true;
+        }
+
+        /** Boost & play: Android lets an app close other apps that are resting in the background - nothing more. */
+        @JavascriptInterface public String boostAndLaunch(String pkg) {
+            ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            ActivityManager.MemoryInfo before = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(before);
+            int n = 0;
+            PackageManager pm = getPackageManager();
+            for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
+                if (ai.packageName.equals(pkg) || ai.packageName.equals(getPackageName()) || (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
+                try { am.killBackgroundProcesses(ai.packageName); n++; } catch (Exception ignored) { }
+            }
+            ActivityManager.MemoryInfo after = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(after);
+            long freed = Math.max(0, after.availMem - before.availMem);
+            launch(pkg);
+            return "{\"apps\":" + n + ",\"freed\":" + freed + "}";
+        }
+
+        /** Opens the right page of the phone's own settings. */
+        @JavascriptInterface public boolean settings(String which) {
+            String action;
+            switch (which) {
+                case "battery": action = Settings.ACTION_BATTERY_SAVER_SETTINGS; break;
+                case "batteryopt": action = Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS; break;
+                case "storage": action = Settings.ACTION_INTERNAL_STORAGE_SETTINGS; break;
+                case "display": action = Settings.ACTION_DISPLAY_SETTINGS; break;
+                case "developer": action = Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS; break;
+                case "dnd": action = "android.settings.ZEN_MODE_SETTINGS"; break;
+                case "apps": action = Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS; break;
+                case "wifi": action = Settings.ACTION_WIFI_SETTINGS; break;
+                case "update": action = "android.settings.SYSTEM_UPDATE_SETTINGS"; break;
+                default: action = Settings.ACTION_SETTINGS;
+            }
+            try { startActivity(new Intent(action)); return true; }
+            catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } return false; }
+        }
+
+        @JavascriptInterface public void appInfo(String pkg) {
+            try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg))); } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface public boolean canOverlay() { return Settings.canDrawOverlays(MainActivity.this); }
+
+        @JavascriptInterface public void askOverlay() {
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { }
+        }
+
+        /** Shows (or updates) the crosshair over other apps. look = JSON, offsets in dp. */
+        @JavascriptInterface public boolean crosshair(String look, int offX, int offY) {
+            if (!Settings.canDrawOverlays(MainActivity.this)) return false;
+            Intent i = new Intent(MainActivity.this, CrosshairService.class).putExtra("look", look).putExtra("offX", offX).putExtra("offY", offY);
+            startForegroundService(i);
+            return true;
+        }
+
+        @JavascriptInterface public void crosshairOff() { stopService(new Intent(MainActivity.this, CrosshairService.class)); }
+
+        @JavascriptInterface public boolean crosshairOn() { return CrosshairService.running; }
+
+        @JavascriptInterface public void open(String url) { openUrl(url); }
+    }
+}

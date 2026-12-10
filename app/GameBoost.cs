@@ -63,6 +63,10 @@ namespace Pulse
             "crosshairx", "crosshair x", "wallpaper32", "wallpaper64", "wallpaperengine", "lossless scaling", "losslessscaling", "fpsmonitor", "soundpad"
         };
 
+        /// For the launcher: is this a game folder / a well-known game name?
+        public static bool IsGamePath(string lowPath) { return !string.IsNullOrEmpty(lowPath) && GameFolders.Any(f => lowPath.Contains(f)); }
+        public static bool KnownName(string name) { return Known.Values.Any(v => name.IndexOf(v, StringComparison.OrdinalIgnoreCase) >= 0); }
+
         public static string ImagePath(int pid)
         {
             IntPtr h = OpenProcess(0x1000, false, pid); // PROCESS_QUERY_LIMITED_INFORMATION

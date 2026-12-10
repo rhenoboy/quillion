@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Quillion Mobile</title>
+<style>
+  :root { --bg:#0D0E12; --card:#16181F; --card2:#1D2029; --line:#262A35; --text:#F3F3F6; --sub:#9BA1B0; --acc:#FF2E4D; --acc2:#FF5C74; --ok:#3DDC84; --warn:#F5A524; --bad:#FF5C5C; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding-bottom:84px; }
+  header { padding:22px 20px 8px; display:flex; align-items:center; gap:12px; }
+  .logo { width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,var(--acc),#B3122E); display:grid; place-items:center; font-weight:800; font-size:20px; }
+  h1 { font-size:22px; margin:0; letter-spacing:.2px; } h1 small { display:block; font-size:12px; color:var(--acc2); font-weight:700; letter-spacing:1.5px; }
+  h2 { font-size:18px; margin:18px 20px 10px; }
+  .sub { color:var(--sub); font-size:13.5px; line-height:1.45; margin:0 20px 14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; margin:0 16px 12px; padding:16px; }
+  .hero { background:linear-gradient(140deg,#3A0B16,#16181F 70%); border-color:#4A1422; }
+  .row { display:flex; align-items:center; gap:12px; }
+  .grow { flex:1; min-width:0; }
+  .muted { color:var(--sub); font-size:12.5px; }
+  .k { font-size:11px; font-weight:800; letter-spacing:1.4px; color:var(--acc2); }
+  .big { font-size:30px; font-weight:800; }
+  .grid4 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 16px 12px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; }
+  .stat b { font-size:22px; display:block; margin:4px 0 6px; }
+  .bar { height:6px; border-radius:6px; background:var(--card2); overflow:hidden; } .bar i { display:block; height:100%; background:var(--acc); border-radius:6px; }
+  button, .btn { font:inherit; border:0; border-radius:12px; padding:10px 14px; font-weight:700; color:var(--text); background:var(--card2); border:1px solid var(--line); }
+  button.p { background:var(--acc); border-color:var(--acc); }
+  button.sm { padding:7px 11px; font-size:13px; border-radius:10px; }
+  button.on { background:var(--acc); border-color:var(--acc); }
+  button:active { transform:scale(.97); }
+  .tip { display:flex; gap:12px; align-items:center; padding:12px 0; border-top:1px solid var(--line); }
+  .tip:first-child { border-top:0; padding-top:0; }
+  .dot { width:10px; height:10px; border-radius:50%; flex:none; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  input[type=range] { width:100%; accent-color:var(--acc); }
+  input[type=text], input[type=search] { width:100%; font:inherit; color:var(--text); background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:11px 13px; outline:none; }
+  .slider { display:grid; grid-template-columns:110px 1fr 46px; gap:10px; align-items:center; margin:10px 0; font-size:14px; }
+  .slider span:last-child { text-align:right; color:var(--sub); font-size:13px; }
+  .switch { width:52px; height:30px; border-radius:30px; background:var(--card2); border:1px solid var(--line); position:relative; flex:none; }
+  .switch::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#8A90A0; transition:.2s; }
+  .switch.on { background:var(--acc); border-color:var(--acc); } .switch.on::after { left:25px; background:#fff; }
+  .apps { display:grid; grid-template-columns:1fr; gap:10px; margin:0 16px; }
+  .app { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px; display:flex; gap:12px; align-items:center; }
+  .app img, .app .ph { width:44px; height:44px; border-radius:12px; background:var(--card2); flex:none; }
+  .app .name { font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  nav { position:fixed; left:0; right:0; bottom:0; display:grid; grid-template-columns:repeat(5,1fr); background:#0F1116EE; border-top:1px solid var(--line); padding:8px 6px calc(8px + env(safe-area-inset-bottom)); backdrop-filter:blur(10px); }
+  nav button { background:none; border:0; color:var(--sub); font-size:11px; font-weight:700; padding:6px 0; display:flex; flex-direction:column; align-items:center; gap:3px; }
+  nav button svg { width:23px; height:23px; }
+  nav button.act { color:var(--text); } nav button.act svg { color:var(--acc); }
+  section { display:none; } section.show { display:block; animation:in .25s ease; }
+  @keyframes in { from { opacity:0; transform:translateY(6px); } }
+  #preview { width:150px; height:150px; border-radius:18px; background:#1B1E26; border:1px solid #3A2230; display:block; margin:0 auto 6px; }
+  .toast { position:fixed; left:16px; right:16px; bottom:92px; background:#22252F; border:1px solid var(--line); border-radius:14px; padding:12px 14px; font-size:14px; opacity:0; transform:translateY(10px); transition:.25s; pointer-events:none; }
+  .toast.show { opacity:1; transform:none; }
+  a { color:var(--acc2); }
+  .center { text-align:center; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">⚡</div>
+  <div class="grow"><h1>Quillion<small>MOBILE</small></h1></div>
+  <span class="muted" id="ver"></span>
+</header>
+
+<!-- ================= HOME ================= -->
+<section id="home" class="show">
+  <div class="card hero">
+    <div class="k">YOUR PHONE</div>
+    <div class="big" id="model" style="font-size:22px;margin-top:4px">...</div>
+    <div class="muted" id="android"></div>
+    <div class="row" style="margin-top:14px">
+      <div class="grow"><div class="muted">Game readiness</div><div class="big" id="score">--</div></div>
+      <button class="p" onclick="go('boost')">⚡ Boost</button>
+    </div>
+  </div>
+  <div class="grid4">
+    <div class="stat"><span class="muted">RAM used</span><b id="ram">--</b><div class="bar"><i id="ramBar"></i></div></div>
+    <div class="stat"><span class="muted">Storage used</span><b id="disk">--</b><div class="bar"><i id="diskBar"></i></div></div>
+    <div class="stat"><span class="muted">Battery</span><b id="bat">--</b><div class="bar"><i id="batBar"></i></div></div>
+    <div class="stat"><span class="muted">Screen</span><b id="hz">--</b><div class="muted" id="hzSub"></div></div>
+  </div>
+  <h2>Recommendations</h2>
+  <div class="card" id="tips"></div>
+</section>
+
+<!-- ================= BOOST ================= -->
+<section id="boost">
+  <h2>Game mode</h2>
+  <p class="sub">Phones don't let any app change system settings or "clean RAM" for you - apps that promise that only pretend. Quillion takes you straight to the right setting instead, so you set it in one tap.</p>
+  <div class="card" id="checklist"></div>
+  <h2>Tests</h2>
+  <div class="card">
+    <div class="row"><div class="grow"><b>Screen FPS test</b><div class="muted">How smooth your screen really runs right now.</div></div><button class="sm" onclick="fpsTest()">Start</button></div>
+    <div class="big center" id="fpsOut" style="margin-top:10px">--</div>
+  </div>
+  <div class="card">
+    <div class="row"><div class="grow"><b>Ping test</b><div class="muted">How fast your internet answers - lower is better for online games.</div></div><button class="sm" onclick="pingTest()">Start</button></div>
+    <div class="big center" id="pingOut" style="margin-top:10px">--</div>
+  </div>
+</section>
+
+<!-- ================= CROSSHAIR ================= -->
+<section id="cross">
+  <h2>Crosshair</h2>
+  <p class="sub">A crosshair over any game. It's only a see-through layer on top - Quillion never touches the game, and your taps go straight through.</p>
+  <div class="card hero">
+    <canvas id="preview" width="300" height="300"></canvas>
+    <div class="row" style="margin-top:8px">
+      <div class="grow"><b id="xhState">Crosshair is off</b><div class="muted">A notification with Stop shows while it's on.</div></div>
+      <div class="switch" id="xhSwitch" onclick="toggleXh()"></div>
+    </div>
+  </div>
+  <div class="card"><b>Style</b><div class="chips" id="styles" style="margin-top:10px"></div></div>
+  <div class="card">
+    <b>Shape</b>
+    <div class="slider"><span>Size</span><input type="range" id="size" min="2" max="40"><span id="sizeV"></span></div>
+    <div class="slider"><span>Thickness</span><input type="range" id="thick" min="1" max="8"><span id="thickV"></span></div>
+    <div class="slider"><span>Gap</span><input type="range" id="gap" min="0" max="16"><span id="gapV"></span></div>
+    <div class="slider"><span>Rotation</span><input type="range" id="rotation" min="0" max="90"><span id="rotationV"></span></div>
+    <div class="slider"><span>Opacity</span><input type="range" id="opacity" min="10" max="100"><span id="opacityV"></span></div>
+    <div class="row" style="margin-top:6px"><div class="grow">Black outline</div><div class="switch" id="outline" onclick="xh.outline=!xh.outline;saveXh()"></div></div>
+  </div>
+  <div class="card">
+    <b>Colour</b><div class="chips" id="colors" style="margin:10px 0"></div>
+    <div class="row"><input type="text" id="hex" placeholder="#FF8800"><button class="sm" onclick="useHex()">Use</button></div>
+  </div>
+  <div class="card">
+    <div class="row"><b class="grow">Position</b><button class="sm" onclick="xh.offX=0;xh.offY=0;loadXh();saveXh()">Middle</button></div>
+    <div class="slider"><span>Left / right</span><input type="range" id="offX" min="-150" max="150"><span id="offXV"></span></div>
+    <div class="slider"><span>Up / down</span><input type="range" id="offY" min="-300" max="300"><span id="offYV"></span></div>
+  </div>
+</section>
+
+<!-- ================= GAMES (launcher) ================= -->
+<section id="games">
+  <h2>Launcher</h2>
+  <p class="sub">Your games and apps. ⚡ Boost &amp; play first closes apps that rest in the background (the only thing Android allows), then starts the game.</p>
+  <div style="margin:0 16px 12px" class="row">
+    <input type="search" id="search" placeholder="Search" oninput="renderApps()">
+  </div>
+  <div class="chips" style="margin:0 16px 12px"><button class="sm on" id="f_games" onclick="setFilter('games')">Games</button><button class="sm" id="f_all" onclick="setFilter('all')">All apps</button></div>
+  <div class="apps" id="appList"></div>
+  <p class="sub center" id="appEmpty" style="display:none;margin-top:14px">No games found - Android only marks apps as a game when the maker says so. Try "All apps".</p>
+</section>
+
+<!-- ================= MORE ================= -->
+<section id="more">
+  <h2>Quillion</h2>
+  <div class="card hero">
+    <div class="k">COMMUNITY</div>
+    <b style="font-size:18px;display:block;margin:4px 0">Join the Discord server</b>
+    <div class="muted" style="margin-bottom:12px">Help, bug reports, ideas and the newest versions - for PC and phone.</div>
+    <button class="p" onclick="Q.open('https://discord.gg/sq8KaxEPZu')">Join the server</button>
+  </div>
+  <div class="card">
+    <div class="row"><div class="grow"><b>Updates</b><div class="muted" id="upd">Checking...</div></div><button class="sm" id="updBtn" onclick="checkUpdate(true)">Check</button></div>
+  </div>
+  <div class="card">
+    <b>Quillion for PC</b>
+    <div class="muted" style="margin:4px 0 10px">The full optimizer for your Windows laptop or PC: FPS overlay, Game Boost, crosshair, launcher and more.</div>
+    <button class="sm" onclick="Q.open('https://github.com/rhenoboy/quillion/releases/latest')">Get it for PC</button>
+  </div>
+  <div class="card">
+    <b>Open source &amp; private</b>
+    <div class="muted" style="margin-top:4px;line-height:1.5">Every line of Quillion is public on GitHub. This app has no accounts, no ads and no tracking - it only goes online for the ping test and to check for updates.</div>
+    <button class="sm" style="margin-top:10px" onclick="Q.open('https://github.com/rhenoboy/quillion')">View the code</button>
+  </div>
+</section>
+
+<nav>
+  <button class="act" data-p="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-p="boost" onclick="go('boost')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Boost</button>
+  <button data-p="cross" onclick="go('cross')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Crosshair</button>
+  <button data-p="games" onclick="go('games')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13h.01"/></svg>Games</button>
+  <button data-p="more" onclick="go('more')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+// When opened in a normal browser (for testing), a pretend phone answers instead of Android.
+if (!window.Q) window.Q = {
+  version: () => "2.5.0", device: () => JSON.stringify({ model: "Test Phone", android: "14", ramTotal: 8e9, ramFree: 3e9, diskTotal: 128e9, diskFree: 20e9, battery: 64, charging: false, powerSave: true, hz: 60, hzMax: 120, thermal: 0, overlay: false, crosshair: false }),
+  apps: () => JSON.stringify([{ name: "Roblox", pkg: "com.roblox.client", game: true }, { name: "Brawl Stars", pkg: "com.supercell.brawlstars", game: true }, { name: "Chrome", pkg: "com.android.chrome", game: false }]),
+  icon: () => "", launch: () => true, boostAndLaunch: () => '{"apps":12,"freed":350000000}', settings: () => true, appInfo: () => {},
+  canOverlay: () => false, askOverlay: () => alert("asks for 'Display over other apps'"), crosshair: () => true, crosshairOff: () => {}, crosshairOn: () => false, open: u => window.open(u),
+};
+
+const $ = id => document.getElementById(id);
+const GB = b => (b / 1073741824).toFixed(b >= 10737418240 ? 0 : 1) + " GB";
+function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("show"), 2600); }
+
+// ---------------------------------------------------------------- navigation
+let page = "home";
+function go(p) {
+  page = p;
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("show", s.id === p));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("act", b.dataset.p === p));
+  window.scrollTo(0, 0);
+  if (p === "home" || p === "boost") refresh();
+  if (p === "games") loadApps();
+  if (p === "cross") syncXhState();
+  if (p === "more") checkUpdate(false);
+}
+window.qBack = () => { if (page !== "home") { go("home"); return true; } return false; };
+window.qResume = () => { refresh(); syncXhState(); };
+
+// ---------------------------------------------------------------- home + boost
+let dev = {};
+function refresh() {
+  try { dev = JSON.parse(Q.device()); } catch (e) { dev = {}; }
+  $("ver").textContent = "v" + Q.version();
+  $("model").textContent = dev.model || "Your phone";
+  $("android").textContent = "Android " + (dev.android || "?") + " · " + (dev.cores || "?") + " cores";
+  const ramUsed = dev.ramTotal ? 1 - dev.ramFree / dev.ramTotal : 0, diskUsed = dev.diskTotal ? 1 - dev.diskFree / dev.diskTotal : 0;
+  $("ram").textContent = Math.round(ramUsed * 100) + "%"; $("ramBar").style.width = ramUsed * 100 + "%";
+  $("disk").textContent = Math.round(diskUsed * 100) + "%"; $("diskBar").style.width = diskUsed * 100 + "%";
+  $("bat").textContent = (dev.battery >= 0 ? dev.battery + "%" : "--") + (dev.charging ? " ⚡" : ""); $("batBar").style.width = Math.max(0, dev.battery) + "%";
+  $("hz").textContent = (dev.hz || "--") + " Hz"; $("hzSub").textContent = dev.hzMax > dev.hz ? "can do " + dev.hzMax + " Hz" : "max";
+  $("ramBar").style.background = ramUsed > .85 ? "var(--warn)" : "var(--acc)";
+  $("diskBar").style.background = diskUsed > .9 ? "var(--bad)" : diskUsed > .8 ? "var(--warn)" : "var(--acc)";
+
+  const tips = [];
+  if (dev.powerSave) tips.push(["warn", "Battery saver is on", "It slows your phone down in games. Turn it off while you play.", "battery"]);
+  if (dev.hzMax > dev.hz) tips.push(["warn", "Your screen can run smoother", `It runs at ${dev.hz} Hz but can do ${dev.hzMax} Hz. Pick the highest refresh rate in Display settings.`, "display"]);
+  if (diskUsed > .85) tips.push(["bad", "Storage is almost full", `Only ${GB(dev.diskFree)} left - a full phone gets slow. Remove apps or photos you don't need.`, "storage"]);
+  if (dev.thermal >= 3) tips.push(["bad", "Your phone is hot", "It slows itself down to cool off. Take off the case, stop charging and let it cool before playing."]);
+  else if (dev.batteryTemp >= 40) tips.push(["warn", "Battery is warm (" + dev.batteryTemp + "°C)", "Games run worse when the phone is hot. Avoid playing while charging."]);
+  if (ramUsed > .85 || dev.ramLow) tips.push(["warn", "RAM is almost full", "Use ⚡ Boost & play in Games - it closes background apps first."]);
+  if (dev.battery >= 0 && dev.battery < 20 && !dev.charging) tips.push(["warn", "Battery is low", "Many phones slow down below 20%. Charge it before a long game."]);
+  let score = 100;
+  tips.forEach(t => score -= t[0] === "bad" ? 20 : 10);
+  $("score").textContent = Math.max(30, score);
+  $("score").style.color = score >= 80 ? "var(--ok)" : score >= 60 ? "var(--warn)" : "var(--bad)";
+  $("tips").innerHTML = tips.length ? tips.map(t => tipRow(t)).join("") : '<div class="tip"><span class="dot" style="background:var(--ok)"></span><div class="grow"><b>All good</b><div class="muted">Your phone is ready to play.</div></div></div>';
+
+  const list = [
+    ["Do Not Disturb", "No pop-ups or calls in the middle of a match.", "dnd"],
+    [dev.powerSave ? "Battery saver: ON - turn it off" : "Battery saver is off ✓", "Battery saver lowers speed and screen smoothness.", "battery"],
+    ["Highest refresh rate", dev.hzMax > dev.hz ? `Now ${dev.hz} Hz - you can pick ${dev.hzMax} Hz.` : `Already at ${dev.hz || "?"} Hz ✓`, "display"],
+    ["Free up storage", `${GB(dev.diskFree || 0)} free of ${GB(dev.diskTotal || 0)}.`, "storage"],
+    ["Let games run in the background", "Stops Android from closing your game when you switch apps (battery optimization).", "batteryopt"],
+    ["Update your phone", "System updates often fix speed and battery problems.", "update"],
+  ];
+  $("checklist").innerHTML = list.map(l => `<div class="tip"><span class="dot" style="background:var(--acc)"></span><div class="grow"><b>${l[0]}</b><div class="muted">${l[1]}</div></div><button class="sm" onclick="Q.settings('${l[2]}')">Open</button></div>`).join("");
+}
+function tipRow(t) {
+  const c = t[0] === "bad" ? "var(--bad)" : "var(--warn)";
+  return `<div class="tip"><span class="dot" style="background:${c}"></span><div class="grow"><b>${t[1]}</b><div class="muted">${t[2]}</div></div>${t[3] ? `<button class="sm" onclick="Q.settings('${t[3]}')">Fix</button>` : ""}</div>`;
+}
+
+function fpsTest() {
+  $("fpsOut").textContent = "Measuring...";
+  let frames = 0, start = performance.now();
+  (function tick(now) {
+    frames++;
+    if (now - start < 3000) requestAnimationFrame(tick);
+    else { const fps = Math.round(frames * 1000 / (now - start)); $("fpsOut").textContent = fps + " FPS"; $("fpsOut").style.color = fps >= 85 ? "var(--ok)" : fps >= 55 ? "var(--warn)" : "var(--bad)"; }
+  })(start);
+}
+async function pingTest() {
+  $("pingOut").textContent = "Testing...";
+  const times = [];
+  for (let i = 0; i < 5; i++) {
+    const t = performance.now();
+    try { await fetch("https://www.google.com/generate_204?" + Math.random(), { mode: "no-cors", cache: "no-store" }); times.push(performance.now() - t); } catch (e) { }
+  }
+  if (!times.length) { $("pingOut").textContent = "No internet"; return; }
+  times.sort((a, b) => a - b);
+  const ms = Math.round(times[Math.floor(times.length / 2)]);
+  $("pingOut").textContent = ms + " ms"; $("pingOut").style.color = ms < 60 ? "var(--ok)" : ms < 120 ? "var(--warn)" : "var(--bad)";
+}
+
+// ---------------------------------------------------------------- crosshair (same styles as on PC)
+const STYLES = [["cross", "Cross"], ["crossdot", "Cross + dot"], ["dot", "Dot"], ["circle", "Circle"], ["ring", "Ring"], ["t", "T-shape"], ["x", "X"], ["square", "Square"], ["chevron", "Chevron"]];
+const COLORS = ["#3DDC84", "#FF2E4D", "#22D3EE", "#FACC15", "#FF4FD8", "#FFFFFF", "#8B7CFF"];
+let xh = Object.assign({ style: "cross", color: "#3DDC84", size: 12, thick: 2, gap: 4, outline: true, opacity: 100, rotation: 0, offX: 0, offY: 0 }, (() => { try { return JSON.parse(localStorage.getItem("xh") || "{}"); } catch (e) { return {}; } })());
+
+function drawXh(cv, look, scale) {
+  const c = cv.getContext("2d"), W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, s = scale;
+  c.clearRect(0, 0, W, H); c.save();
+  c.globalAlpha = Math.max(.1, look.opacity / 100);
+  c.translate(cx, cy); c.rotate(((look.rotation || 0) + (look.style === "x" ? 45 : 0)) * Math.PI / 180); c.translate(-cx, -cy);
+  const t = look.thick * s, z = look.size * s, g = look.gap * s, o = s, edge = "rgba(0,0,0,.86)";
+  const bar = (x, y, w, h) => { if (look.outline) { c.fillStyle = edge; c.fillRect(x - o, y - o, w + 2 * o, h + 2 * o); } c.fillStyle = look.color; c.fillRect(x, y, w, h); };
+  const dot = r => { if (look.outline) { c.fillStyle = edge; c.beginPath(); c.arc(cx, cy, r + o, 0, 7); c.fill(); } c.fillStyle = look.color; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); };
+  const stroke = (fn, w) => { if (look.outline) { c.strokeStyle = edge; c.lineWidth = w + 2 * o; fn(); c.stroke(); } c.strokeStyle = look.color; c.lineWidth = w; fn(); c.stroke(); };
+  switch (look.style) {
+    case "dot": dot(Math.max(2 * s, t * 2) / 2); break;
+    case "circle": stroke(() => { c.beginPath(); c.arc(cx, cy, z, 0, 7); }, t); dot(Math.max(2 * s, t) / 2); break;
+    case "ring": stroke(() => { c.beginPath(); c.arc(cx, cy, z, 0, 7); }, t); break;
+    case "square": stroke(() => { c.beginPath(); c.rect(cx - z, cy - z, 2 * z, 2 * z); }, t); dot(Math.max(2 * s, t) / 2); break;
+    case "chevron": c.lineJoin = c.lineCap = "round"; stroke(() => { c.beginPath(); c.moveTo(cx - z, cy + g + z * .8); c.lineTo(cx, cy + g); c.lineTo(cx + z, cy + g + z * .8); }, t); break;
+    default:
+      if (look.style !== "t") bar(cx - t / 2, cy - g - z, t, z);
+      bar(cx - t / 2, cy + g, t, z); bar(cx - g - z, cy - t / 2, z, t); bar(cx + g, cy - t / 2, z, t);
+      if (look.style === "crossdot") dot(Math.max(2 * s, t) / 2);
+  }
+  c.restore();
+}
+function loadXh() {
+  ["size", "thick", "gap", "rotation", "opacity", "offX", "offY"].forEach(k => {
+    const el = $(k); el.value = xh[k];
+    $(k + "V").textContent = xh[k] + (k === "rotation" ? "°" : k === "opacity" ? "%" : "");
+  });
+  $("outline").classList.toggle("on", xh.outline);
+  $("hex").value = xh.color;
+  $("styles").innerHTML = STYLES.map(s => `<button class="sm ${xh.style === s[0] ? "on" : ""}" onclick="xh.style='${s[0]}';saveXh()">${s[1]}</button>`).join("");
+  $("colors").innerHTML = COLORS.map(c => `<button class="sm ${xh.color.toUpperCase() === c ? "on" : ""}" onclick="xh.color='${c}';saveXh()"><span class="dot" style="display:inline-block;background:${c};margin-right:6px;border:1px solid #000"></span>${c === "#FFFFFF" ? "White" : ""}</button>`).join("");
+  drawXh($("preview"), xh, 2);
+}
+function saveXh() {
+  try { localStorage.setItem("xh", JSON.stringify(xh)); } catch (e) { }
+  loadXh();
+  if (Q.crosshairOn()) Q.crosshair(JSON.stringify(xh), xh.offX | 0, xh.offY | 0);
+}
+["size", "thick", "gap", "rotation", "opacity", "offX", "offY"].forEach(k => $(k).addEventListener("input", e => { xh[k] = +e.target.value; saveXh(); }));
+function useHex() {
+  let v = $("hex").value.trim(); if (!v.startsWith("#")) v = "#" + v;
+  if (/^#[0-9a-f]{6}$/i.test(v)) { xh.color = v.toUpperCase(); saveXh(); } else toast("That is not a colour code - try #FF8800");
+}
+function syncXhState() {
+  const on = Q.crosshairOn();
+  $("xhSwitch").classList.toggle("on", on);
+  $("xhState").textContent = on ? "Crosshair is on" : "Crosshair is off";
+}
+function toggleXh() {
+  if (Q.crosshairOn()) { Q.crosshairOff(); setTimeout(syncXhState, 300); return; }
+  if (!Q.canOverlay()) { toast('Allow "Display over other apps" for Quillion, then come back.'); setTimeout(() => Q.askOverlay(), 900); return; }
+  Q.crosshair(JSON.stringify(xh), xh.offX | 0, xh.offY | 0);
+  setTimeout(syncXhState, 400);
+  toast("Crosshair on - open your game!");
+}
+
+// ---------------------------------------------------------------- launcher
+let apps = null, filter = "games";
+function loadApps() {
+  if (!apps) { try { apps = JSON.parse(Q.apps()).sort((a, b) => a.name.localeCompare(b.name)); } catch (e) { apps = []; } }
+  renderApps();
+}
+function setFilter(f) { filter = f; $("f_games").classList.toggle("on", f === "games"); $("f_all").classList.toggle("on", f === "all"); renderApps(); }
+const iconCache = {};
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  const img = e.target, pkg = img.dataset.pkg;
+  io.unobserve(img);
+  setTimeout(() => { if (!(pkg in iconCache)) iconCache[pkg] = Q.icon(pkg); if (iconCache[pkg]) img.src = iconCache[pkg]; }, 0);
+}));
+function renderApps() {
+  const q = $("search").value.trim().toLowerCase();
+  const list = (apps || []).filter(a => (filter === "all" || a.game) && (!q || a.name.toLowerCase().includes(q)));
+  $("appEmpty").style.display = list.length ? "none" : "block";
+  $("appList").innerHTML = list.map((a, i) => `<div class="app"><img data-pkg="${a.pkg}" alt=""><div class="grow"><div class="name">${a.name.replace(/</g, "&lt;")}</div><div class="muted">${a.game ? "Game" : "App"}</div></div>
+    <button class="sm p" onclick="play(${i},false)">Play</button>${a.game ? `<button class="sm" onclick="play(${i},true)">⚡</button>` : ""}</div>`).join("");
+  $("appList").querySelectorAll("img").forEach(img => io.observe(img));
+  renderApps.list = list;
+}
+function play(i, boost) {
+  const a = renderApps.list[i];
+  if (!boost) { Q.launch(a.pkg); return; }
+  try { const r = JSON.parse(Q.boostAndLaunch(a.pkg)); toast(`⚡ Closed ${r.apps} background apps${r.freed > 50e6 ? ", " + Math.round(r.freed / 1048576) + " MB freed" : ""} - starting ${a.name}`); }
+  catch (e) { Q.launch(a.pkg); }
+}
+
+// ---------------------------------------------------------------- updates (newest Android version on GitHub)
+let updChecked = 0;
+async function checkUpdate(manual) {
+  if (!manual && Date.now() - updChecked < 3600e3) return;
+  updChecked = Date.now();
+  $("upd").textContent = "Checking...";
+  try {
+    const r = await fetch("https://api.github.com/repos/rhenoboy/quillion/releases/latest", { headers: { Accept: "application/vnd.github+json" } });
+    const j = await r.json(), tag = (j.tag_name || "").replace(/^v/i, ""), apk = (j.assets || []).find(x => /\.apk$/i.test(x.name));
+    const newer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+    if (apk && newer(tag, Q.version())) {
+      $("upd").textContent = "Quillion Mobile v" + tag + " is out!";
+      $("updBtn").textContent = "Update"; $("updBtn").className = "sm p";
+      $("updBtn").onclick = () => Q.open(apk.browser_download_url);
+      if (!manual) toast("A new version of Quillion is out - see More");
+    } else $("upd").textContent = "You have the newest version (v" + Q.version() + ").";
+  } catch (e) { $("upd").textContent = "Could not reach GitHub."; }
+}
+
+loadXh(); refresh(); syncXhState(); setTimeout(() => checkUpdate(false), 1500);
+</script>
+</body>
+</html>
