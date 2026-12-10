@@ -4,3 +4,7 @@ compatibility_date = "2025-01-01"
 workers_dev = true
 
 # REPO and DISCORD_PUBLIC_KEY are filled in by the GitHub workflow when it deploys.
+
+# every minute: welcome new members (see welcomeNewMembers in src/index.js)
+[triggers]
+crons = ["* * * * *"]

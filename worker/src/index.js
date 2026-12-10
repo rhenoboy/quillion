@@ -5,6 +5,11 @@
 const RED = 0xff2e4d, GREEN = 0x3ddc84, BLUE = 0x4f9bff, ORANGE = 0xf5a524;
 
 export default {
+  // every minute (wrangler.toml [triggers]): turn Discord's plain "X joined" messages into a Quillion welcome
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(welcomeNewMembers(env).catch((e) => console.log('welcome failed: ' + e.message)));
+  },
+
   async fetch(request, env, ctx) {
     if (request.method === 'GET') return new Response('Quillion bot is running.');
     if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
@@ -253,6 +258,42 @@ async function closeTicket(i, env) {
   if (cfg && cfg.channels && cfg.channels.staff)
     await dapi(env, 'POST', `/channels/${cfg.channels.staff}/messages`, { allowed_mentions: { parse: [] }, content: `🔒 Ticket **#${ch.name}** closed by <@${u.id}> · opened by <@${owner}> · ${count} message${count === 1 ? '' : 's'}` }).catch(() => {});
   await dapi(env, 'DELETE', `/channels/${ch.id}`, null, `Ticket closed by ${u.username}`);
+}
+
+// ------------------------------------------------------------ welcome messages
+// A Worker gets no "member joined" event, but Discord itself posts a join message (type 7) in the server's
+// system channel, which is #new-members. Each minute the bot replaces those with its own welcome - deleting
+// Discord's message is also how it knows a member was already welcomed.
+async function welcomeNewMembers(env) {
+  const cfg = await channels(env.REPO);
+  const chan = cfg && cfg.channels && cfg.channels['new-members'];
+  if (!chan || !cfg.guild) return;
+  const joins = (await dapi(env, 'GET', `/channels/${chan}/messages?limit=25`)).filter((m) => m.type === 7 && !m.author.bot).reverse();
+  if (!joins.length) return;
+  const guild = await dapi(env, 'GET', `/guilds/${cfg.guild}?with_counts=true`);
+  const L = (k) => (cfg.channels[k] ? `<#${cfg.channels[k]}>` : `#${k}`);
+  for (const [n, m] of joins.entries()) {
+    const u = m.author, name = u.global_name || u.username;
+    const avatar = u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=256` : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(u.id) >> 22n) % 6n)}.png`;
+    const nr = (guild.approximate_member_count || 0) - (joins.length - 1 - n);
+    await dapi(env, 'POST', `/channels/${chan}/messages`, {
+      content: `Hey <@${u.id}>, welcome to **Quillion**! 🎉`,
+      allowed_mentions: { users: [u.id] },
+      embeds: [{
+        title: `👋  Welcome, ${name}!`.slice(0, 250), color: RED, thumbnail: { url: avatar },
+        description: `You're member **#${nr > 0 ? nr : '?'}** - glad you're here! Here's where to start:\n​`,
+        fields: [
+          { name: '📜  Read the rules', value: L('rules'), inline: true },
+          { name: '📥  Get Quillion', value: L('downloads'), inline: true },
+          { name: '❓  Need help?', value: `${L('help')} · ${L('tickets')}`, inline: true },
+          { name: '🎭  Pick your roles', value: 'Click **Channels & Roles** at the top of the channel list.', inline: false },
+        ],
+        footer: { text: 'Quillion  •  Have fun!', icon_url: cfg.icon || undefined },
+        timestamp: m.timestamp,
+      }],
+    });
+    await dapi(env, 'DELETE', `/channels/${chan}/messages/${m.id}`, null, 'Replaced by the Quillion welcome');
+  }
 }
 
 function announceForm() {

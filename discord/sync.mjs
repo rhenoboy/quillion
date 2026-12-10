@@ -16,6 +16,25 @@ if (!ctx.ch.tickets) {
   console.log('Made the #tickets channel.');
   ctx = await context();
 }
+// 0b. #new-members: Discord posts its "X joined" message there and the bot turns it into a custom welcome
+if (!ctx.ch['new-members']) {
+  const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
+  const info = all.find((c) => c.type === 4 && /info/i.test(c.name));
+  await api('POST', `/guilds/${ctx.guild.id}/channels`, {
+    name: '🎉｜new-members', type: 0, parent_id: info ? info.id : undefined,
+    topic: 'Everyone who joins gets a welcome here. Say hi in general!',
+    permission_overwrites: info ? info.permission_overwrites : [],
+  });
+  console.log('Made the #new-members channel.');
+  ctx = await context();
+}
+{
+  const flags = ctx.guild.system_channel_flags & ~1; // bit 1 = hide join messages: keep them on, the bot needs them
+  if (ctx.guild.system_channel_id !== ctx.ch['new-members'] || flags !== ctx.guild.system_channel_flags) {
+    await api('PATCH', `/guilds/${ctx.guild.id}`, { system_channel_id: ctx.ch['new-members'], system_channel_flags: flags });
+    console.log('Join messages now go to #new-members.');
+  }
+}
 const { L, footer, icon } = ctx;
 const REPO = process.env.GITHUB_REPOSITORY || 'rhenoboy/quillion', REPO_URL = `https://github.com/${REPO}`;
 const BUG = '```\nWhat happened:\nWhat I expected:\nSteps to make it happen again:\nQuillion version:   (bottom right in the app)\nWindows version:\n```';
