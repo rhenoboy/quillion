@@ -48,6 +48,49 @@ if (!ctx.ch['new-members']) {
     console.log('Join messages now go to #new-members.');
   }
 }
+// 0c. security: a private #security-log (STAFF) and the #dont-type-here trap channel (COMMUNITY, everyone can type)
+async function ensureChannel(key, name, catTest, topic, copyFrom) {
+  if (ctx.ch[key]) return;
+  const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
+  const cat = all.find((c) => c.type === 4 && catTest.test(c.name));
+  const from = (copyFrom && all.find((c) => c.id === copyFrom)) || cat;
+  await api('POST', `/guilds/${ctx.guild.id}/channels`, { name, type: 0, parent_id: cat ? cat.id : undefined, topic, permission_overwrites: from ? from.permission_overwrites : [] });
+  console.log(`Made the #${key} channel.`);
+  ctx = await context();
+}
+await ensureChannel('security-log', '🛡️｜security-log', /staff/i, 'Raids, nukes, new accounts, AutoMod alerts and the trap channel - only the team can see this.', ctx.ch.staff);
+await ensureChannel('dont-type-here', '🚫｜dont-type-here', /community/i, '⚠️ Do NOT type here. Anything posted here = automatic 5 hour mute and you lose access to the server for 5 hours.');
+
+// 0d. Discord's own protection: verification + media filter, and AutoMod rules that block instantly
+{
+  const want = {};
+  if (ctx.guild.verification_level < 2) want.verification_level = 2; // Medium: verified email + account older than 5 minutes
+  if (ctx.guild.explicit_content_filter < 2) want.explicit_content_filter = 2; // scan media from everyone
+  if (Object.keys(want).length) { await api('PATCH', `/guilds/${ctx.guild.id}`, want); console.log('Safety settings:', JSON.stringify(want)); }
+  const roles = ctx.guild.roles.filter((r) => /owner|moderator/i.test(r.name)).map((r) => r.id);
+  const alert = ctx.ch['security-log'] ? [{ type: 2, metadata: { channel_id: ctx.ch['security-log'] } }] : [];
+  const block = (msg) => ({ type: 1, metadata: { custom_message: msg } });
+  const rules = [
+    { name: 'Quillion: spam', trigger_type: 3, actions: [block('That looks like spam - your message was blocked.'), ...alert] },
+    { name: 'Quillion: mention spam', trigger_type: 5, trigger_metadata: { mention_total_limit: 5, mention_raid_protection_enabled: true }, actions: [block('Too many mentions in one message.'), ...alert, { type: 3, metadata: { duration_seconds: 3600 } }] },
+    { name: 'Quillion: invite & scam links', trigger_type: 1, trigger_metadata: { regex_patterns: [
+      'discord(?:app)?\\.(?:gg|io|me|com/invite)/\\S+',
+      '(?:free|gift|claim)\\W{0,3}(?:discord\\W{0,3})?nitro',
+      'steam\\W{0,3}(?:gift|community)\\.(?:ru|co|ga|gq|cf|tk)',
+    ] }, actions: [block('Invite and scam links are not allowed here.'), ...alert, { type: 3, metadata: { duration_seconds: 600 } }] },
+  ];
+  const have = await api('GET', `/guilds/${ctx.guild.id}/auto-moderation/rules`);
+  for (const r of rules) {
+    const body = { ...r, event_type: 1, enabled: true, exempt_roles: roles };
+    const old = have.find((h) => h.name === r.name || (r.trigger_type !== 1 && h.trigger_type === r.trigger_type));
+    try {
+      if (old) await api('PATCH', `/guilds/${ctx.guild.id}/auto-moderation/rules/${old.id}`, body);
+      else await api('POST', `/guilds/${ctx.guild.id}/auto-moderation/rules`, body);
+      console.log(`AutoMod: ${r.name} ${old ? 'updated' : 'made'}`);
+    } catch (e) { console.log(`::warning::AutoMod rule "${r.name}" failed: ${e.message}`); }
+  }
+}
+
 const { L, footer, icon } = ctx;
 const REPO = process.env.GITHUB_REPOSITORY || 'rhenoboy/quillion', REPO_URL = `https://github.com/${REPO}`;
 const BUG = '```\nWhat happened:\nWhat I expected:\nSteps to make it happen again:\nQuillion version:   (bottom right in the app)\nWindows version:\n```';
@@ -158,6 +201,11 @@ const posts = [
       { type: 2, style: 2, custom_id: 'tk:open:other', label: 'Other', emoji: { name: '💬' } },
     ] },
   ]],
+  ['dont-type-here', {
+    title: '🚫  Do NOT type in this channel', color: RED,
+    description: 'This channel is a **trap for spam bots and raiders**.\n\nAnything posted here - by anyone - is removed and the sender automatically gets:\n› a **5 hour mute**\n› **no access to the server** for 5 hours\n\nJust don\'t type here. 🙂 Want to chat? Go to ' + L('general') + '.',
+    footer: footer('Automatic - the team can lift it early'),
+  }, []],
   ['setups', {
     title: '📸  Show your setup', color: PURPLE,
     description: 'Post a photo of your laptop, PC or desk!\n\n› What you play on it\n› Your FPS before and after Quillion\n› Your Quillion style *(Settings › Style)*',
@@ -181,11 +229,12 @@ posts.push(['admin-panel', {
     field('🔇  Mute', 'Pick someone and how long - they can read but not type or talk.', true),
     field('🔨  Ban', 'Pick someone - they are removed and cannot come back.', true),
     field('👻  Invisible', 'Pick someone - they stay in the server but see no channel at all.', true),
+    field('🛡️  Raid mode', 'Turn on during a raid: new members need a verified phone number. Click again to turn it off.', false),
   ],
   footer: footer('Admin only'),
 }, [], [
   { type: 1, components: [button('ap:stats', 'Server stats', '📊'), button('ap:app', 'App stats', '📦'), button('ap:bugs', 'Open bugs', '🐞'), button('ap:ideas', 'Top ideas', '💡')] },
-  { type: 1, components: [button('ap:announce', 'Announce', '📢', 1), button('ap:mute', 'Mute', '🔇'), button('ap:ban', 'Ban', '🔨', 4), button('ap:invis', 'Invisible', '👻')] },
+  { type: 1, components: [button('ap:announce', 'Announce', '📢', 1), button('ap:mute', 'Mute', '🔇'), button('ap:ban', 'Ban', '🔨', 4), button('ap:invis', 'Invisible', '👻'), button('ap:raid', 'Raid mode', '🛡️')] },
 ]]);
 
 for (const [key, embed, oldHeaders, components] of posts) {

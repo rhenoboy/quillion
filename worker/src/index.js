@@ -7,7 +7,13 @@ const RED = 0xff2e4d, GREEN = 0x3ddc84, BLUE = 0x4f9bff, ORANGE = 0xf5a524;
 export default {
   // every minute (wrangler.toml [triggers]): turn Discord's plain "X joined" messages into a Quillion welcome
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(welcomeNewMembers(env).catch((e) => console.log('welcome failed: ' + e.message)));
+    const job = (name, fn) => fn().catch((e) => console.log(`${name} failed: ${e.message}`));
+    ctx.waitUntil((async () => {
+      await job('welcome', () => welcomeNewMembers(env));
+      await job('trap', () => trapChannel(env));
+      await job('release', () => releaseQuarantine(env));
+      await job('anti-nuke', () => antiNuke(env));
+    })());
   },
 
   async fetch(request, env, ctx) {
@@ -144,8 +150,9 @@ async function doModeration(i, env) {
       break;
     }
     case 'show': {
-      const role = guild.roles.find((r) => r.name === INVISIBLE);
-      if (role) await dapi(env, 'DELETE', `/guilds/${g}/members/${uid}/roles/${role.id}`, null, `Made visible ${by}`);
+      for (const role of guild.roles.filter((r) => r.name === INVISIBLE || r.name === QUARANTINE))
+        await dapi(env, 'DELETE', `/guilds/${g}/members/${uid}/roles/${role.id}`, null, `Made visible ${by}`);
+      if (target.communication_disabled_until) await dapi(env, 'PATCH', `/guilds/${g}/members/${uid}`, { communication_disabled_until: null }, `Made visible ${by}`);
       done = `👀 **${name}** can see the server again.`;
       break;
     }
@@ -159,9 +166,10 @@ async function doModeration(i, env) {
 }
 
 /** The "👻 | Invisible" role: made the first time, and hidden from every channel (also new ones) on each use. */
-async function invisibleRole(env, g, guild) {
-  let role = guild.roles.find((r) => r.name === INVISIBLE);
-  if (!role) role = await dapi(env, 'POST', `/guilds/${g}/roles`, { name: INVISIBLE, permissions: '0', color: 0x4b4b4b, hoist: false, mentionable: false }, 'Admin panel: invisible role');
+const invisibleRole = (env, g, guild) => hiddenRole(env, g, guild, INVISIBLE);
+async function hiddenRole(env, g, guild, name) {
+  let role = guild.roles.find((r) => r.name === name);
+  if (!role) role = await dapi(env, 'POST', `/guilds/${g}/roles`, { name, permissions: '0', color: 0x4b4b4b, hoist: false, mentionable: false }, `Role that sees no channel: ${name}`);
   for (const c of await dapi(env, 'GET', `/guilds/${g}/channels`)) {
     const o = (c.permission_overwrites || []).find((x) => x.id === role.id);
     if (o && (BigInt(o.deny) & VIEW_CHANNEL)) continue;
@@ -396,9 +404,28 @@ async function welcomeNewMembers(env) {
   const chan = cfg && cfg.channels && cfg.channels['new-members'];
   if (!chan || !cfg.guild) return;
   const joins = (await dapi(env, 'GET', `/channels/${chan}/messages?limit=25`)).filter((m) => m.type === 7 && !m.author.bot).reverse();
+  // a bot was added: Discord shows that as a join too - tell the team (only admins can add bots)
+  for (const m of (await dapi(env, 'GET', `/channels/${chan}/messages?limit=25`)).filter((x) => x.type === 7 && x.author.bot)) {
+    await secLog(env, cfg, { content: `🤖 **A bot was added:** <@${m.author.id}> (${m.author.username}). Did not add it yourself? Remove it in Server Settings › Integrations.` });
+    await dapi(env, 'DELETE', `/channels/${chan}/messages/${m.id}`).catch(() => {}); // removed = already reported
+  }
   if (!joins.length) return;
   const guild = await dapi(env, 'GET', `/guilds/${cfg.guild}?with_counts=true`);
   const L = (k) => (cfg.channels[k] ? `<#${cfg.channels[k]}>` : `#${k}`);
+  // raid: a wave of joins within one minute -> raid mode (phone-verified accounts only) and alert the owner
+  if (joins.length >= RAID_JOINS && guild.verification_level < 4) {
+    await dapi(env, 'PATCH', `/guilds/${cfg.guild}`, { verification_level: 4 }, 'Anti-raid: join wave');
+    await secLog(env, cfg, { content: `<@${guild.owner_id}> 🚨 **Raid?** ${joins.length} people joined within a minute. **Raid mode is ON**: new members need a verified phone number. Turn it off with *Raid mode* in the admin panel.`, allowed_mentions: { users: [guild.owner_id] } });
+  }
+  // brand-new accounts are a sign of alts and spam bots - show them to the team with quick actions
+  for (const m of joins) {
+    const hours = (Date.now() - snowDate(m.author.id)) / 3600000;
+    if (hours < NEW_ACCOUNT_HOURS)
+      await secLog(env, cfg, {
+        content: `🆕 **New account joined:** <@${m.author.id}> (${m.author.username}) - the account is only **${hours < 1 ? Math.round(hours * 60) + ' minutes' : Math.round(hours) + ' hours'}** old.`,
+        components: [row(btn(`ap:do:hide:${m.author.id}`, 'Make invisible', 2, '👻'), btn(`ap:do:ban:${m.author.id}`, 'Ban', 4, '🔨'))],
+      });
+  }
   for (const [n, m] of joins.entries()) {
     const u = m.author, name = u.global_name || u.username;
     const avatar = u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=256` : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(u.id) >> 22n) % 6n)}.png`;
@@ -420,6 +447,106 @@ async function welcomeNewMembers(env) {
       }],
     });
     await dapi(env, 'DELETE', `/channels/${chan}/messages/${m.id}`, null, 'Replaced by the Quillion welcome');
+  }
+}
+
+// ------------------------------------------------------------ security (runs every minute with the welcome job)
+const QUARANTINE = '⏳ | Quarantine';
+const TRAP_HOURS = 5, RAID_JOINS = 8, NEW_ACCOUNT_HOURS = 72;
+// anti-nuke: this many of one kind by one person within 3 minutes = nuke
+const NUKE = { 12: ['channels deleted', 3], 32: ['roles deleted', 3], 22: ['members banned', 3], 20: ['members kicked', 4], 10: ['channels created', 6], 30: ['roles created', 6], 50: ['webhooks created', 3] };
+
+async function secLog(env, cfg, payload) {
+  const to = cfg.channels['security-log'] || cfg.channels.staff;
+  if (to) await dapi(env, 'POST', `/channels/${to}/messages`, { allowed_mentions: { parse: [] }, ...payload });
+}
+const isTeam = (guild, member) => {
+  if (!member || member.user.id === guild.owner_id) return true;
+  const p = guild.roles.filter((r) => member.roles.includes(r.id) || r.id === guild.id).reduce((a, r) => a | BigInt(r.permissions), 0n);
+  return (p & ADMINISTRATOR) !== 0n || (p & MANAGE_MESSAGES) !== 0n;
+};
+
+/** #dont-type-here: whoever posts there is muted and hidden for 5 hours (the team is never punished). */
+async function trapChannel(env) {
+  const cfg = await channels(env.REPO);
+  const chan = cfg && cfg.channels && cfg.channels['dont-type-here'];
+  if (!chan) return;
+  const msgs = (await dapi(env, 'GET', `/channels/${chan}/messages?limit=50`)).filter((m) => !m.author.bot && !m.webhook_id && (m.type === 0 || m.type === 19));
+  if (!msgs.length) return;
+  const g = cfg.guild, guild = await dapi(env, 'GET', `/guilds/${g}`);
+  const byUser = {};
+  for (const m of msgs) (byUser[m.author.id] = byUser[m.author.id] || []).push(m);
+  for (const [uid, list] of Object.entries(byUser).slice(0, 5)) {
+    for (const m of list) await dapi(env, 'DELETE', `/channels/${chan}/messages/${m.id}`, null, 'Trap channel').catch(() => {});
+    const member = await dapi(env, 'GET', `/guilds/${g}/members/${uid}`).catch(() => null);
+    if (!member) continue; // already gone
+    if (isTeam(guild, member)) { await secLog(env, cfg, { content: `🍯 <@${uid}> typed in the trap channel - team member, so only the message was removed.` }); continue; }
+    const until = Math.floor(Date.now() / 1000) + TRAP_HOURS * 3600;
+    await dapi(env, 'PATCH', `/guilds/${g}/members/${uid}`, { communication_disabled_until: new Date(until * 1000).toISOString() }, 'Typed in the trap channel');
+    const role = await hiddenRole(env, g, guild, QUARANTINE);
+    await dapi(env, 'PUT', `/guilds/${g}/members/${uid}/roles/${role}`, null, 'Typed in the trap channel');
+    guild.roles.push({ id: role, name: QUARANTINE, permissions: '0' });
+    await secLog(env, cfg, {
+      content: `🍯 **Trap channel:** <@${uid}> (${member.user.username}) typed in the trap channel → muted and hidden for ${TRAP_HOURS} hours, back <t:${until}:R>.\n-# release:${until} uid:${uid}`,
+      components: [row(btn(`ap:do:show:${uid}`, 'Let them back now', 3, '👀'), btn(`ap:do:ban:${uid}`, 'Ban', 4, '🔨'))],
+    });
+  }
+}
+
+/** Gives trap-channel members their access back once their 5 hours are over (the log line holds the end time). */
+async function releaseQuarantine(env) {
+  const cfg = await channels(env.REPO);
+  const log = cfg && cfg.channels && (cfg.channels['security-log'] || cfg.channels.staff);
+  if (!log) return;
+  const now = Math.floor(Date.now() / 1000);
+  const due = (await dapi(env, 'GET', `/channels/${log}/messages?limit=100`))
+    .map((m) => ({ m, x: m.author.bot && (m.content || '').match(/-# release:(\d+) uid:(\d+)/) }))
+    .filter(({ x }) => x && Number(x[1]) <= now);
+  if (!due.length) return;
+  const roles = await dapi(env, 'GET', `/guilds/${cfg.guild}/roles`);
+  const q = roles.find((r) => r.name === QUARANTINE);
+  for (const { m, x } of due) {
+    if (q) await dapi(env, 'DELETE', `/guilds/${cfg.guild}/members/${x[2]}/roles/${q.id}`, null, 'Trap time is over').catch(() => {});
+    await dapi(env, 'PATCH', `/channels/${log}/messages/${m.id}`, { content: m.content.replace(/-# release:\d+ uid:\d+/, `-# ✅ back in the server since <t:${now}:t>`), components: [] });
+  }
+}
+
+/** Anti-nuke: someone deleting channels/roles or banning people in bulk loses all their roles. */
+let botId = null;
+async function antiNuke(env) {
+  const cfg = await channels(env.REPO);
+  if (!cfg || !cfg.guild) return;
+  const g = cfg.guild;
+  botId = botId || (await dapi(env, 'GET', '/users/@me')).id;
+  const audit = await dapi(env, 'GET', `/guilds/${g}/audit-logs?limit=100`);
+  const since = Date.now() - 3 * 60000, count = {};
+  for (const e of audit.audit_log_entries || []) {
+    if (!NUKE[e.action_type] || !e.user_id || e.user_id === botId || snowDate(e.id) < since) continue;
+    const k = e.user_id + ':' + e.action_type;
+    count[k] = (count[k] || 0) + 1;
+  }
+  const hits = Object.entries(count).filter(([k, n]) => n >= NUKE[k.split(':')[1]][1]);
+  if (!hits.length) return;
+  const guild = await dapi(env, 'GET', `/guilds/${g}`);
+  const log = cfg.channels['security-log'] || cfg.channels.staff;
+  const recent = log ? await dapi(env, 'GET', `/channels/${log}/messages?limit=30`) : [];
+  for (const uid of [...new Set(hits.map(([k]) => k.split(':')[0]))]) {
+    if (uid === guild.owner_id) continue;
+    if (recent.some((m) => (m.content || '').includes(`nuke:${uid}`) && Date.now() - Date.parse(m.timestamp) < 10 * 60000)) continue;
+    const what = hits.filter(([k]) => k.startsWith(uid + ':')).map(([k, n]) => `${n} ${NUKE[k.split(':')[1]][0]}`).join(', ');
+    const member = await dapi(env, 'GET', `/guilds/${g}/members/${uid}`).catch(() => null);
+    let done;
+    try {
+      if (member && member.user.bot) { await dapi(env, 'DELETE', `/guilds/${g}/members/${uid}`, null, `Anti-nuke: ${what}`); done = 'the bot was **kicked**'; }
+      else if (member) {
+        await dapi(env, 'PATCH', `/guilds/${g}/members/${uid}`, { roles: [], communication_disabled_until: new Date(Date.now() + 24 * 3600000).toISOString() }, `Anti-nuke: ${what}`);
+        done = 'all their roles were **removed** and they are **muted for 24 hours**';
+      } else done = 'they already left';
+    } catch (e) { done = `I could not stop them (${e.message})`; }
+    await secLog(env, cfg, {
+      content: `<@${guild.owner_id}> 🚨 **Anti-nuke:** <@${uid}> did ${what} within 3 minutes → ${done}. Check the audit log and put back what was removed.\n-# nuke:${uid}`,
+      allowed_mentions: { users: [guild.owner_id] },
+    });
   }
 }
 
@@ -518,6 +645,17 @@ async function panel(i, env) {
         embeds: [{ title: `📢  ${value('title')}`, description: value('text'), color: RED, timestamp: new Date().toISOString(), footer: { text: `Quillion  •  posted by ${who}`, icon_url: cfg.icon || undefined } }],
       });
       embed = { title: '✅  Announcement posted', color: GREEN, footer, description: `It's live in ${L('announcements')}: https://discord.com/channels/${g}/${target}/${msg.id}` };
+      break;
+    }
+    case 'ap:raid': {
+      const guild = await dapi(env, 'GET', `/guilds/${g}`);
+      const on = guild.verification_level < 4;
+      await dapi(env, 'PATCH', `/guilds/${g}`, { verification_level: on ? 4 : 2 }, `Raid mode ${on ? 'on' : 'off'} (admin panel)`);
+      const who = i.member.user.global_name || i.member.user.username;
+      await secLog(env, cfg, { content: `🛡️ **Raid mode ${on ? 'ON' : 'OFF'}** - turned ${on ? 'on' : 'off'} by ${who} in the admin panel.` });
+      embed = on
+        ? { title: '🛡️  Raid mode is ON', color: RED, footer, description: 'New members now need a **verified phone number** to join and talk. Click *Raid mode* again when the raid is over.' }
+        : { title: '✅  Raid mode is OFF', color: GREEN, footer, description: 'Back to normal: a verified email and an account older than 5 minutes.' };
       break;
     }
     default:
