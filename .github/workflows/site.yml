@@ -32,3 +32,13 @@ jobs:
           npx --yes wrangler@4 deploy --assets site --name "$NAME" --compatibility-date 2025-01-01 > w.txt 2>&1 || { cat w.txt; exit 1; }
           url=$(grep -o 'https://[a-zA-Z0-9.-]*\.workers\.dev' w.txt | head -1)
           echo "Website online: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Remove older website versions
+        # Cloudflare keeps every old version online at its own address - only the newest one should exist
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$NAME/deployments"
+          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          ids=$(curl -s -H "$auth" "$api?per_page=25" | jq -r '.result // [] | sort_by(.created_on) | reverse | .[1:] | .[].id')
+          n=0; for id in $ids; do
+            ok=$(curl -s -X DELETE -H "$auth" "$api/$id?force=true" | jq -r .success); [ "$ok" = "true" ] && n=$((n+1))
+          done
+          echo "Removed $n older version(s)." | tee -a "$GITHUB_STEP_SUMMARY"
