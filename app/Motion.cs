@@ -16,12 +16,17 @@ namespace Pulse
     {
         // ------------------------------------------------------------ smooth scrolling
         ScrollViewer glideSv;
-        double glideTarget, glideLast;
+        double glideTarget, glidePos; // our own smooth position: Windows applies a new offset a frame later
+        TimeSpan glideTime;
         bool glideHooked;
+        // QUILLION_MOTIONLOG=<file>: writes how many frames each glide got (for testing smoothness)
+        static readonly string motionLog = Environment.GetEnvironmentVariable("QUILLION_MOTIONLOG");
+        int glideFrames; DateTime glideStart;
 
         void WireMotion()
         {
             win.PreviewMouseWheel += OnSmoothWheel;
+            win.PreviewMouseDown += (s, e) => StopGlide(); // grabbing the scrollbar (or any click) stops the glide
             foreach (var p in Pages)
             {
                 var sv = E<FrameworkElement>("Page" + p) as ScrollViewer;
@@ -50,27 +55,37 @@ namespace Pulse
             var sv = ScrollerUnder(src, dir);
             if (sv == null) return;
             e.Handled = true;
-            if (sv != glideSv || !glideHooked) { glideSv = sv; glideTarget = sv.VerticalOffset; }
-            glideTarget = Math.Max(0, Math.Min(sv.ScrollableHeight, glideTarget - e.Delta * 0.9));
-            glideLast = sv.VerticalOffset;
-            if (!glideHooked) { glideHooked = true; CompositionTarget.Rendering += GlideFrame; }
+            if (sv != glideSv || !glideHooked) { StopGlide(); glideSv = sv; glideTarget = glidePos = sv.VerticalOffset; }
+            // one wheel notch = 140 px; quick notches add up, so a fast flick travels far
+            glideTarget = Math.Max(0, Math.Min(sv.ScrollableHeight, glideTarget - e.Delta * (140.0 / 120)));
+            if (!glideHooked) { glideHooked = true; glideTime = TimeSpan.Zero; glideFrames = 0; glideStart = DateTime.Now; CompositionTarget.Rendering += GlideFrame; }
         }
 
         void GlideFrame(object sender, EventArgs e)
         {
             var sv = glideSv;
-            // the user grabbed the scrollbar or the page changed: stop gliding
-            if (sv == null || !sv.IsVisible || Math.Abs(sv.VerticalOffset - glideLast) > 2) { StopGlide(); return; }
-            double cur = sv.VerticalOffset, next = cur + (glideTarget - cur) * 0.16;
-            if (Math.Abs(glideTarget - next) < 0.6) next = glideTarget;
-            sv.ScrollToVerticalOffset(next);
-            glideLast = next;
-            if (next == glideTarget) StopGlide();
+            if (sv == null || !sv.IsVisible) { StopGlide(); return; }
+            // time-based, so it feels the same at 60, 120 or 144 Hz; Rendering can fire twice per frame
+            var now = ((RenderingEventArgs)e).RenderingTime;
+            if (now == glideTime) return;
+            double dt = glideTime == TimeSpan.Zero ? 1 / 60.0 : Math.Min(0.05, (now - glideTime).TotalSeconds);
+            glideTime = now; glideFrames++;
+            // ease-out "zoom": covers most of the way fast, then a long soft landing (~0.45 s)
+            glidePos += (glideTarget - glidePos) * (1 - Math.Exp(-dt * 7.5));
+            if (Math.Abs(glideTarget - glidePos) < 0.4) glidePos = glideTarget;
+            sv.ScrollToVerticalOffset(glidePos);
+            if (glidePos == glideTarget) StopGlide();
         }
 
         void StopGlide()
         {
-            if (glideHooked) { CompositionTarget.Rendering -= GlideFrame; glideHooked = false; }
+            if (!glideHooked) return;
+            CompositionTarget.Rendering -= GlideFrame; glideHooked = false;
+            if (motionLog != null)
+            {
+                double secs = (DateTime.Now - glideStart).TotalSeconds;
+                try { System.IO.File.AppendAllText(motionLog, string.Format("glide {0:0.00}s {1} frames = {2:0} fps\r\n", secs, glideFrames, glideFrames / Math.Max(0.01, secs))); } catch { }
+            }
         }
 
         static T FindParent<T>(DependencyObject d) where T : DependencyObject
