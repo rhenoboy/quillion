@@ -72,6 +72,29 @@ if (!ctx.guild.roles.some((r) => /update pings/i.test(r.name))) {
   ctx = await context();
 }
 
+// 0j. partnerships: a Partner role, a public #partners showcase (INFO, read-only) and a private #partner-chat
+//     where partner reps and the team can talk. The Worker posts each partner in #partners from the admin panel.
+if (!ctx.guild.roles.some((r) => /\| *partner$/i.test(r.name))) {
+  await api('POST', `/guilds/${ctx.guild.id}/roles`, { name: '🤝 | Partner', color: 0x5865f2, hoist: true, mentionable: false, permissions: '0' });
+  console.log('Made the Partner role.');
+  ctx = await context();
+}
+await ensureChannel('partners', '🤝｜partners', /info/i, 'Servers and projects Quillion works together with. Want to partner? Click the button in this channel.');
+if (!ctx.ch['partner-chat']) {
+  const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
+  const cat = all.find((c) => c.type === 4 && /community/i.test(c.name));
+  const partner = ctx.guild.roles.find((r) => /\| *partner$/i.test(r.name));
+  const team = ctx.guild.roles.filter((r) => /owner|moderator/i.test(r.name));
+  const ALLOW = String(0x400 | 0x800 | 0x10000 | 0x8000 | 0x4000 | 0x40);
+  await api('POST', `/guilds/${ctx.guild.id}/channels`, {
+    name: '🤝｜partner-chat', type: 0, parent_id: cat ? cat.id : undefined,
+    topic: 'Private chat for our partners and the Quillion team - shoutouts, giveaways, plans.',
+    permission_overwrites: [{ id: ctx.guild.id, type: 0, allow: '0', deny: '1024' }, ...[partner, ...team].filter(Boolean).map((r) => ({ id: r.id, type: 0, allow: ALLOW, deny: '0' }))],
+  });
+  console.log('Made the #partner-chat channel.');
+  ctx = await context();
+}
+
 // 0i. download counter: a read-only text channel whose name is the total ("⬇️｜downloads-123"), kept up to date by the Worker.
 // (A locked voice channel can't be an onboarding default, so new members would not see it.)
 {
@@ -145,6 +168,7 @@ try {
   const have = await api('GET', `/guilds/${ctx.guild.id}/auto-moderation/rules`);
   for (const r of rules) {
     const body = { ...r, event_type: 1, enabled: true, exempt_roles: roles };
+    if (r.trigger_type === 1) body.exempt_channels = [ctx.ch.partners, ctx.ch['partner-chat'], ...(await api('GET', `/guilds/${ctx.guild.id}/channels`)).filter((c) => c.type === 4 && /tickets/i.test(c.name)).map((c) => c.id)].filter(Boolean);
     const old = have.find((h) => h.name === r.name);
     // spam and mention spam may exist only once: if Discord's own rule (from the Community setup) is there, it already does the job
     if (!old && r.trigger_type !== 1 && have.some((h) => h.trigger_type === r.trigger_type)) { console.log(`AutoMod: ${r.name} - Discord's own rule is already active`); continue; }
@@ -255,6 +279,7 @@ const posts = [
       field('🐞  Bug', 'You found something broken.', true),
       field('🚩  Report a member', 'Someone breaks the rules or sends weird DMs.', true),
       field('💬  Other', 'Anything else for the team.', true),
+      field('🤝  Partnership', `Your server or project wants to work with Quillion. See ${L('partners')}.`, true),
       field('​', `Quick question? The FAQ in ${L('help')} or a post in ${L('general')} is often faster. One ticket at a time - close it with the button when you're done.`),
     ],
     footer: footer('Tickets are private - nobody else can read them'),
@@ -264,6 +289,7 @@ const posts = [
       { type: 2, style: 2, custom_id: 'tk:open:bug', label: 'Bug', emoji: { name: '🐞' } },
       { type: 2, style: 4, custom_id: 'tk:open:report', label: 'Report a member', emoji: { name: '🚩' } },
       { type: 2, style: 2, custom_id: 'tk:open:other', label: 'Other', emoji: { name: '💬' } },
+      { type: 2, style: 3, custom_id: 'tk:open:partner', label: 'Partnership', emoji: { name: '🤝' } },
     ] },
   ]],
   ['is-it-safe', [{
@@ -321,6 +347,18 @@ const posts = [
       { type: 2, style: 2, custom_id: 'rl:potato', label: 'Potato PC', emoji: { name: '🥔' } },
     ] },
   ]],
+  ['partners', {
+    title: '🤝  Quillion Partners', color: 0x5865f2, thumbnail: icon ? { url: icon } : undefined,
+    description: 'Servers and projects we work together with - check them out below! 👇\n​',
+    fields: [
+      field('✨  What partners get', '› A post here with a **Join** button for your server\n› The **🤝 Partner** role and a private ' + L('partner-chat') + ' with the team\n› Shoutouts in our announcements and joint **giveaways**', false),
+      field('📋  What we look for', '› An **active, friendly** community (gaming, Minecraft, PC, tech...)\n› Follows the **Discord rules** - no NSFW, scams or "free nitro"\n› You share Quillion with your members too (a post or a #partners spot)', false),
+      field('📨  Want to partner?', 'Click the button below - you get a **private ticket** with the team. Tell us about your server and add your invite link.', false),
+    ],
+    footer: footer('Partners are added by the Quillion team'),
+  }, [], [
+    { type: 1, components: [{ type: 2, style: 3, custom_id: 'tk:open:partner', label: 'Apply for partnership', emoji: { name: '🤝' } }] },
+  ]],
   ['dont-type-here', {
     title: '🚫  Do NOT type in this channel', color: RED,
     description: 'This channel is a **trap for spam bots and raiders**.\n\nAnything posted here - by anyone - is removed and the sender automatically gets:\n› a **5 hour mute**\n› **no access to the server** for 5 hours\n\nJust don\'t type here. 🙂 Want to chat? Go to ' + L('general') + '.',
@@ -350,11 +388,14 @@ posts.push(['admin-panel', {
     field('🔨  Ban', 'Pick someone - they are removed and cannot come back.', true),
     field('👻  Invisible', 'Pick someone - they stay in the server but see no channel at all.', true),
     field('🛡️  Raid mode', 'Turn on during a raid: new members need a verified phone number. Click again to turn it off.', false),
+    field('🤝  Add partner', `Fill in the server, invite and contact - the bot posts it in ${L('partners')} and gives the contact the Partner role.`, true),
+    field('📋  Partners', 'All partners at a glance - and remove one (post + role).', true),
   ],
   footer: footer('Admin only'),
 }, [], [
   { type: 1, components: [button('ap:stats', 'Server stats', '📊'), button('ap:app', 'App stats', '📦'), button('ap:bugs', 'Open bugs', '🐞'), button('ap:ideas', 'Top ideas', '💡')] },
   { type: 1, components: [button('ap:announce', 'Announce', '📢', 1), button('ap:mute', 'Mute', '🔇'), button('ap:ban', 'Ban', '🔨', 4), button('ap:invis', 'Invisible', '👻'), button('ap:raid', 'Raid mode', '🛡️')] },
+  { type: 1, components: [button('ap:partner', 'Add partner', '🤝', 3), button('ap:partners', 'Partners', '📋')] },
 ]]);
 
 for (const [key, embed, oldHeaders, components] of posts) {

@@ -34,7 +34,7 @@ export async function context() {
   const ch = {}, forum = {};
   for (const c of await api('GET', `/guilds/${guild.id}/channels`)) {
     if (c.type !== 0 && c.type !== 15) continue; // text channels and forums
-    for (const key of ['welcome', 'rules', 'announcements', 'downloads', 'changelog', 'general', 'help', 'bug-reports', 'ideas', 'setups', 'admin-panel', 'staff', 'open-source', 'tickets', 'new-members', 'ticket-logs', 'security-log', 'dont-type-here', 'roles', 'is-it-safe'])
+    for (const key of ['welcome', 'rules', 'announcements', 'downloads', 'changelog', 'general', 'help', 'bug-reports', 'ideas', 'setups', 'admin-panel', 'staff', 'open-source', 'tickets', 'new-members', 'ticket-logs', 'security-log', 'dont-type-here', 'roles', 'is-it-safe', 'partners', 'partner-chat'])
       if (c.name.toLowerCase().endsWith(key) && !ch[key]) { ch[key] = c.id; if (c.type === 15) forum[key] = true; }
   }
   const member = await api('GET', `/guilds/${guild.id}/members/${me.id}`);

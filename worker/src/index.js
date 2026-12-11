@@ -45,6 +45,7 @@ export default {
     if (i.type === 3 || i.type === 5) {
       if (!isStaff(i)) return json({ type: 4, data: { content: '🔒 Only the Quillion team can use this panel.', flags: 64 } });
       if (i.data.custom_id === 'ap:announce') return json({ type: 9, data: announceForm() });
+      if (i.data.custom_id === 'ap:partner') return json({ type: 9, data: partnerForm() });
       const mod = moderation(i, ctx, env);
       if (mod) return mod;
       ctx.waitUntil(panel(i, env).catch((e) => edit(i, { content: `⚠️ Something went wrong: ${e.message}` })));
@@ -194,6 +195,7 @@ const KINDS = {
   bug: { label: 'Bug', emoji: '🐞', color: ORANGE, ask: 'What went wrong? Steps, Quillion and Windows version' },
   report: { label: 'Report a member', emoji: '🚩', color: RED, ask: 'Who, what happened, and where? (links help)' },
   other: { label: 'Other', emoji: '💬', color: 0x8b7cff, ask: 'What is it about?' },
+  partner: { label: 'Partnership', emoji: '🤝', color: 0x5865f2, ask: 'Your server, members, invite link and idea' },
 };
 const TICKET_ALLOW = String(0x400 | 0x800 | 0x10000 | 0x8000 | 0x4000 | 0x40); // view, send, history, files, links, reactions
 const ownerOf = (topic) => ((topic || '').match(/uid:(\d+)/) || [])[1];
@@ -208,7 +210,7 @@ async function tickets(i, ctx, env) {
     const input = (custom_id, label, style, max_length, placeholder, required) => ({ type: 1, components: [{ type: 4, custom_id, label, style, max_length, placeholder, required }] });
     return json({ type: 9, data: {
       custom_id: `tk:form:${kind}`, title: `${k.emoji} ${k.label} ticket`,
-      components: [input('subject', 'Short title', 1, 80, k.label === 'Bug' ? 'FPS overlay does not show in Roblox' : 'In a few words', true), input('text', k.ask.slice(0, 45), 2, 1500, k.ask, true)],
+      components: [input('subject', kind === 'partner' ? 'Server or project name' : 'Short title', 1, 80, k.label === 'Bug' ? 'FPS overlay does not show in Roblox' : kind === 'partner' ? 'CraftLand Minecraft' : 'In a few words', true), input('text', k.ask.slice(0, 45), 2, 1500, k.ask, true)],
     } });
   }
   // 2. the form was sent -> make the channel (deferred: this takes a few API calls)
@@ -619,6 +621,71 @@ function announceForm() {
   };
 }
 
+// ------------------------------------------------------------ partnerships
+// Admin panel "Add partner" -> form -> a post in #partners with a Join button (+ the server's icon and size from its invite),
+// and the contact gets the Partner role. "Partners" lists them with a menu to remove one (post + role).
+const PARTNER_FOOTER = 'Quillion partner';
+const isPartnerRole = (r) => /\| *partner$/i.test(r.name);
+function partnerForm() {
+  const input = (custom_id, label, style, max_length, placeholder, required = true) => ({ type: 1, components: [{ type: 4, custom_id, label, style, max_length, placeholder, required }] });
+  return {
+    custom_id: 'ap:partner-form', title: 'Add a partner',
+    components: [
+      input('name', 'Server or project name', 1, 80, 'CraftLand Minecraft'),
+      input('invite', 'Invite link (discord.gg/...) or website', 1, 200, 'https://discord.gg/abc123'),
+      input('text', 'What is it? (shown in #partners)', 2, 600, 'A friendly survival Minecraft server with weekly events.'),
+      input('contact', 'Contact: Discord username or ID (optional)', 1, 40, 'their username - gets the Partner role', false),
+    ],
+  };
+}
+async function findMember(env, g, q) {
+  q = (q || '').trim().replace(/^@/, '');
+  if (!q) return null;
+  const id = (q.match(/^<@!?(\d+)>$/) || q.match(/^(\d{15,22})$/) || [])[1];
+  if (id) return dapi(env, 'GET', `/guilds/${g}/members/${id}`).catch(() => null);
+  const found = await dapi(env, 'GET', `/guilds/${g}/members/search?query=${encodeURIComponent(q)}&limit=5`).catch(() => []);
+  return found.find((m) => [m.user.username, m.user.global_name, m.nick].some((n) => n && n.toLowerCase() === q.toLowerCase())) || found[0] || null;
+}
+async function addPartner(i, env, cfg, footer) {
+  const value = (id) => (i.data.components.flatMap((r) => r.components).find((c) => c.custom_id === id) || {}).value || '';
+  const g = i.guild_id, target = cfg.channels.partners;
+  if (!target) throw new Error('no #partners channel yet - push the Discord setup first');
+  let url = value('invite').trim();
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  // a Discord invite tells us the server's icon and size (and that the invite still works)
+  let inv = null;
+  const code = (url.match(/discord(?:app)?\.(?:gg|com\/invite)\/([\w-]+)/i) || [])[1];
+  if (code) inv = await dapi(env, 'GET', `/invites/${code}?with_counts=true`).catch(() => null);
+  if (code && !inv) return { title: '⚠️  That invite does not work', color: ORANGE, footer, description: `Discord says **${url}** is expired or wrong. Ask the partner for a new invite that **never expires** and try again.` };
+  const member = await findMember(env, g, value('contact'));
+  if (value('contact').trim() && !member) return { title: '⚠️  Contact not found', color: ORANGE, footer, description: `Nobody called **${value('contact')}** is in this server. They have to join first - or leave the contact empty.` };
+  const icon = inv && inv.guild && inv.guild.icon ? `https://cdn.discordapp.com/icons/${inv.guild.id}/${inv.guild.icon}.png?size=256` : undefined;
+  const fields = [];
+  if (inv && inv.approximate_member_count) fields.push({ name: '👥 Members', value: String(inv.approximate_member_count), inline: true });
+  if (member) fields.push({ name: '👤 Contact', value: `<@${member.user.id}>`, inline: true });
+  fields.push({ name: '📅 Partner since', value: `<t:${Math.floor(Date.now() / 1000)}:D>`, inline: true });
+  const msg = await dapi(env, 'POST', `/channels/${target}/messages`, {
+    allowed_mentions: { parse: [] },
+    embeds: [{ title: `🤝  ${value('name')}`.slice(0, 250), description: value('text'), color: 0x5865f2, thumbnail: icon ? { url: icon } : undefined, fields, footer: { text: PARTNER_FOOTER, icon_url: cfg.icon || undefined } }],
+    components: [row({ type: 2, style: 5, url, label: code ? 'Join the server' : 'Visit', emoji: { name: '🔗' } })],
+  });
+  let roleNote = '';
+  if (member) {
+    const roles = await dapi(env, 'GET', `/guilds/${g}/roles`);
+    const role = roles.find(isPartnerRole);
+    if (role) { await dapi(env, 'PUT', `/guilds/${g}/members/${member.user.id}/roles/${role.id}`, undefined, `Partner: ${value('name')}`); roleNote = `\n<@${member.user.id}> got the **${role.name}** role${cfg.channels['partner-chat'] ? ` and can now see <#${cfg.channels['partner-chat']}>` : ''}.`; }
+  }
+  if (cfg.channels.staff) await dapi(env, 'POST', `/channels/${cfg.channels.staff}/messages`, { allowed_mentions: { parse: [] }, content: `🤝 New partner **${value('name')}** added by ${who(i).global_name || who(i).username}.` }).catch(() => {});
+  return { title: '✅  Partner added', color: GREEN, footer, description: `**${value('name')}** is live in <#${target}>: https://discord.com/channels/${g}/${target}/${msg.id}${roleNote}\n\n💡 Tip: announce it with **📢 Announce**, or set up a giveaway together in ${cfg.channels['partner-chat'] ? `<#${cfg.channels['partner-chat']}>` : '#partner-chat'}.` };
+}
+async function partnerPosts(env, cfg) {
+  if (!cfg.channels.partners) return [];
+  const msgs = await dapi(env, 'GET', `/channels/${cfg.channels.partners}/messages?limit=100`);
+  return msgs.filter((m) => m.embeds && m.embeds[0] && m.embeds[0].footer && m.embeds[0].footer.text === PARTNER_FOOTER);
+}
+const contactOf = (m) => ((((m.embeds[0].fields || []).find((f) => /contact/i.test(f.name)) || {}).value || '').match(/<@!?(\d+)>/) || [])[1];
+const partnerName = (m) => m.embeds[0].title.replace(/^🤝\s*/, '');
+
 async function forumPosts(env, guild, forumId) {
   if (!forumId) return [];
   const { threads } = await dapi(env, 'GET', `/guilds/${guild}/threads/active`);
@@ -630,7 +697,7 @@ async function panel(i, env) {
   const L = (k) => (cfg.channels[k] ? `<#${cfg.channels[k]}>` : `#${k}`);
   const footer = { text: 'Quillion admin panel  •  only you see this', icon_url: cfg.icon || undefined };
   const g = i.guild_id;
-  let embed;
+  let embed, components = [];
 
   switch (i.data.custom_id) {
     case 'ap:stats': {
@@ -719,10 +786,40 @@ async function panel(i, env) {
         : { title: '✅  Raid mode is OFF', color: GREEN, footer, description: 'Back to normal: a verified email and an account older than 5 minutes.' };
       break;
     }
+    case 'ap:partner-form':
+      embed = await addPartner(i, env, cfg, footer);
+      break;
+    case 'ap:partners': {
+      const list = await partnerPosts(env, cfg);
+      embed = {
+        title: `🤝  Partners (${list.length})`, color: 0x5865f2, footer,
+        description: list.length
+          ? list.map((m) => `› **${partnerName(m)}**${contactOf(m) ? ` · <@${contactOf(m)}>` : ''} · [post](https://discord.com/channels/${g}/${cfg.channels.partners}/${m.id})`).join('\n').slice(0, 4000)
+          : `No partners yet. Add one with **🤝 Add partner** - requests come in as 🤝 tickets in ${L('tickets')}.`,
+      };
+      if (list.length) components = [row({ type: 3, custom_id: 'ap:partner-rm', placeholder: 'Remove a partner...', options: list.slice(0, 25).map((m) => ({ label: partnerName(m).slice(0, 100), value: m.id, emoji: { name: '🗑️' } })) })];
+      break;
+    }
+    case 'ap:partner-rm': {
+      const id = (i.data.values || [])[0];
+      const m = (await partnerPosts(env, cfg)).find((x) => x.id === id);
+      if (!m) { embed = { title: 'Already removed', color: BLUE, footer }; break; }
+      const uid = contactOf(m);
+      await dapi(env, 'DELETE', `/channels/${cfg.channels.partners}/messages/${m.id}`, undefined, 'Partner removed');
+      let note = '';
+      if (uid) {
+        // only take the role back when this was their last partner post
+        const role = (await dapi(env, 'GET', `/guilds/${g}/roles`)).find(isPartnerRole);
+        const stillPartner = (await partnerPosts(env, cfg)).some((x) => contactOf(x) === uid);
+        if (role && !stillPartner) { await dapi(env, 'DELETE', `/guilds/${g}/members/${uid}/roles/${role.id}`, undefined, 'Partner removed').catch(() => {}); note = `\n<@${uid}> no longer has the Partner role.`; }
+      }
+      embed = { title: '🗑️  Partner removed', color: GREEN, footer, description: `**${partnerName(m)}** was removed from ${L('partners')}.${note}` };
+      break;
+    }
     default:
       embed = { title: 'Unknown button', color: ORANGE, footer };
   }
-  await edit(i, { embeds: [embed] });
+  await edit(i, { embeds: [embed], components });
 }
 
 const json = (o) => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } });
