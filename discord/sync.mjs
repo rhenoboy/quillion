@@ -116,6 +116,9 @@ if (!ctx.guild.roles.some((r) => /giveaway pings/i.test(r.name))) {
 // 0l. #website: the Quillion website, kept up to date by the Worker (newest version, downloads, members)
 await ensureChannel('website', '🌐｜website', /info/i, 'Our website: https://quillion-optimizer.pages.dev - features, screenshots, the full changelog and the download.');
 
+// 0m. #tiktok: every new Quillion TikTok (posted from the admin panel), read-only
+await ensureChannel('tiktok', '📱｜tiktok', /info/i, 'Every new Quillion TikTok - follow us: https://www.tiktok.com/@quillion_optemizer');
+
 // 0i. download counter: a read-only text channel whose name is the total ("⬇️｜downloads-123"), kept up to date by the Worker.
 // (A locked voice channel can't be an onboarding default, so new members would not see it.)
 {
@@ -408,6 +411,13 @@ const posts = [
       { type: 2, style: 5, label: 'Download', url: 'https://github.com/rhenoboy/quillion/releases/latest/download/Quillion.Setup.exe', emoji: { name: '📥' } },
     ] },
   ]],
+  ['tiktok', {
+    title: '📱  Quillion on TikTok', url: 'https://www.tiktok.com/@quillion_optemizer', color: 0xfe2c55, thumbnail: icon ? { url: icon } : undefined,
+    description: 'Short videos about Quillion: tips for more FPS, new features and what is coming next.\n\nEvery new video shows up in this channel - **follow us** so you never miss one!\n​',
+    footer: footer('@quillion_optemizer'),
+  }, [], [
+    { type: 1, components: [{ type: 2, style: 5, label: 'Follow on TikTok', url: 'https://www.tiktok.com/@quillion_optemizer', emoji: { name: '📱' } }] },
+  ]],
   ['dont-type-here', {
     title: '🚫  Do NOT type in this channel', color: RED,
     description: 'This channel is a **trap for spam bots and raiders**.\n\nAnything posted here - by anyone - is removed and the sender automatically gets:\n› a **5 hour mute**\n› **no access to the server** for 5 hours\n\nJust don\'t type here. 🙂 Want to chat? Go to ' + L('general') + '.',
@@ -441,12 +451,13 @@ posts.push(['admin-panel', {
     field('📋  Partners', 'All partners at a glance - and remove one (post + role).', true),
     field('🎉  Giveaway', `Prize, how long and how many winners - posted in ${L('giveaways')} with a ping. Winners are drawn automatically.`, true),
     field('🎁  Giveaways', 'See running and ended giveaways - end one early or reroll a winner.', true),
+    field('📱  TikTok', `Paste the link of a new TikTok - the bot posts it in ${L('tiktok')}.`, true),
   ],
   footer: footer('Admin only'),
 }, [], [
   { type: 1, components: [button('ap:stats', 'Server stats', '📊'), button('ap:app', 'App stats', '📦'), button('ap:bugs', 'Open bugs', '🐞'), button('ap:ideas', 'Top ideas', '💡')] },
   { type: 1, components: [button('ap:announce', 'Announce', '📢', 1), button('ap:mute', 'Mute', '🔇'), button('ap:ban', 'Ban', '🔨', 4), button('ap:invis', 'Invisible', '👻'), button('ap:raid', 'Raid mode', '🛡️')] },
-  { type: 1, components: [button('ap:partner', 'Add partner', '🤝', 3), button('ap:partners', 'Partners', '📋'), button('ap:giveaway', 'Giveaway', '🎉', 1), button('ap:giveaways', 'Giveaways', '🎁')] },
+  { type: 1, components: [button('ap:partner', 'Add partner', '🤝', 3), button('ap:partners', 'Partners', '📋'), button('ap:giveaway', 'Giveaway', '🎉', 1), button('ap:giveaways', 'Giveaways', '🎁'), button('ap:tiktok', 'TikTok', '📱')] },
 ]]);
 
 for (const [key, embed, oldHeaders, components] of posts) {

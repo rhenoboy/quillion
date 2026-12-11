@@ -48,6 +48,10 @@ export default {
       if (i.data.custom_id === 'ap:announce') return json({ type: 9, data: announceForm() });
       if (i.data.custom_id === 'ap:partner') return json({ type: 9, data: partnerForm() });
       if (i.data.custom_id === 'ap:giveaway') return json({ type: 9, data: giveawayForm() });
+      if (i.data.custom_id === 'ap:tiktok') return json({ type: 9, data: { custom_id: 'ap:tiktok-form', title: 'Post a new TikTok', components: [
+        { type: 1, components: [{ type: 4, custom_id: 'url', label: 'Link to the TikTok video', style: 1, max_length: 300, placeholder: 'https://www.tiktok.com/@quillion_optemizer/video/...', required: true }] },
+        { type: 1, components: [{ type: 4, custom_id: 'text', label: 'Short message (optional)', style: 2, max_length: 300, placeholder: 'Is this free FPS booster a virus? Watch!', required: false }] },
+      ] } });
       const mod = moderation(i, ctx, env);
       if (mod) return mod;
       ctx.waitUntil(panel(i, env).catch((e) => edit(i, { content: `⚠️ Something went wrong: ${e.message}` })));
@@ -920,6 +924,22 @@ async function panel(i, env) {
       embed = on
         ? { title: '🛡️  Raid mode is ON', color: RED, footer, description: 'New members now need a **verified phone number** to join and talk. Click *Raid mode* again when the raid is over.' }
         : { title: '✅  Raid mode is OFF', color: GREEN, footer, description: 'Back to normal: a verified email and an account older than 5 minutes.' };
+      break;
+    }
+    case 'ap:tiktok-form': {
+      const value = (id) => ((i.data.components.flatMap((r) => r.components).find((c) => c.custom_id === id) || {}).value || '').trim();
+      const url = value('url');
+      if (!/^https:\/\/(www\.|vm\.|vt\.)?tiktok\.com\//i.test(url)) { embed = { title: '⚠️  That is not a TikTok link', color: ORANGE, footer, description: 'Copy the link in TikTok: **Share › Copy link**, then try again.' }; break; }
+      if (!cfg.channels.tiktok) throw new Error('no #tiktok channel yet - push the Discord setup first');
+      // the video's caption, from TikTok's public oEmbed (if it answers)
+      let caption = '';
+      try { const r = await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`); if (r.ok) caption = ((await r.json()).title || '').slice(0, 200); } catch { /* the link still works */ }
+      const msg = await dapi(env, 'POST', `/channels/${cfg.channels.tiktok}/messages`, {
+        allowed_mentions: { parse: [] },
+        content: `📱 **New TikTok!** ${value('text') || caption || 'Go check it out 👀'}\n${url}`,
+        components: [row({ type: 2, style: 5, label: 'Watch on TikTok', url, emoji: { name: '▶️' } })],
+      });
+      embed = { title: '✅  TikTok posted', color: GREEN, footer, description: `It's in ${L('tiktok')}: https://discord.com/channels/${g}/${cfg.channels.tiktok}/${msg.id}` };
       break;
     }
     case 'ap:giveaway-form':
