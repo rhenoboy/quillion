@@ -3,6 +3,12 @@ package com.quillion.mobile;
 import android.Manifest;
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.AppOpsManager;
+import android.app.usage.StorageStats;
+import android.app.usage.StorageStatsManager;
+import android.app.usage.UsageStats;
+import android.app.usage.UsageStatsManager;
+import android.os.storage.StorageManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -33,7 +39,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 
 /** Quillion Mobile: the screens are a web page (assets/index.html); this class gives that page the phone's tools. */
 public class MainActivity extends Activity {
@@ -224,5 +234,87 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean crosshairOn() { return CrosshairService.running; }
 
         @JavascriptInterface public void open(String url) { openUrl(url); }
+
+        // ------------------------------------------------------------ free up space: apps you can remove
+        /** "Usage access" lets Quillion see each app's real size and when you last used it (you turn it on yourself). */
+        @JavascriptInterface public boolean canUsage() {
+            try {
+                AppOpsManager ops = (AppOpsManager) getSystemService(Context.APP_OPS_SERVICE);
+                int mode = Build.VERSION.SDK_INT >= 29
+                    ? ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), getPackageName())
+                    : ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), getPackageName());
+                return mode == AppOpsManager.MODE_ALLOWED;
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface public void askUsage() {
+            try { startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+            catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)); } catch (Exception ignored) { } }
+        }
+
+        /** Every app you installed yourself (system apps can't be removed): name, size, last used, installed. */
+        @JavascriptInterface public String storage() {
+            JSONArray arr = new JSONArray();
+            PackageManager pm = getPackageManager();
+            boolean usage = canUsage();
+            Map<String, Long> lastUsed = new HashMap<String, Long>();
+            if (usage) {
+                try {
+                    UsageStatsManager um = (UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
+                    long now = System.currentTimeMillis();
+                    Map<String, UsageStats> stats = um.queryAndAggregateUsageStats(now - 365L * 86400000L, now);
+                    for (Map.Entry<String, UsageStats> e : stats.entrySet()) lastUsed.put(e.getKey(), e.getValue().getLastTimeUsed());
+                } catch (Exception ignored) { }
+            }
+            StorageStatsManager ssm = usage ? (StorageStatsManager) getSystemService(Context.STORAGE_STATS_SERVICE) : null;
+            Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            HashSet<String> seen = new HashSet<String>();
+            for (ResolveInfo r : pm.queryIntentActivities(main, 0)) {
+                try {
+                    ApplicationInfo ai = r.activityInfo.applicationInfo;
+                    if (!seen.add(ai.packageName) || ai.packageName.equals(getPackageName())) continue;
+                    if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue; // comes with the phone - can't be removed
+                    long size = 0, data = -1;
+                    if (ssm != null) {
+                        try {
+                            StorageStats st = ssm.queryStatsForPackage(StorageManager.UUID_DEFAULT, ai.packageName, android.os.Process.myUserHandle());
+                            size = st.getAppBytes() + st.getDataBytes() + st.getCacheBytes();
+                            data = st.getDataBytes() + st.getCacheBytes();
+                        } catch (Exception ignored) { }
+                    }
+                    if (size == 0) { // without usage access: the size of the app files only
+                        size = new File(ai.sourceDir).length();
+                        if (ai.splitSourceDirs != null) for (String s : ai.splitSourceDirs) size += new File(s).length();
+                    }
+                    PackageInfo pi = pm.getPackageInfo(ai.packageName, 0);
+                    JSONObject o = new JSONObject();
+                    o.put("name", String.valueOf(r.loadLabel(pm)));
+                    o.put("pkg", ai.packageName);
+                    o.put("game", ai.category == ApplicationInfo.CATEGORY_GAME || (ai.flags & ApplicationInfo.FLAG_IS_GAME) != 0);
+                    o.put("size", size);
+                    o.put("data", data);
+                    Long lu = lastUsed.get(ai.packageName);
+                    o.put("used", lu != null ? lu : 0);
+                    o.put("installed", pi.firstInstallTime);
+                    arr.put(o);
+                } catch (Exception ignored) { }
+            }
+            try {
+                JSONObject out = new JSONObject();
+                out.put("usage", usage);
+                out.put("apps", arr);
+                return out.toString();
+            } catch (Exception e) { return "{\"usage\":false,\"apps\":[]}"; }
+        }
+
+        @JavascriptInterface public boolean installed(String pkg) {
+            try { getPackageManager().getPackageInfo(pkg, 0); return true; } catch (Exception e) { return false; }
+        }
+
+        /** Opens Android's own "Uninstall this app?" question - you always confirm it yourself. */
+        @JavascriptInterface public void uninstall(String pkg) {
+            try { startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg))); }
+            catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg))); } catch (Exception ignored) { } }
+        }
     }
 }

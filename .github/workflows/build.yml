@@ -45,11 +45,10 @@ jobs:
     steps:
       - name: Signing key check
         if: env.HAS_KEY != 'true'
-        run: echo "::warning::No ANDROID_KEYSTORE secret - no APK is built (an APK with another key could not update the app on phones)."
+        run: echo "::warning::No ANDROID_KEYSTORE secret - the APK is only built as a check and not published (an APK with another key could not update the app on phones)."
       - uses: actions/checkout@v4
-        if: env.HAS_KEY == 'true'
+      # without the key this still compiles everything (with a throwaway key), so code errors show up - nothing is published
       - name: Build Quillion.apk
-        if: env.HAS_KEY == 'true'
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}

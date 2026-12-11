@@ -56,6 +56,10 @@
   .toast.show { opacity:1; transform:none; }
   a { color:var(--acc2); }
   .center { text-align:center; }
+  .app .size { font-weight:800; font-size:15px; text-align:right; white-space:nowrap; }
+  button.del { background:#3A1219; border-color:#5A1A26; color:#FF8A9B; }
+  .back { background:none; border:0; color:var(--sub); padding:0; margin:18px 20px 0; font-size:14px; }
+  .warnc { border-color:#5A4214; background:linear-gradient(140deg,#2E2410,#16181F 70%); }
 </style>
 </head>
 <body>
@@ -89,6 +93,9 @@
 <!-- ================= BOOST ================= -->
 <section id="boost">
   <h2>Game mode</h2>
+  <div class="card" onclick="openSpace()" style="cursor:pointer">
+    <div class="row"><div class="grow"><b>🗑️ Free up space</b><div class="muted" id="spaceHint">See which apps and games take the most space - and remove the ones you don't play.</div></div><button class="sm p">Open</button></div>
+  </div>
   <p class="sub">Phones don't let any app change system settings or "clean RAM" for you - apps that promise that only pretend. Quillion takes you straight to the right setting instead, so you set it in one tap.</p>
   <div class="card" id="checklist"></div>
   <h2>Tests</h2>
@@ -141,9 +148,32 @@
   <div style="margin:0 16px 12px" class="row">
     <input type="search" id="search" placeholder="Search" oninput="renderApps()">
   </div>
-  <div class="chips" style="margin:0 16px 12px"><button class="sm on" id="f_games" onclick="setFilter('games')">Games</button><button class="sm" id="f_all" onclick="setFilter('all')">All apps</button></div>
+  <div class="chips" style="margin:0 16px 12px"><button class="sm on" id="f_games" onclick="setFilter('games')">Games</button><button class="sm" id="f_all" onclick="setFilter('all')">All apps</button><button class="sm" onclick="openSpace()">🗑️ Free up space</button></div>
   <div class="apps" id="appList"></div>
   <p class="sub center" id="appEmpty" style="display:none;margin-top:14px">No games found - Android only marks apps as a game when the maker says so. Try "All apps".</p>
+</section>
+
+<!-- ================= FREE UP SPACE ================= -->
+<section id="space">
+  <button class="back" onclick="go(spaceFrom)">‹ Back</button>
+  <h2 style="margin-top:8px">Free up space</h2>
+  <p class="sub">Your apps and games, biggest first. Tap <b>Remove</b> and Android asks you to confirm - nothing is removed without your OK. Apps that came with your phone are not listed (Android does not allow removing them).</p>
+  <div class="card">
+    <div class="row"><div class="grow"><b id="spFree">--</b><div class="muted" id="spTotal">free</div></div><div class="big" id="spPct" style="font-size:22px">--</div></div>
+    <div class="bar" style="margin-top:10px"><i id="spBar" style="width:0"></i></div>
+  </div>
+  <div class="card warnc" id="spUsage" style="display:none">
+    <b>See the real sizes</b>
+    <div class="muted" style="margin:4px 0 10px">Without <b>Usage access</b> Quillion only sees the size of the app itself - not the downloads inside games (often many GB) or when you last played. Turn it on for Quillion, then come back.</div>
+    <button class="sm p" onclick="Q.askUsage()">Turn on Usage access</button>
+  </div>
+  <div class="chips" style="margin:0 16px 12px">
+    <button class="sm on" id="s_big" onclick="setSpaceSort('big')">Biggest</button>
+    <button class="sm" id="s_old" onclick="setSpaceSort('old')">Not played lately</button>
+    <button class="sm" id="s_games" onclick="setSpaceSort('games')">Games only</button>
+  </div>
+  <p class="sub" id="spSum" style="margin-top:0"></p>
+  <div class="apps" id="spList"><p class="sub center">Loading your apps...</p></div>
 </section>
 
 <!-- ================= MORE ================= -->
@@ -186,6 +216,14 @@ if (!window.Q) window.Q = {
   apps: () => JSON.stringify([{ name: "Roblox", pkg: "com.roblox.client", game: true }, { name: "Brawl Stars", pkg: "com.supercell.brawlstars", game: true }, { name: "Chrome", pkg: "com.android.chrome", game: false }]),
   icon: () => "", launch: () => true, boostAndLaunch: () => '{"apps":12,"freed":350000000}', settings: () => true, appInfo: () => {},
   canOverlay: () => false, askOverlay: () => alert("asks for 'Display over other apps'"), crosshair: () => true, crosshairOff: () => {}, crosshairOn: () => false, open: u => window.open(u),
+  canUsage: () => false, askUsage: () => alert("opens Usage access"), installed: p => !(window._gone || []).includes(p),
+  uninstall: p => { if (confirm("Uninstall " + p + "?")) (window._gone = window._gone || []).push(p); setTimeout(() => window.qResume(), 50); },
+  storage: () => JSON.stringify({ usage: false, apps: [
+    { name: "Call of Duty", pkg: "com.activision.callofduty.shooter", game: true, size: 9.4e9, data: 8.6e9, used: Date.now() - 40 * 864e5, installed: Date.now() - 200 * 864e5 },
+    { name: "Roblox", pkg: "com.roblox.client", game: true, size: 1.3e9, data: 0.9e9, used: Date.now() - 3600e3, installed: Date.now() - 400 * 864e5 },
+    { name: "Brawl Stars", pkg: "com.supercell.brawlstars", game: true, size: 820e6, data: 500e6, used: 0, installed: Date.now() - 90 * 864e5 },
+    { name: "TikTok", pkg: "com.zhiliaoapp.musically", game: false, size: 2.1e9, data: 1.7e9, used: Date.now() - 864e5, installed: Date.now() - 300 * 864e5 },
+  ] }),
 };
 
 const $ = id => document.getElementById(id);
@@ -203,9 +241,10 @@ function go(p) {
   if (p === "games") loadApps();
   if (p === "cross") syncXhState();
   if (p === "more") checkUpdate(false);
+  if (p === "space") loadSpace();
 }
-window.qBack = () => { if (page !== "home") { go("home"); return true; } return false; };
-window.qResume = () => { refresh(); syncXhState(); };
+window.qBack = () => { if (page === "space") { go(spaceFrom); return true; } if (page !== "home") { go("home"); return true; } return false; };
+window.qResume = () => { refresh(); syncXhState(); if (page === "space") spaceResume(); };
 
 // ---------------------------------------------------------------- home + boost
 let dev = {};
@@ -363,6 +402,58 @@ function play(i, boost) {
   if (!boost) { Q.launch(a.pkg); return; }
   try { const r = JSON.parse(Q.boostAndLaunch(a.pkg)); toast(`⚡ Closed ${r.apps} background apps${r.freed > 50e6 ? ", " + Math.round(r.freed / 1048576) + " MB freed" : ""} - starting ${a.name}`); }
   catch (e) { Q.launch(a.pkg); }
+}
+
+// ---------------------------------------------------------------- free up space
+let spaceFrom = "boost", spaceApps = [], spaceSort = "big", spaceUsage = false, removing = null;
+const SZ = b => b >= 1e9 ? (b / 1073741824).toFixed(1) + " GB" : Math.max(1, Math.round(b / 1048576)) + " MB";
+const ago = t => { if (!t) return "never opened"; const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? "played today" : d === 1 ? "yesterday" : d < 60 ? d + " days ago" : Math.round(d / 30) + " months ago"; };
+function openSpace() { if (page !== "space") spaceFrom = page; go("space"); }
+function setSpaceSort(s) { spaceSort = s; ["big", "old", "games"].forEach(k => $("s_" + k).classList.toggle("on", k === s)); renderSpace(); }
+function spaceDisk() {
+  try { dev = JSON.parse(Q.device()); } catch (e) { }
+  if (!dev.diskTotal) return;
+  const used = 1 - dev.diskFree / dev.diskTotal;
+  $("spFree").textContent = GB(dev.diskFree) + " free";
+  $("spTotal").textContent = "of " + GB(dev.diskTotal) + " storage";
+  $("spPct").textContent = Math.round(used * 100) + "%";
+  $("spBar").style.width = Math.round(used * 100) + "%";
+  $("spBar").style.background = used > .9 ? "var(--bad)" : used > .75 ? "var(--warn)" : "var(--acc)";
+}
+function loadSpace() {
+  spaceDisk();
+  $("spList").innerHTML = '<p class="sub center">Loading your apps...</p>';
+  setTimeout(() => {   // reading every app's size can take a second
+    try { const r = JSON.parse(Q.storage()); spaceApps = r.apps; spaceUsage = r.usage; } catch (e) { spaceApps = []; }
+    $("spUsage").style.display = spaceUsage ? "none" : "block";
+    renderSpace();
+  }, 30);
+}
+function renderSpace() {
+  let list = spaceApps.slice();
+  if (spaceSort === "games") list = list.filter(a => a.game);
+  if (spaceSort === "old" && spaceUsage) list.sort((a, b) => (a.used || 0) - (b.used || 0) || b.size - a.size);
+  else list.sort((a, b) => b.size - a.size);
+  const total = list.reduce((n, a) => n + a.size, 0);
+  $("spSum").textContent = list.length ? list.length + (spaceSort === "games" ? " games" : " apps") + " · " + SZ(total) + " together" : "";
+  if (spaceSort === "old" && !spaceUsage) $("spSum").textContent = "Turn on Usage access above to see when you last played each app.";
+  $("spList").innerHTML = list.length ? list.map((a, i) => `<div class="app"><img data-pkg="${a.pkg}" alt=""><div class="grow"><div class="name">${a.name.replace(/</g, "&lt;")}</div>
+      <div class="muted">${a.game ? "Game" : "App"}${spaceUsage ? " · " + ago(a.used) : ""}${a.data > 2e8 ? " · " + SZ(a.data) + " downloads" : ""}</div></div>
+      <div><div class="size">${SZ(a.size)}</div><button class="sm del" style="margin-top:6px" onclick="removeApp(${i})">Remove</button></div></div>`).join("")
+    : '<p class="sub center">No apps found.</p>';
+  $("spList").querySelectorAll("img").forEach(img => io.observe(img));
+  renderSpace.list = list;
+}
+function removeApp(i) { removing = renderSpace.list[i]; Q.uninstall(removing.pkg); }
+function spaceResume() {
+  // back from Android's question: was it removed?
+  if (removing && !Q.installed(removing.pkg)) {
+    toast("🗑️ " + removing.name + " removed - " + SZ(removing.size) + " freed");
+    spaceApps = spaceApps.filter(a => a.pkg !== removing.pkg);
+    apps = null;           // the launcher list reloads too
+    spaceDisk(); renderSpace();
+  } else if (!spaceUsage && Q.canUsage()) loadSpace();   // usage access was just turned on
+  removing = null;
 }
 
 // ---------------------------------------------------------------- updates (newest Android version on GitHub)

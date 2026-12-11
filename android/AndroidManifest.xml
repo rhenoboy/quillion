@@ -4,6 +4,8 @@
      FOREGROUND_SERVICE(_SPECIAL_USE), POST_NOTIFICATIONS - keeps the crosshair alive while you play, with a "Stop" notification
      KILL_BACKGROUND_PROCESSES - "Boost & play" closes apps that rest in the background (Android allows only that, nothing else)
      INTERNET                 - the ping test and the update check (GitHub)
+     REQUEST_DELETE_PACKAGES  - "Free up space" opens Android's own "Uninstall?" question (you confirm every app yourself)
+     PACKAGE_USAGE_STATS      - "Usage access" (you turn it on yourself): real app sizes and when you last used an app
      No location, contacts, camera, microphone, files or accounts. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.quillion.mobile">
 
@@ -13,6 +15,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
 
     <!-- the launcher may see apps that have an icon on the home screen - nothing else -->
     <queries>
