@@ -15,7 +15,9 @@ export default {
       await job('anti-nuke', () => antiNuke(env));
       await job('ideas', () => thankAddedIdeas(env));
       await job('giveaways', () => giveawayJob(env));
-      if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 === 0) await job('counter', () => downloadCounter(env));
+      const minute = new Date(event.scheduledTime || Date.now()).getUTCMinutes();
+      if (minute % 10 === 0) await job('counter', () => downloadCounter(env));
+      if (minute % 5 === 2) await job('tiktok', () => tiktokWatch(env));
     })());
   },
 
@@ -646,6 +648,38 @@ function announceForm() {
     custom_id: 'ap:announce-form', title: 'Post an announcement',
     components: [input('title', 'Title', 1, 200, 'Quillion v2.5 is coming!'), input('text', 'Message', 2, 3500, 'What do you want to tell everyone?')],
   };
+}
+
+// ------------------------------------------------------------ TikTok: new videos show up in #tiktok by themselves
+// Every 5 minutes the bot looks at the account's public embed page (it lists the newest videos) and posts any video
+// that is newer than the last one it knows and is not in #tiktok yet. Videos from before this feature are left alone.
+const TIKTOK_USER = 'quillion_optemizer';
+const TIKTOK_BASELINE = 7718121029083594752n; // TikTok ids start with the upload time: only videos uploaded after this feature was switched on are posted
+async function tiktokWatch(env) {
+  const cfg = await channels(env.REPO);
+  if (!cfg || !cfg.channels || !cfg.channels.tiktok) return;
+  const r = await fetch(`https://www.tiktok.com/embed/@${TIKTOK_USER}`, { headers: {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+    'Accept-Language': 'en-US,en;q=0.9' } });
+  if (!r.ok) throw new Error(`TikTok answered ${r.status}`);
+  const html = await r.text();
+  const ids = [...new Set((html.match(/(?:\/video\/|"id":"|video_id=)\d{17,20}/g) || []).map((m) => m.match(/\d{17,20}/)[0]))]
+    .map((id) => BigInt(id)).filter((id) => id > TIKTOK_BASELINE).sort((a, b) => (a < b ? -1 : 1));
+  if (!ids.length) return;
+  // already in the channel (posted by the bot, the admin panel or by hand with the full link)?
+  const msgs = await dapi(env, 'GET', `/channels/${cfg.channels.tiktok}/messages?limit=50`);
+  const seen = msgs.map((m) => m.content || '').join(' ');
+  for (const id of ids) {
+    if (seen.includes(String(id))) continue;
+    const url = `https://www.tiktok.com/@${TIKTOK_USER}/video/${id}`;
+    let caption = '';
+    try { const o = await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`); if (o.ok) caption = ((await o.json()).title || '').slice(0, 200); } catch { /* post it anyway */ }
+    await dapi(env, 'POST', `/channels/${cfg.channels.tiktok}/messages`, {
+      allowed_mentions: { parse: [] },
+      content: `📱 **New TikTok!** ${caption || 'Go check it out 👀'}\n${url}`,
+      components: [row({ type: 2, style: 5, label: 'Watch on TikTok', url, emoji: { name: '▶️' } })],
+    });
+  }
 }
 
 // ------------------------------------------------------------ partnerships
