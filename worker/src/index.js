@@ -613,6 +613,26 @@ async function downloadCounter(env) {
   const chan = (await dapi(env, 'GET', `/guilds/${cfg.guild}/channels`)).find((c) => c.type === 0 && c.name.startsWith('⬇️'));
   const name = `⬇️｜downloads-${total}`;
   if (chan && chan.name !== name) await dapi(env, 'PATCH', `/channels/${chan.id}`, { name }, 'Download counter');
+  await websitePost(env, cfg, rels, total).catch((e) => console.log(`website post: ${e.message}`));
+}
+
+/** The info post in #website shows the newest version, all downloads and the Discord members - kept current. */
+async function websitePost(env, cfg, rels, total) {
+  const ch = cfg.channels.website;
+  if (!ch || !rels.length) return;
+  const msgs = await dapi(env, 'GET', `/channels/${ch}/messages?limit=20`);
+  const post = msgs.filter((m) => m.embeds && m.embeds[0] && /pages\.dev/.test(m.embeds[0].title || '')).pop();
+  if (!post) return;
+  const guild = await dapi(env, 'GET', `/guilds/${cfg.guild}?with_counts=true`);
+  const latest = rels.find((r) => !r.draft), v = latest.tag_name.replace(/^v/i, '');
+  const e = post.embeds[0];
+  const fields = [
+    { name: '📦  Newest version', value: `[v${v}](https://quillion-optimizer.pages.dev/changelog.html#v${v}) · <t:${Math.floor(Date.parse(latest.published_at) / 1000)}:R>`, inline: true },
+    { name: '⬇️  Downloads', value: String(total), inline: true },
+    { name: '👥  Discord', value: `${guild.approximate_member_count} members · ${guild.approximate_presence_count} online`, inline: true },
+  ];
+  if (JSON.stringify(fields) === JSON.stringify((e.fields || []).map((f) => ({ name: f.name, value: f.value, inline: f.inline })))) return;
+  await dapi(env, 'PATCH', `/channels/${ch}/messages/${post.id}`, { embeds: [{ ...e, fields }] });
 }
 
 function announceForm() {

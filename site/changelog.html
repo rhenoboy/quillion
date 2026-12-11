@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" class="js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changelog – Quillion Optimizer</title>
+<meta name="description" content="Every Quillion Optimizer update so far - what's new in each version.">
+<meta name="theme-color" content="#07080f">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  .page-hero { position: relative; padding: 150px 0 20px; text-align: center; isolation: isolate; }
+  .timeline { position: relative; max-width: 820px; margin: 60px auto 0; }
+  .timeline::before { content: ""; position: absolute; left: 11px; top: 8px; bottom: 8px; width: 2px; background: linear-gradient(var(--violet), var(--blue) 40%, transparent); opacity: .45; }
+  .rel-item { position: relative; padding-left: 46px; margin-bottom: 26px; }
+  .rel-item::before { content: ""; position: absolute; left: 4px; top: 30px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); border: 3px solid var(--violet); box-shadow: 0 0 0 5px var(--bg); }
+  .rel-item.latest::before { border-color: var(--blue); background: var(--blue); box-shadow: 0 0 0 5px var(--bg), 0 0 18px var(--blue); }
+  .rel-card { border-radius: 22px; background: var(--card); border: 1px solid var(--line); padding: 26px 28px; transition: border-color .4s; }
+  .rel-card:hover { border-color: var(--line2); }
+  .rel-top { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .rel-top h2 { font-size: 26px; margin: 0; }
+  .rel-top .date { color: var(--mute); font-size: 14px; }
+  .badge { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; color: #fff; background: var(--grad); }
+  .rel-top .dl { margin-left: auto; color: var(--mute); font-size: 13px; }
+  .notes h3 { font-size: 16px; margin: 20px 0 8px; }
+  .notes ul { margin: 0; padding-left: 20px; color: #c3c7da; }
+  .notes li { margin: 6px 0; }
+  .notes p { color: #c3c7da; margin: 10px 0; }
+  .notes code { background: rgba(255,255,255,.07); padding: 1px 6px; border-radius: 6px; font-size: 13.5px; }
+  .notes a { color: var(--blue); }
+  .loading { text-align: center; color: var(--mute); padding: 40px 0; }
+  .filter { display: flex; justify-content: center; margin-top: 30px; }
+  @media (max-width: 520px) { .rel-top .dl { margin-left: 0; width: 100%; } .rel-card { padding: 22px; } }
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="bar">
+    <a class="brand" href="index.html"><img src="img/icon.png" alt=""><span>Quillion<small>Optimizer</small></span></a>
+    <div class="links"><a href="index.html#features">Features</a><a href="index.html#screens">Screenshots</a><a href="index.html#faq">FAQ</a><a href="changelog.html" class="on">Changelog</a></div>
+    <a class="btn main sm" id="dl" href="https://github.com/rhenoboy/quillion/releases/latest/download/Quillion.Setup.exe">Download</a>
+  </div>
+</nav>
+
+<header class="page-hero">
+  <div class="gridbg"></div>
+  <div class="glow a"></div><div class="glow b"></div>
+  <div class="wrap">
+    <span class="eyebrow grad hi">Changelog</span>
+    <h1 class="hi" style="--d:.08s">Every update <span class="grad">so far.</span></h1>
+    <p class="lead hi" style="--d:.16s">What changed in each version of Quillion – newest first. New versions show up here by themselves the moment they are released.</p>
+    <div class="meta hi" style="--d:.24s"><span><i></i><span id="count">Loading versions…</span></span><span id="total"></span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="timeline" id="list"><p class="loading">Loading the changelog from GitHub…</p></div>
+  <div class="final r" style="margin-top:60px">
+    <div class="glow a"></div><div class="glow b"></div>
+    <h2>Get the newest version</h2>
+    <p class="sub" style="margin:0 auto">Quillion also tells you inside the app when an update is ready.</p>
+    <p class="dc-live" id="dcLive"><i></i><span>Update pings in our Discord</span></p>
+    <div class="cta">
+      <a class="btn main" id="dl2" href="https://github.com/rhenoboy/quillion/releases/latest/download/Quillion.Setup.exe">Download for Windows</a>
+      <a class="btn soft" href="https://discord.gg/sq8KaxEPZu">Join our Discord</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="img/icon.png" alt=""><span>Quillion<small>Optimizer</small></span></a>
+    <nav><a href="https://github.com/rhenoboy/quillion">GitHub</a><a href="https://discord.gg/sq8KaxEPZu">Discord</a><a href="https://github.com/rhenoboy/quillion/blob/main/LICENSE">MIT license</a></nav>
+    <span>Not affiliated with Microsoft, Valve or Epic Games.</span>
+  </div>
+</footer>
+
+<script>
+  const $ = (s) => document.querySelector(s), $$ = (s) => document.querySelectorAll(s);
+  const nav = $('#nav');
+
+  // ---------- smooth mouse-wheel scrolling (same as the home page)
+  let target = scrollY, current = scrollY, gliding = false;
+  const maxY = () => document.documentElement.scrollHeight - innerHeight;
+  function glide() {
+    current += (target - current) * 0.085;
+    if (Math.abs(target - current) < 0.4) { current = target; gliding = false; }
+    scrollTo(0, current);
+    if (gliding) requestAnimationFrame(glide);
+  }
+  if (matchMedia('(pointer: fine)').matches) addEventListener('wheel', (e) => {
+    if (e.ctrlKey) return;
+    e.preventDefault();
+    if (!gliding) target = scrollY;
+    target = Math.max(0, Math.min(maxY(), target + e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1)));
+    if (!gliding) { current = scrollY; gliding = true; requestAnimationFrame(glide); }
+  }, { passive: false });
+  addEventListener('scroll', () => { if (!gliding) target = current = scrollY; }, { passive: true });
+
+  // ---------- cards glide in with the scroll
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+  function frame() {
+    const vh = innerHeight;
+    $$('.r').forEach((el) => {
+      const top = el.getBoundingClientRect().top;
+      const p = Math.max(0, Math.min(1, (vh * 0.97 - top) / (vh * 0.3))), e = ease(p);
+      el.style.opacity = e;
+      el.style.transform = p === 1 ? 'none' : `translate3d(0,${(1 - e) * 56}px,0) scale(${.965 + e * .035})`;
+    });
+    nav.classList.toggle('scrolled', scrollY > 20);
+  }
+  let ticking = false;
+  const safeFrame = () => { try { frame(); } catch (err) { $$('.r').forEach((el) => { el.style.opacity = 1; el.style.transform = 'none'; }); } ticking = false; };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(safeFrame); } }, { passive: true });
+  addEventListener('scroll', () => { clearTimeout(window.__late); window.__late = setTimeout(safeFrame, 120); }, { passive: true });
+  addEventListener('resize', safeFrame, { passive: true });
+
+  // ---------- a tiny, safe markdown renderer for the release notes (text is escaped first)
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inline = (t) => esc(t)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[^*])\*([^*]+)\*/g, '$1<i>$2</i>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" rel="noopener">$1</a>');
+  function md(body) {
+    const out = []; let list = false;
+    const close = () => { if (list) { out.push('</ul>'); list = false; } };
+    for (let line of (body || '').replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)) {
+      line = line.trim();
+      if (!line) { close(); continue; }
+      let m;
+      if ((m = line.match(/^#{1,6}\s+(.*)/))) { close(); out.push('<h3>' + inline(m[1]) + '</h3>'); }
+      else if ((m = line.match(/^[-*•]\s+(.*)/))) { if (!list) { out.push('<ul>'); list = true; } out.push('<li>' + inline(m[1]) + '</li>'); }
+      else { close(); out.push('<p>' + inline(line) + '</p>'); }
+    }
+    close();
+    return out.join('') || '<p>Small fixes and improvements.</p>';
+  }
+
+  // ---------- every release, straight from GitHub
+  fetch('https://api.github.com/repos/rhenoboy/quillion/releases?per_page=100').then((r) => r.ok ? r.json() : Promise.reject()).then((rels) => {
+    rels = rels.filter((r) => !r.draft);
+    const total = rels.reduce((n, r) => n + r.assets.reduce((m, a) => m + a.download_count, 0), 0);
+    $('#count').textContent = rels.length + ' versions released';
+    if (total) $('#total').textContent = total.toLocaleString('en') + ' downloads';
+    const exe = rels[0] && rels[0].assets.find((a) => /setup\.exe$/i.test(a.name));
+    if (exe) { $('#dl').href = exe.browser_download_url; $('#dl2').href = exe.browser_download_url; }
+    $('#list').innerHTML = rels.map((r, n) => {
+      const v = r.tag_name.replace(/^v/i, ''), dl = r.assets.reduce((m, a) => m + a.download_count, 0);
+      const date = new Date(r.published_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+      return `<article class="rel-item r${n ? '' : ' latest'}" id="v${esc(v)}"><div class="rel-card">
+        <div class="rel-top"><h2>Version ${esc(v)}</h2>${n ? '' : '<span class="badge">Latest</span>'}<span class="date">${date}</span><span class="dl">${dl} download${dl === 1 ? '' : 's'}</span></div>
+        <div class="notes">${md(r.body)}</div></div></article>`;
+    }).join('');
+    // a link like changelog.html#v2.6.0 jumps to that version
+    if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) setTimeout(() => scrollTo(0, el.getBoundingClientRect().top + scrollY - 96), 50); }
+    safeFrame();
+  }).catch(() => { $('#list').innerHTML = '<p class="loading">Could not load the changelog right now – see <a href="https://github.com/rhenoboy/quillion/releases" style="color:var(--blue)">all versions on GitHub</a>.</p>'; $('#count').textContent = 'Changelog'; });
+
+  // ---------- Discord live count
+  fetch('https://discord.com/api/v10/invites/sq8KaxEPZu?with_counts=true').then((r) => r.ok ? r.json() : null).then((d) => {
+    if (!d || !d.approximate_member_count) return;
+    $('#dcLive span').textContent = d.approximate_member_count + ' members · ' + d.approximate_presence_count + ' online now in Discord';
+    $('#dcLive').classList.add('on');
+  }).catch(() => {});
+
+  safeFrame();
+</script>
+</body>
+</html>

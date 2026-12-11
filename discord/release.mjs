@@ -37,6 +37,12 @@ function notes(body) {
 }
 const changes = notes(rel.body);
 
+const SITE = 'https://quillion-optimizer.pages.dev';
+const siteButtons = (v) => [{ type: 1, components: [
+  { type: 2, style: 5, label: 'Website', url: SITE, emoji: { name: '🌐' } },
+  { type: 2, style: 5, label: `What's new in v${v}`, url: `${SITE}/changelog.html#v${v}`, emoji: { name: '📝' } },
+] }];
+
 // 1. download: the newest version with the installer attached; older download posts are removed
 if (ch.downloads) {
   await removeOldPlainPosts(ctx, 'downloads', ['# 📥 Quillion v']);
@@ -58,7 +64,7 @@ if (ch.downloads) {
   const form = new FormData();
   const attachments = [{ id: 0, filename: 'Quillion Setup.exe' }];
   if (apkFile) attachments.push({ id: 1, filename: 'Quillion.apk' });
-  form.append('payload_json', JSON.stringify({ embeds: [embed], attachments }));
+  form.append('payload_json', JSON.stringify({ embeds: [embed], attachments, components: siteButtons(ver) }));
   form.append('files[0]', new Blob([file]), 'Quillion Setup.exe');
   if (apkFile) form.append('files[1]', new Blob([apkFile]), 'Quillion.apk');
   var posted = await api('POST', `/channels/${ch.downloads}/messages`, null, form);
@@ -75,7 +81,7 @@ if (ch.changelog && !downloadsOnly) {
     description: changes.length ? '​' : (rel.body || `A new version is out - see ${L('downloads')}.`).slice(0, 4000),
     fields: [...changes, field('​', `[**Download v${ver}**](${jump})`)],
     footer: footer(),
-  }] });
+  }], components: siteButtons(ver) });
   console.log('Changelog posted.');
 }
 
@@ -87,6 +93,6 @@ if (ch.announcements && !downloadsOnly) {
     title: `🚀  Quillion v${ver} is out!`, color: RED, timestamp: when, url: jump,
     description: `${top ? 'Highlights:\n' + top : ''}📥 **Download:** ${L('downloads')}\n📝 **Everything new:** ${L('changelog')}`,
     footer: footer(),
-  }] });
+  }], components: siteButtons(ver) });
   console.log('Announcement posted.');
 }

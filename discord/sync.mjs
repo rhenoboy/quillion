@@ -113,6 +113,9 @@ if (!ctx.guild.roles.some((r) => /giveaway pings/i.test(r.name))) {
   ctx = await context();
 }
 
+// 0l. #website: the Quillion website, kept up to date by the Worker (newest version, downloads, members)
+await ensureChannel('website', '🌐｜website', /info/i, 'Our website: https://quillion-optimizer.pages.dev - features, screenshots, the full changelog and the download.');
+
 // 0i. download counter: a read-only text channel whose name is the total ("⬇️｜downloads-123"), kept up to date by the Worker.
 // (A locked voice channel can't be an onboarding default, so new members would not see it.)
 {
@@ -390,6 +393,18 @@ const posts = [
     ],
     footer: footer('Good luck!'),
   }, []],
+  ['website', {
+    title: '🌐  quillion-optimizer.pages.dev', url: 'https://quillion-optimizer.pages.dev', color: 0x6f8dff, image: { url: 'https://quillion-optimizer.pages.dev/img/dashboard.png' },
+    description: 'The official Quillion website - share it with your friends!\n\n› **Features** and screenshots\n› **Changelog** with every update so far\n› **Is it safe?** and the FAQ\n› The newest **download**\n​',
+    fields: [field('📦  Newest version', '…', true), field('⬇️  Downloads', '…', true), field('👥  Discord', '…', true)],
+    footer: footer('Updates by itself'),
+  }, [], [
+    { type: 1, components: [
+      { type: 2, style: 5, label: 'Open the website', url: 'https://quillion-optimizer.pages.dev', emoji: { name: '🌐' } },
+      { type: 2, style: 5, label: 'Changelog', url: 'https://quillion-optimizer.pages.dev/changelog.html', emoji: { name: '📝' } },
+      { type: 2, style: 5, label: 'Download', url: 'https://github.com/rhenoboy/quillion/releases/latest/download/Quillion.Setup.exe', emoji: { name: '📥' } },
+    ] },
+  ]],
   ['dont-type-here', {
     title: '🚫  Do NOT type in this channel', color: RED,
     description: 'This channel is a **trap for spam bots and raiders**.\n\nAnything posted here - by anyone - is removed and the sender automatically gets:\n› a **5 hour mute**\n› **no access to the server** for 5 hours\n\nJust don\'t type here. 🙂 Want to chat? Go to ' + L('general') + '.',
