@@ -58,7 +58,7 @@ namespace Pulse
             if (sv != glideSv || !glideHooked) { StopGlide(); glideSv = sv; glideTarget = glidePos = sv.VerticalOffset; }
             // one wheel notch = 140 px; quick notches add up, so a fast flick travels far
             glideTarget = Math.Max(0, Math.Min(sv.ScrollableHeight, glideTarget - e.Delta * (140.0 / 120)));
-            if (!glideHooked) { glideHooked = true; glideTime = TimeSpan.Zero; glideFrames = 0; glideStart = DateTime.Now; CompositionTarget.Rendering += GlideFrame; }
+            if (!glideHooked) { CacheForGlide(sv, true); glideHooked = true; glideTime = TimeSpan.Zero; glideFrames = 0; glideStart = DateTime.Now; CompositionTarget.Rendering += GlideFrame; }
         }
 
         void GlideFrame(object sender, EventArgs e)
@@ -71,7 +71,7 @@ namespace Pulse
             double dt = glideTime == TimeSpan.Zero ? 1 / 60.0 : Math.Min(0.05, (now - glideTime).TotalSeconds);
             glideTime = now; glideFrames++;
             // ease-out "zoom": covers most of the way fast, then a long soft landing (~0.45 s)
-            glidePos += (glideTarget - glidePos) * (1 - Math.Exp(-dt * 7.5));
+            glidePos += (glideTarget - glidePos) * (1 - Math.Exp(-dt * (Budget.Max ? 5.5 : Budget.Mb >= 600 ? 6.5 : 7.5)));
             if (Math.Abs(glideTarget - glidePos) < 0.4) glidePos = glideTarget;
             sv.ScrollToVerticalOffset(glidePos);
             if (glidePos == glideTarget) StopGlide();
@@ -81,6 +81,7 @@ namespace Pulse
         {
             if (!glideHooked) return;
             CompositionTarget.Rendering -= GlideFrame; glideHooked = false;
+            if (glideSv != null) CacheForGlide(glideSv, false);
             if (motionLog != null)
             {
                 double secs = (DateTime.Now - glideStart).TotalSeconds;

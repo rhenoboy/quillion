@@ -121,7 +121,7 @@ namespace Pulse
                 bool created;
                 mutex = new Mutex(true, "Quillion.SingleInstance", out created);
                 // "Restart as admin": the old window is still closing - wait for it instead of handing over to it
-                if (!created && args.Contains("--elevated"))
+                if (!created && (args.Contains("--elevated") || args.Contains("--restart")))
                 {
                     try { created = mutex.WaitOne(15000); } catch (AbandonedMutexException) { created = true; }
                 }
@@ -221,8 +221,8 @@ namespace Pulse
 
             // Low-memory mode: software rendering avoids the GPU driver's large memory footprint,
             // and batch GC keeps the managed heap small. The UI is simple, so it stays smooth.
-            System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
-            System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.Batch;
+            // (Settings › Smoothness & RAM can trade more RAM for the graphics card and smoother motion)
+            ApplyBudgetAtStart();
 
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
             app.DispatcherUnhandledException += (s, e) => { try { Log("Unexpected error: " + e.Exception.Message, "error"); } catch { } e.Handled = true; };
@@ -332,7 +332,7 @@ namespace Pulse
                 GC.Collect();
             }
             catch { }
-            Native.TrimSelf();
+            if (!Budget.NoTrim) Native.TrimSelf();
         }
 
         /// Runs work on a background thread and calls done on the UI thread - the window never freezes.
@@ -411,6 +411,7 @@ namespace Pulse
             WireResBoost();
             WireFrameGen();
             WireMotion();
+            WireBudget();
             var ovAvatar = E<ToggleButton>("OvAvatar");
             ovAvatar.IsChecked = Settings.Get("ovAvatar") == "1";
             ovAvatar.Click += (s, e) =>
@@ -427,7 +428,7 @@ namespace Pulse
                 bool max = win.WindowState == WindowState.Maximized;
                 E<Border>("Root").Margin = new Thickness(max ? 7 : 0);
                 E<Button>("BtnMax").Content = max ? "" : "";
-                if (win.WindowState == WindowState.Minimized) { if (liveTimer != null) liveTimer.Stop(); Native.TrimSelf(); }
+                if (win.WindowState == WindowState.Minimized) { if (liveTimer != null) liveTimer.Stop(); if (!Budget.NoTrim) Native.TrimSelf(); }
                 else if (liveTimer != null && started) liveTimer.Start();
             };
             win.Closed += (s, e) =>
@@ -529,6 +530,7 @@ namespace Pulse
             SetHover(null);
             SyncNav(name);
             ReleaseWaiting();
+            if (Budget.CacheAlways) CachePage(name);
             AnimatePage(E<FrameworkElement>("Page" + name));
             var pageSv = E<FrameworkElement>("Page" + name) as ScrollViewer;
             if (Motion && pageSv != null) win.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => { if (pageSv.IsVisible) HideBelowFold(pageSv, 0); }));
@@ -573,7 +575,7 @@ namespace Pulse
                 if (mem) UpdateMemoryHero();
                 if (dash && liveTick % 40 == 0) UpdateHealth();
                 if (liveTick % 4 == 0) UpdateSelfRam();
-                if (liveTick % 200 == 0) Native.TrimSelf();
+                if (liveTick % 200 == 0 && !Budget.NoTrim) Native.TrimSelf();
             };
             liveTimer.Start();
 

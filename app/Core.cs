@@ -116,7 +116,8 @@ namespace Pulse
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetProcessWorkingSetSizeEx(IntPtr h, IntPtr min, IntPtr max, int flags);
 
         /// Quillion never uses more than this much RAM (working set): Windows itself enforces the limit.
-        public const long RamCap = 72L * 1024 * 1024;
+        /// 72 MB by default; Settings › Smoothness & RAM can raise it (up to 1 GB).
+        public static long RamCap = 72L * 1024 * 1024;
 
         public static bool CapSelf()
         {

@@ -1860,6 +1860,29 @@
                   </Grid>
                 </Border>
 
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="18,14">
+                  <StackPanel>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <StackPanel>
+                        <TextBlock Text="⚡ Smoothness &amp; RAM" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="How much RAM Quillion may use. More RAM makes everything smoother - up to 1 GB for the smoothest Quillion." Style="{StaticResource Small}" Margin="0,3,20,0" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" x:Name="RamBudgetValue" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Slider x:Name="RamBudget" Style="{StaticResource Slim}" Minimum="0" Maximum="4" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,14,0,4"/>
+                    <Grid Margin="0,0,0,8">
+                      <TextBlock Text="75 MB" Style="{StaticResource Small}" HorizontalAlignment="Left"/>
+                      <TextBlock Text="1 GB" Style="{StaticResource Small}" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <TextBlock x:Name="RamBudgetText" Style="{StaticResource Small}" TextWrapping="Wrap"/>
+                    <StackPanel x:Name="BudgetRestartRow" Orientation="Horizontal" Margin="0,10,0,0" Visibility="Collapsed">
+                      <TextBlock Text="Restart Quillion to switch how it draws." Style="{StaticResource Small}" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                      <Button x:Name="BtnBudgetRestart" Style="{StaticResource Primary}" Content="Restart now" Padding="14,6"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
                 <StackPanel Orientation="Horizontal">
                   <Button x:Name="BtnResetLook" Style="{StaticResource Ghost}" Content="Reset to the default red glass look"/>
                 </StackPanel>

@@ -207,7 +207,7 @@ namespace Pulse
             if (!Motion) return;
             var sv = page as ScrollViewer;
             var stack = sv != null ? sv.Content as Panel : null;
-            var items = stack != null ? stack.Children.OfType<FrameworkElement>().Where(c => c.Visibility == Visibility.Visible).Take(9).ToList() : new List<FrameworkElement> { page };
+            var items = stack != null ? stack.Children.OfType<FrameworkElement>().Where(c => c.Visibility == Visibility.Visible).Take(Budget.Max ? 14 : 9).ToList() : new List<FrameworkElement> { page };
             var ease = new ExponentialEase { Exponent = 5, EasingMode = EasingMode.EaseOut }; // fast start, long soft landing
             bool side = pageDir != 0; // between sub-tabs the page slides in from the side you are going to
             for (int i = 0; i < items.Count; i++)
