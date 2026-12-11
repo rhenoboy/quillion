@@ -14,6 +14,7 @@ export default {
       await job('release', () => releaseQuarantine(env));
       await job('anti-nuke', () => antiNuke(env));
       await job('ideas', () => thankAddedIdeas(env));
+      await job('giveaways', () => giveawayJob(env));
       if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 === 0) await job('counter', () => downloadCounter(env));
     })());
   },
@@ -46,6 +47,7 @@ export default {
       if (!isStaff(i)) return json({ type: 4, data: { content: '🔒 Only the Quillion team can use this panel.', flags: 64 } });
       if (i.data.custom_id === 'ap:announce') return json({ type: 9, data: announceForm() });
       if (i.data.custom_id === 'ap:partner') return json({ type: 9, data: partnerForm() });
+      if (i.data.custom_id === 'ap:giveaway') return json({ type: 9, data: giveawayForm() });
       const mod = moderation(i, ctx, env);
       if (mod) return mod;
       ctx.waitUntil(panel(i, env).catch((e) => edit(i, { content: `⚠️ Something went wrong: ${e.message}` })));
@@ -560,7 +562,7 @@ async function antiNuke(env) {
 }
 
 // ------------------------------------------------------------ #roles and ideas
-const ROLE_BUTTONS = { updates: /update pings/i, laptop: /\| *laptop/i, pc: /\| *pc$/i, gamer: /gamer/i, music: /music lover/i, night: /night owl/i, fps: /fps hunter/i, potato: /potato pc/i };
+const ROLE_BUTTONS = { updates: /update pings/i, giveaways: /giveaway pings/i, laptop: /\| *laptop/i, pc: /\| *pc$/i, gamer: /gamer/i, music: /music lover/i, night: /night owl/i, fps: /fps hunter/i, potato: /potato pc/i };
 
 /** A #roles button: adds the role, or removes it when you already have it (Laptop and PC exclude each other). */
 async function toggleRole(i, env) {
@@ -686,6 +688,119 @@ async function partnerPosts(env, cfg) {
 const contactOf = (m) => ((((m.embeds[0].fields || []).find((f) => /contact/i.test(f.name)) || {}).value || '').match(/<@!?(\d+)>/) || [])[1];
 const partnerName = (m) => m.embeds[0].title.replace(/^🤝\s*/, '');
 
+// ------------------------------------------------------------ giveaways
+// Admin panel "Giveaway" -> form -> a post in #giveaways. Members join by clicking the 🎉 reaction (Discord keeps the
+// list, so no database is needed). Every minute the Worker checks for giveaways whose time is up and draws the winners.
+// The end time is the embed's timestamp; the footer says whether it is still running.
+const GW_EMOJI = '🎉', GW_RUNNING = 'Giveaway  •  click 🎉 to join  •  ends', GW_ENDED = 'Giveaway ended';
+function giveawayForm() {
+  const input = (custom_id, label, style, max_length, placeholder, required = true, value) => ({ type: 1, components: [{ type: 4, custom_id, label, style, max_length, placeholder, required, ...(value ? { value } : {}) }] });
+  return {
+    custom_id: 'ap:giveaway-form', title: 'Start a giveaway',
+    components: [
+      input('prize', 'Prize', 1, 100, 'Discord Nitro (1 month)'),
+      input('time', 'How long? (30m, 2h, 1d, 1w)', 1, 20, '1d', true, '1d'),
+      input('winners', 'How many winners?', 1, 2, '1', true, '1'),
+      input('text', 'Extra info (optional)', 2, 800, 'Open to everyone in the server. Good luck!', false),
+      input('with', 'Together with a partner? (optional)', 1, 80, 'CraftLand Minecraft', false),
+    ],
+  };
+}
+/** "1d 12h", "90m", "2 hours", "1w" -> minutes (null when it can't be read). */
+function parseDuration(s) {
+  const unit = { m: 1, min: 1, h: 60, u: 60, hour: 60, d: 1440, day: 1440, dag: 1440, w: 10080, week: 10080 };
+  let total = 0, any = false;
+  for (const [, n, u] of String(s).toLowerCase().matchAll(/(\d+(?:[.,]\d+)?)\s*([a-z]+)/g)) {
+    const k = Object.keys(unit).sort((a, b) => b.length - a.length).find((x) => u.startsWith(x));
+    if (!k) return null;
+    total += parseFloat(n.replace(',', '.')) * unit[k]; any = true;
+  }
+  return any ? Math.round(total) : null;
+}
+const fmtMinutes = (m) => (m % 10080 === 0 ? `${m / 10080} week${m > 10080 ? 's' : ''}` : m % 1440 === 0 ? `${m / 1440} day${m > 1440 ? 's' : ''}` : m % 60 === 0 ? `${m / 60} hour${m > 60 ? 's' : ''}` : `${m} minutes`);
+const gwField = (e, re) => ((e.fields || []).find((f) => re.test(f.name)) || {}).value || '';
+
+async function startGiveaway(i, env, cfg, footer) {
+  const value = (id) => ((i.data.components.flatMap((r) => r.components).find((c) => c.custom_id === id) || {}).value || '').trim();
+  const target = cfg.channels.giveaways;
+  if (!target) throw new Error('no #giveaways channel yet - push the Discord setup first');
+  const minutes = parseDuration(value('time'));
+  if (!minutes || minutes < 1 || minutes > 40320) return { title: '⚠️  Check the time', color: ORANGE, footer, description: `I can't read **${value('time')}** - use something like \`30m\`, \`2h\`, \`1d\` or \`1w\` (max 4 weeks).` };
+  const winners = Math.max(1, Math.min(20, parseInt(value('winners'), 10) || 1));
+  const end = new Date(Date.now() + minutes * 60000), unix = Math.floor(end / 1000), host = who(i);
+  const roles = await dapi(env, 'GET', `/guilds/${i.guild_id}/roles`);
+  const ping = roles.find((r) => /giveaway pings/i.test(r.name));
+  const fields = [
+    { name: '⏰ Ends', value: `<t:${unix}:R> (<t:${unix}:f>)`, inline: true },
+    { name: '🏆 Winners', value: String(winners), inline: true },
+    { name: '🎙️ Hosted by', value: `<@${host.id}>`, inline: true },
+  ];
+  if (value('with')) fields.push({ name: '🤝 Together with', value: value('with'), inline: true });
+  const msg = await dapi(env, 'POST', `/channels/${target}/messages`, {
+    content: ping ? `<@&${ping.id}> 🎉 New giveaway!` : '🎉 New giveaway!',
+    allowed_mentions: { roles: ping ? [ping.id] : [] },
+    embeds: [{
+      title: `🎉  ${value('prize')}`.slice(0, 250), color: 0xfacc15,
+      description: `${value('text') ? value('text') + '\n\n' : ''}**Click ${GW_EMOJI} below this message to join!**`,
+      fields, timestamp: end.toISOString(), footer: { text: GW_RUNNING, icon_url: cfg.icon || undefined },
+    }],
+  });
+  await dapi(env, 'PUT', `/channels/${target}/messages/${msg.id}/reactions/${encodeURIComponent(GW_EMOJI)}/@me`);
+  return { title: '✅  Giveaway started', color: GREEN, footer, description: `**${value('prize')}** is live in <#${target}> for ${fmtMinutes(minutes)} - ${winners} winner${winners > 1 ? 's' : ''}.\nhttps://discord.com/channels/${i.guild_id}/${target}/${msg.id}\n\nThe bot draws the winners by itself when the time is up. **🎁 Giveaways** in the panel can end it early or reroll a winner.` };
+}
+
+async function giveawayPosts(env, cfg) {
+  if (!cfg.channels.giveaways) return [];
+  const msgs = await dapi(env, 'GET', `/channels/${cfg.channels.giveaways}/messages?limit=50`);
+  return msgs.filter((m) => m.embeds && m.embeds[0] && m.embeds[0].footer && [GW_RUNNING, GW_ENDED].includes(m.embeds[0].footer.text.split('  •  winners')[0]));
+}
+async function entrants(env, ch, mid) {
+  const out = [];
+  for (let after = ''; ;) {
+    const page = await dapi(env, 'GET', `/channels/${ch}/messages/${mid}/reactions/${encodeURIComponent(GW_EMOJI)}?limit=100${after ? `&after=${after}` : ''}`);
+    out.push(...page.filter((u) => !u.bot));
+    if (page.length < 100 || out.length > 5000) return out;
+    after = page[page.length - 1].id;
+  }
+}
+function pick(list, n) {
+  const a = list.slice(), r = new Uint32Array(a.length);
+  crypto.getRandomValues(r);
+  for (let k = a.length - 1; k > 0; k--) { const j = r[k] % (k + 1); [a[k], a[j]] = [a[j], a[k]]; }
+  return a.slice(0, n);
+}
+/** Draws the winners of one giveaway; `exclude` = earlier winners (for a reroll). */
+async function endGiveaway(env, cfg, m, exclude = [], rerollCount = 0) {
+  const ch = cfg.channels.giveaways, e = m.embeds[0];
+  const want = rerollCount || parseInt(gwField(e, /winners/i), 10) || 1;
+  const pool = (await entrants(env, ch, m.id)).filter((u) => !exclude.includes(u.id));
+  const won = pick(pool, want);
+  const prize = e.title.replace(/^🎉\s*/, '');
+  const ids = won.map((u) => `<@${u.id}>`).join(', ');
+  if (!rerollCount) {
+    const fields = (e.fields || []).filter((f) => !/ends|entries|winner/i.test(f.name));
+    fields.unshift({ name: '🏆 Winner' + (won.length > 1 ? 's' : ''), value: ids || 'Nobody joined 😢', inline: false }, { name: '👥 Entries', value: String(pool.length), inline: true });
+    await dapi(env, 'PATCH', `/channels/${ch}/messages/${m.id}`, { embeds: [{ ...e, color: 0x6b7280, description: (e.description || '').replace(/\n*\*\*Click .*$/s, '') || undefined, fields, footer: { text: GW_ENDED, icon_url: e.footer.icon_url } }] });
+  }
+  const tickets = cfg.channels.tickets ? `<#${cfg.channels.tickets}>` : 'a ticket';
+  await dapi(env, 'POST', `/channels/${ch}/messages`, {
+    message_reference: { message_id: m.id, fail_if_not_exists: false },
+    allowed_mentions: { users: won.map((u) => u.id) },
+    content: won.length
+      ? `🎉 ${rerollCount ? 'New winner' : 'Congratulations'} ${ids}! You won **${prize}**! Open a ticket in ${tickets} within 48 hours to claim your prize.`
+      : `😢 Nobody ${rerollCount ? 'else ' : ''}joined the **${prize}** giveaway, so there is no winner.`,
+  });
+  if (cfg.channels.staff) await dapi(env, 'POST', `/channels/${cfg.channels.staff}/messages`, { allowed_mentions: { parse: [] }, content: `🎁 Giveaway **${prize}** ${rerollCount ? 'rerolled' : 'ended'}: ${ids || 'no winner'} (${pool.length} entries)`.slice(0, 1900) }).catch(() => {});
+  return { won, entries: pool.length, prize };
+}
+/** Every minute: end the giveaways whose time is up. */
+async function giveawayJob(env) {
+  const cfg = await channels(env.REPO);
+  if (!cfg || !cfg.channels || !cfg.channels.giveaways) return;
+  for (const m of await giveawayPosts(env, cfg))
+    if (m.embeds[0].footer.text === GW_RUNNING && Date.parse(m.embeds[0].timestamp) <= Date.now()) await endGiveaway(env, cfg, m);
+}
+
 async function forumPosts(env, guild, forumId) {
   if (!forumId) return [];
   const { threads } = await dapi(env, 'GET', `/guilds/${guild}/threads/active`);
@@ -784,6 +899,42 @@ async function panel(i, env) {
       embed = on
         ? { title: '🛡️  Raid mode is ON', color: RED, footer, description: 'New members now need a **verified phone number** to join and talk. Click *Raid mode* again when the raid is over.' }
         : { title: '✅  Raid mode is OFF', color: GREEN, footer, description: 'Back to normal: a verified email and an account older than 5 minutes.' };
+      break;
+    }
+    case 'ap:giveaway-form':
+      embed = await startGiveaway(i, env, cfg, footer);
+      break;
+    case 'ap:giveaways': {
+      const list = await giveawayPosts(env, cfg);
+      const running = list.filter((m) => m.embeds[0].footer.text === GW_RUNNING), ended = list.filter((m) => m.embeds[0].footer.text === GW_ENDED).slice(0, 5);
+      const link = (m) => `[${m.embeds[0].title.replace(/^🎉\s*/, '')}](https://discord.com/channels/${g}/${cfg.channels.giveaways}/${m.id})`;
+      embed = {
+        title: '🎁  Giveaways', color: 0xfacc15, footer,
+        fields: [
+          { name: `🟢 Running (${running.length})`, value: running.map((m) => `› ${link(m)} · ends <t:${Math.floor(Date.parse(m.embeds[0].timestamp) / 1000)}:R>`).join('\n').slice(0, 1000) || 'None - start one with **🎉 Giveaway**.' },
+          { name: '⚪ Ended (last 5)', value: ended.map((m) => `› ${link(m)} · ${gwField(m.embeds[0], /winner/i)}`).join('\n').slice(0, 1000) || 'None yet.' },
+        ],
+      };
+      const options = [
+        ...running.map((m) => ({ label: `End now: ${m.embeds[0].title.replace(/^🎉\s*/, '')}`.slice(0, 100), value: `end:${m.id}`, emoji: { name: '⏹️' } })),
+        ...ended.map((m) => ({ label: `Reroll 1 winner: ${m.embeds[0].title.replace(/^🎉\s*/, '')}`.slice(0, 100), value: `reroll:${m.id}`, emoji: { name: '🔁' } })),
+      ].slice(0, 25);
+      if (options.length) components = [row({ type: 3, custom_id: 'ap:giveaway-act', placeholder: 'End a giveaway early or reroll a winner...', options })];
+      break;
+    }
+    case 'ap:giveaway-act': {
+      const [act, id] = ((i.data.values || [])[0] || '').split(':');
+      const m = (await giveawayPosts(env, cfg)).find((x) => x.id === id);
+      if (!m) { embed = { title: 'That giveaway is gone', color: BLUE, footer }; break; }
+      if (act === 'end') {
+        if (m.embeds[0].footer.text !== GW_RUNNING) { embed = { title: 'Already ended', color: BLUE, footer }; break; }
+        const r = await endGiveaway(env, cfg, m);
+        embed = { title: '⏹️  Giveaway ended', color: GREEN, footer, description: `**${r.prize}** - ${r.won.length ? 'winner: ' + r.won.map((u) => `<@${u.id}>`).join(', ') : 'nobody joined'} (${r.entries} entries).` };
+      } else {
+        const before = (gwField(m.embeds[0], /winner/i).match(/\d{15,22}/g) || []);
+        const r = await endGiveaway(env, cfg, m, before, 1);
+        embed = { title: '🔁  Rerolled', color: GREEN, footer, description: r.won.length ? `New winner for **${r.prize}**: <@${r.won[0].id}> (posted in ${L('giveaways')}).` : `Nobody else joined **${r.prize}** - there is nobody to reroll.` };
+      }
       break;
     }
     case 'ap:partner-form':

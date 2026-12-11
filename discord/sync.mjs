@@ -95,6 +95,24 @@ if (!ctx.ch['partner-chat']) {
   ctx = await context();
 }
 
+// 0k. giveaways: #giveaways (COMMUNITY) where members can only react (🎉 = join), and an opt-in Giveaway pings role
+if (!ctx.ch.giveaways) {
+  const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
+  const cat = all.find((c) => c.type === 4 && /community/i.test(c.name));
+  // everyone: see + react, but not type (0x800 send, 0x800000000 / 0x4000000000 threads)
+  await api('POST', `/guilds/${ctx.guild.id}/channels`, {
+    name: '🎉｜giveaways', type: 0, parent_id: cat ? cat.id : undefined, topic: 'Click 🎉 under a giveaway to join. Winners are drawn by the bot when the time is up.',
+    permission_overwrites: [{ id: ctx.guild.id, type: 0, allow: String(0x400 | 0x40 | 0x10000), deny: String(0x800n | 0x800000000n | 0x4000000000n) }],
+  });
+  console.log('Made the #giveaways channel.');
+  ctx = await context();
+}
+if (!ctx.guild.roles.some((r) => /giveaway pings/i.test(r.name))) {
+  await api('POST', `/guilds/${ctx.guild.id}/roles`, { name: '🎉 | Giveaway pings', color: 0xfacc15, hoist: false, mentionable: false, permissions: '0' });
+  console.log('Made the Giveaway pings role.');
+  ctx = await context();
+}
+
 // 0i. download counter: a read-only text channel whose name is the total ("⬇️｜downloads-123"), kept up to date by the Worker.
 // (A locked voice channel can't be an onboarding default, so new members would not see it.)
 {
@@ -328,7 +346,8 @@ const posts = [
     title: '🎭  Pick your roles', color: PURPLE,
     description: 'Click a button to **get** a role - click it again to **remove** it. Only you see the answer.\n​',
     fields: [
-      field('🔔  Update pings', 'Get a ping when a new Quillion version is out.', false),
+      field('🔔  Update pings', 'Get a ping when a new Quillion version is out.', true),
+      field('🎉  Giveaway pings', `Get a ping when a giveaway starts in ${L('giveaways')}.`, true),
       field('💻 / 🖥️  Laptop or PC', 'What you use Quillion on (pick one).', true),
       field('🎮 🎧 🌙 🚀 🥔  Your vibe', 'Gamer, Music Lover, Night Owl, FPS Hunter, Potato PC - as many as you like.', true),
     ],
@@ -336,6 +355,7 @@ const posts = [
   }, [], [
     { type: 1, components: [
       { type: 2, style: 3, custom_id: 'rl:updates', label: 'Update pings', emoji: { name: '🔔' } },
+      { type: 2, style: 3, custom_id: 'rl:giveaways', label: 'Giveaway pings', emoji: { name: '🎉' } },
       { type: 2, style: 2, custom_id: 'rl:laptop', label: 'Laptop', emoji: { name: '💻' } },
       { type: 2, style: 2, custom_id: 'rl:pc', label: 'PC', emoji: { name: '🖥️' } },
     ] },
@@ -359,6 +379,17 @@ const posts = [
   }, [], [
     { type: 1, components: [{ type: 2, style: 3, custom_id: 'tk:open:partner', label: 'Apply for partnership', emoji: { name: '🤝' } }] },
   ]],
+  ['giveaways', {
+    title: '🎉  Giveaways', color: 0xfacc15, thumbnail: icon ? { url: icon } : undefined,
+    description: 'Free stuff! Every giveaway is posted here.\n​',
+    fields: [
+      field('🙋  How to join', 'Click the **🎉** under a giveaway. That\'s it - click it again to leave.', false),
+      field('🏆  Winners', 'When the time is up, the bot picks the winners **at random** and pings them here. Won? Open a ticket in ' + L('tickets') + ' within **48 hours** to claim your prize.', false),
+      field('🔔  Never miss one', 'Get the **Giveaway pings** role in ' + L('roles') + '.', false),
+      field('⚠️  Be careful', 'The team will **never** ask for your password or payment. Prizes only come from the team through a ticket - not from strangers in your DMs.', false),
+    ],
+    footer: footer('Good luck!'),
+  }, []],
   ['dont-type-here', {
     title: '🚫  Do NOT type in this channel', color: RED,
     description: 'This channel is a **trap for spam bots and raiders**.\n\nAnything posted here - by anyone - is removed and the sender automatically gets:\n› a **5 hour mute**\n› **no access to the server** for 5 hours\n\nJust don\'t type here. 🙂 Want to chat? Go to ' + L('general') + '.',
@@ -390,12 +421,14 @@ posts.push(['admin-panel', {
     field('🛡️  Raid mode', 'Turn on during a raid: new members need a verified phone number. Click again to turn it off.', false),
     field('🤝  Add partner', `Fill in the server, invite and contact - the bot posts it in ${L('partners')} and gives the contact the Partner role.`, true),
     field('📋  Partners', 'All partners at a glance - and remove one (post + role).', true),
+    field('🎉  Giveaway', `Prize, how long and how many winners - posted in ${L('giveaways')} with a ping. Winners are drawn automatically.`, true),
+    field('🎁  Giveaways', 'See running and ended giveaways - end one early or reroll a winner.', true),
   ],
   footer: footer('Admin only'),
 }, [], [
   { type: 1, components: [button('ap:stats', 'Server stats', '📊'), button('ap:app', 'App stats', '📦'), button('ap:bugs', 'Open bugs', '🐞'), button('ap:ideas', 'Top ideas', '💡')] },
   { type: 1, components: [button('ap:announce', 'Announce', '📢', 1), button('ap:mute', 'Mute', '🔇'), button('ap:ban', 'Ban', '🔨', 4), button('ap:invis', 'Invisible', '👻'), button('ap:raid', 'Raid mode', '🛡️')] },
-  { type: 1, components: [button('ap:partner', 'Add partner', '🤝', 3), button('ap:partners', 'Partners', '📋')] },
+  { type: 1, components: [button('ap:partner', 'Add partner', '🤝', 3), button('ap:partners', 'Partners', '📋'), button('ap:giveaway', 'Giveaway', '🎉', 1), button('ap:giveaways', 'Giveaways', '🎁')] },
 ]]);
 
 for (const [key, embed, oldHeaders, components] of posts) {
