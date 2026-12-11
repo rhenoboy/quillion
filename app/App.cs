@@ -410,6 +410,7 @@ namespace Pulse
             WirePlanner();
             WireResBoost();
             WireFrameGen();
+            WireMotion();
             var ovAvatar = E<ToggleButton>("OvAvatar");
             ovAvatar.IsChecked = Settings.Get("ovAvatar") == "1";
             ovAvatar.Click += (s, e) =>
@@ -527,7 +528,10 @@ namespace Pulse
                 E<FrameworkElement>("Page" + p).Visibility = p == name ? Visibility.Visible : Visibility.Collapsed;
             SetHover(null);
             SyncNav(name);
+            ReleaseWaiting();
             AnimatePage(E<FrameworkElement>("Page" + name));
+            var pageSv = E<FrameworkElement>("Page" + name) as ScrollViewer;
+            if (Motion && pageSv != null) win.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => { if (pageSv.IsVisible) HideBelowFold(pageSv, 0); }));
             if (name == "Game") { RenderGameHero(); if (started) ScanGames(true); }
             if (name == "Settings") BuildSettingsLists();
             if (name == "Crosshair") { BuildXhProfiles(); BuildXhScreens(); }

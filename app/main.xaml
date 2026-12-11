@@ -1854,7 +1854,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel>
                       <TextBlock Text="Page animations" FontSize="14" FontWeight="SemiBold"/>
-                      <TextBlock Text="Pages fade and slide in when you switch." Style="{StaticResource Small}" Margin="0,3,0,0"/>
+                      <TextBlock Text="Smooth scrolling, and pages and cards glide in as you switch and scroll." Style="{StaticResource Small}" Margin="0,3,0,0"/>
                     </StackPanel>
                     <ToggleButton Grid.Column="1" x:Name="AnimToggle" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
                   </Grid>

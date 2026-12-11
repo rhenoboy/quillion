@@ -220,7 +220,7 @@ namespace Pulse
                 var prop = side ? TranslateTransform.XProperty : TranslateTransform.YProperty;
                 var fade = new DoubleAnimation(0, 1, new Duration(TimeSpan.FromMilliseconds(side ? 260 : 340))) { BeginTime = begin };
                 var move = new DoubleAnimation(side ? 46 * pageDir : 26, 0, d) { BeginTime = begin, EasingFunction = ease };
-                move.Completed += (s, e) => { el.BeginAnimation(UIElement.OpacityProperty, null); tt.BeginAnimation(prop, null); };
+                move.Completed += (s, e) => { if (!waiting.Contains(el)) el.BeginAnimation(UIElement.OpacityProperty, null); tt.BeginAnimation(prop, null); };
                 el.Opacity = 1; tt.X = 0; tt.Y = 0;
                 tt.BeginAnimation(prop, move);
                 el.BeginAnimation(UIElement.OpacityProperty, fade);
