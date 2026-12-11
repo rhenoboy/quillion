@@ -215,7 +215,7 @@
   @keyframes intro { from { opacity: 0; transform: translate3d(0, 30px, 0); filter: blur(8px); } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
-    .js .r { opacity: 1; transform: none; }
+    .js .r { transform: none; }
   }
 </style>
 </head>
@@ -453,15 +453,16 @@
     const y = scrollY;
     for (const it of items) {
       const top = it.el.getBoundingClientRect().top;
-      if (top > vh + 60) { if (it.p !== 0) { it.p = 0; it.el.style.opacity = 0; it.el.style.transform = 'translate3d(0,56px,0) scale(.965)'; } continue; }
+      if (top > vh + 60) { if (it.p !== 0) { it.p = 0; it.el.style.opacity = 0; it.el.style.transform = still ? 'none' : 'translate3d(0,56px,0) scale(.965)'; } continue; }
       const p = Math.max(0, Math.min(1, (vh * 0.97 - top - it.d * 260) / (vh * 0.32)));
       if (p === it.p) continue;
       it.p = p; const e = ease(p);
       it.el.style.opacity = e;
-      it.el.style.transform = p === 1 ? 'none' : `translate3d(0,${(1 - e) * 56}px,0) scale(${.965 + e * .035})`;
+      // "fewer animations" on in Windows: only a soft fade, no movement
+      it.el.style.transform = p === 1 || still ? 'none' : `translate3d(0,${(1 - e) * 56}px,0) scale(${.965 + e * .035})`;
     }
     // hero: the screenshot tilts flat and the glows drift slower than the page
-    if (y < vh * 1.5) {
+    if (y < vh * 1.5 && !still) {
       const t = Math.min(1, y / 520);
       shot.style.transform = `perspective(1400px) rotateX(${(1 - ease(t)) * 11}deg) scale(${.93 + ease(t) * .07})`;
       glows.forEach((g, n) => { g.style.translate = `0 ${y * (n ? .28 : .18)}px`; });
@@ -470,8 +471,12 @@
     spy();
   }
   const shot = $('#heroShot'), glows = [...$$('.hero .glow')];
-  if (still) { items.forEach((it) => { it.el.style.opacity = 1; it.el.style.transform = 'none'; }); }
-  else { let ticking = false; addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { frame(); ticking = false; }); } }, { passive: true }); }
+  // one update per screen frame; if anything ever goes wrong, show everything instead of an empty page
+  let ticking = false;
+  const safeFrame = () => { try { frame(); } catch (err) { items.forEach((it) => { it.el.style.opacity = 1; it.el.style.transform = 'none'; }); } ticking = false; };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(safeFrame); } }, { passive: true });
+  // backup: some browsers pause screen frames (background tab) - catch up a moment later
+  addEventListener('scroll', () => { clearTimeout(window.__late); window.__late = setTimeout(safeFrame, 120); }, { passive: true });
 
   // ---------- menu: a pill slides to the section you are reading (and to the link under your mouse)
   const links = $('#nav .links'), pill = document.createElement('span');
@@ -536,8 +541,8 @@
   // preload the other screenshots when the browser is idle
   (window.requestIdleCallback || setTimeout)(() => tabBtns.forEach((b) => { new Image().src = 'img/' + b.dataset.img + '.png'; }));
 
-  addEventListener('load', () => { layoutPills(); frame(); });
-  layoutPills(); frame();
+  addEventListener('load', () => { layoutPills(); safeFrame(); });
+  layoutPills(); safeFrame();
 
   // FAQ accordion
   $$('.q button').forEach((b) => b.addEventListener('click', () => {
