@@ -223,9 +223,12 @@ const posts = [
       field('🚀  What it does', '› One-click optimize: junk, RAM and startup apps\n› Game Boost and a live FPS overlay\n› Spotify and Discord in the background without eating your RAM\n› Hidden Windows settings you won\'t find anywhere else\n› Uses less than 75 MB RAM itself'),
       field('📥  Download', L('downloads'), true), field('📝  What\'s new', L('changelog'), true), field('📜  Rules', L('rules'), true),
       field('❓  Help', L('help'), true), field('🐞  Bugs', L('bug-reports'), true), field('💡  Ideas', L('ideas'), true),
+      field('🌐  Website', `${L('website')} · [quillion-optimizer.pages.dev](https://quillion-optimizer.pages.dev)`, false),
     ],
     footer: footer('Have fun!'),
-  }, ['# Welcome to Quillion']],
+  }, ['# Welcome to Quillion'], [
+    { type: 1, components: [{ type: 2, style: 5, label: 'Open the website', url: 'https://quillion-optimizer.pages.dev', emoji: { name: '🌐' } }] },
+  ]],
   ['rules', {
     title: '📜  Server rules', color: RED,
     description: [

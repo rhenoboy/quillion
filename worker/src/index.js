@@ -451,6 +451,7 @@ async function welcomeNewMembers(env) {
           { name: '📜  Read the rules', value: L('rules'), inline: true },
           { name: '📥  Get Quillion', value: L('downloads'), inline: true },
           { name: '❓  Need help?', value: `${L('help')} · ${L('tickets')}`, inline: true },
+          { name: '🌐  Our website', value: `${L('website')} · [quillion-optimizer.pages.dev](https://quillion-optimizer.pages.dev)`, inline: false },
           { name: '🎭  Pick your roles', value: 'Click **Channels & Roles** at the top of the channel list.', inline: false },
         ],
         footer: { text: 'Quillion  •  Have fun!', icon_url: cfg.icon || undefined },
