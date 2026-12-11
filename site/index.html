@@ -213,10 +213,6 @@
   /* hero: a staggered intro when the page opens */
   .hi { animation: intro 1.1s var(--ease) both; animation-delay: var(--d, 0s); }
   @keyframes intro { from { opacity: 0; transform: translate3d(0, 30px, 0); filter: blur(8px); } }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; }
-    .js .r { transform: none; }
-  }
 </style>
 </head>
 <body>
@@ -407,7 +403,7 @@
 
 <script>
   const $ = (s) => document.querySelector(s), $$ = (s) => document.querySelectorAll(s);
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = false; // always animate, also when Windows animations are off (owner's choice)
 
   const nav = $('#nav');
 
