@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quillion Optimizer – free FPS booster for Windows</title>
+<meta name="description" content="Quillion Optimizer: a free, open-source Windows optimizer for gaming. Game Boost, FPS overlay, crosshair, game launcher and more – under 75 MB RAM, every change can be undone.">
+<meta property="og:title" content="Quillion Optimizer – free FPS booster for Windows">
+<meta property="og:description" content="Free and open source. Game Boost, FPS overlay, custom crosshair, game launcher. No ads, no accounts.">
+<meta property="og:image" content="img/dashboard.png">
+<meta name="theme-color" content="#07080f">
+<link rel="icon" href="img/icon.png">
+<style>
+  :root {
+    --bg: #07080f; --bg2: #0c0e19; --card: #10131f; --line: rgba(255,255,255,.07); --line2: rgba(255,255,255,.12);
+    --violet: #a48bfa; --blue: #3ba5ff; --grad: linear-gradient(120deg, #b49cff 0%, #6f8dff 45%, #3ba5ff 100%);
+    --text: #eef0fb; --mute: #8f95ad; --green: #4ade80;
+    --ease: cubic-bezier(.2,.7,.2,1);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 "Segoe UI Variable Text", "Segoe UI", -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  a { color: inherit; text-decoration: none; }
+  img { max-width: 100%; display: block; }
+  .wrap { width: min(1160px, 90vw); margin: 0 auto; }
+  .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* ---------- nav */
+  nav { position: fixed; inset: 16px 0 auto; z-index: 20; pointer-events: none; }
+  nav .bar { pointer-events: auto; width: min(1000px, 92vw); margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 16px; background: rgba(12,14,25,.62); border: 1px solid var(--line); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); transition: background .3s, border-color .3s, box-shadow .3s; }
+  nav.scrolled .bar { background: rgba(12,14,25,.86); border-color: var(--line2); box-shadow: 0 12px 40px -12px rgba(0,0,0,.6); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .01em; margin-right: auto; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .brand span small { color: var(--mute); font-weight: 500; margin-left: 4px; }
+  nav .links { display: flex; }
+  nav .links a { padding: 8px 14px; border-radius: 10px; font-size: 14px; color: var(--mute); transition: color .2s, background .2s; }
+  nav .links a:hover { color: var(--text); background: rgba(255,255,255,.05); }
+  @media (max-width: 820px) { nav .links { display: none; } }
+  @media (max-width: 520px) {
+    .brand span small { display: none; }
+    .hero { padding-top: 130px; }
+    .tag { font-size: 12px; } .tag #vertext { display: none; }
+    .cta .btn { width: 100%; }
+    .frame { margin-top: 48px; padding: 6px; border-radius: 16px; }
+    section { padding-top: 100px; }
+    .tile { padding: 24px; } .tile .pic { margin: 22px -24px -24px 24px; }
+  }
+
+  /* ---------- buttons */
+  .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 13px 22px; border-radius: 12px; font-weight: 600; font-size: 15px; transition: transform .3s var(--ease), box-shadow .3s var(--ease), background .3s, border-color .3s; will-change: transform; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0) scale(.98); }
+  .btn svg { width: 18px; height: 18px; flex: none; }
+  .btn.main { color: #fff; background: var(--grad); box-shadow: 0 8px 28px -8px rgba(111,141,255,.7), inset 0 1px 0 rgba(255,255,255,.25); }
+  .btn.main:hover { box-shadow: 0 14px 40px -10px rgba(111,141,255,.9), inset 0 1px 0 rgba(255,255,255,.25); }
+  .btn.soft { background: rgba(255,255,255,.04); border: 1px solid var(--line2); }
+  .btn.soft:hover { background: rgba(255,255,255,.07); }
+  .btn.sm { padding: 9px 16px; font-size: 14px; border-radius: 10px; }
+
+  /* ---------- hero */
+  .hero { position: relative; padding: 170px 0 0; text-align: center; isolation: isolate; }
+  .glow { position: absolute; z-index: -1; border-radius: 50%; filter: blur(90px); opacity: .55; pointer-events: none; animation: float 14s ease-in-out infinite; }
+  .glow.a { width: 520px; height: 420px; left: 50%; top: 60px; margin-left: -460px; background: #7c5cff; }
+  .glow.b { width: 520px; height: 420px; left: 50%; top: 120px; margin-left: -60px; background: #1f8bff; animation-delay: -7s; }
+  @keyframes float { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(30px,-24px,0) scale(1.08); } }
+  .gridbg { position: absolute; inset: 0 0 auto; height: 900px; z-index: -1; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 64px 64px; mask-image: radial-gradient(ellipse 70% 60% at 50% 20%, #000 30%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 20%, #000 30%, transparent 75%); }
+  .tag { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 99px; background: rgba(255,255,255,.04); border: 1px solid var(--line2); font-size: 13px; color: var(--mute); transition: border-color .3s; }
+  .tag:hover { border-color: rgba(164,139,250,.5); }
+  .tag b { color: #fff; background: var(--grad); padding: 2px 10px; border-radius: 99px; font-weight: 600; font-size: 12px; }
+  h1 { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-size: clamp(42px, 7.2vw, 84px); line-height: 1.02; letter-spacing: -.035em; font-weight: 700; margin: 26px auto 22px; max-width: 920px; }
+  .lead { color: var(--mute); font-size: clamp(17px, 1.9vw, 20px); max-width: 600px; margin: 0 auto 36px; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .meta { margin-top: 20px; color: var(--mute); font-size: 13.5px; display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+  .meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .meta i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+  .frame { position: relative; margin: 72px auto 0; max-width: 1080px; padding: 10px; border-radius: 22px; background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.02)); border: 1px solid var(--line2); box-shadow: 0 50px 120px -40px rgba(80,110,255,.55); transform-origin: 50% 0; }
+  .frame img { border-radius: 14px; width: 100%; height: auto; }
+  .frame { animation: rise 1.2s var(--ease) .45s both; }
+  @keyframes rise { from { opacity: 0; } }
+  .frame::after { content: ""; position: absolute; inset: auto 10% -1px; height: 1px; background: var(--grad); opacity: .8; }
+
+  /* ---------- games marquee */
+  .games { margin-top: 80px; text-align: center; color: var(--mute); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  .marquee { margin-top: 18px; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
+  .marquee div { display: flex; gap: 54px; width: max-content; animation: slide 38s linear infinite; }
+  .marquee span { font-size: 20px; font-weight: 600; color: #c3c7da; letter-spacing: -.01em; text-transform: none; white-space: nowrap; opacity: .75; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+
+  /* ---------- sections */
+  section { padding: 140px 0 0; }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 14px; }
+  h2 { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.08; letter-spacing: -.03em; margin: 0 0 16px; font-weight: 700; }
+  .sub { color: var(--mute); font-size: 18px; max-width: 580px; margin: 0; }
+  .head { margin-bottom: 56px; }
+  .head.center { text-align: center; } .head.center .sub { margin: 0 auto; }
+
+  /* ---------- steps */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: s; }
+  @media (max-width: 820px) { .steps { grid-template-columns: 1fr; } }
+  .step { padding: 30px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
+  .step::before { counter-increment: s; content: "0" counter(s); display: block; font-size: 14px; font-weight: 700; margin-bottom: 40px; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .step h3 { margin: 0 0 8px; font-size: 20px; letter-spacing: -.01em; }
+  .step p { margin: 0; color: var(--mute); }
+
+  /* ---------- bento */
+  .bento { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-flow: dense; gap: 18px; }
+  .tall { grid-row: span 2; display: flex; flex-direction: column; }
+  .tall .pic { margin-top: auto; }
+  .tile { position: relative; overflow: hidden; border-radius: 22px; background: var(--card); border: 1px solid var(--line); padding: 30px; transition: border-color .4s; }
+  .tile::before { content: ""; position: absolute; inset: 0; background: radial-gradient(500px circle at var(--x, 50%) var(--y, 0%), rgba(124,140,255,.13), transparent 45%); opacity: 0; transition: opacity .4s; pointer-events: none; }
+  .tile:hover { border-color: var(--line2); }
+  .tile:hover::before { opacity: 1; }
+  .tile h3 { margin: 0 0 8px; font-size: 21px; letter-spacing: -.015em; }
+  .tile p { margin: 0; color: var(--mute); max-width: 460px; }
+  .tile .icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 22px; background: rgba(124,140,255,.12); border: 1px solid rgba(124,140,255,.25); font-size: 20px; }
+  .tile .pic { margin: 28px -30px -30px 30px; border-radius: 14px 0 0 0; overflow: hidden; border: 1px solid var(--line2); border-right: 0; border-bottom: 0; }
+  .tile .pic img { width: 100%; height: 280px; object-fit: cover; object-position: left top; }
+  .span4 { grid-column: span 4; } .span3 { grid-column: span 3; } .span2 { grid-column: span 2; }
+  @media (max-width: 900px) { .span4, .span3, .span2 { grid-column: span 6; } .tall { grid-row: auto; } .tile .pic img { height: 220px; } }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .chips span { font-size: 13px; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line2); color: #c3c7da; }
+
+  /* ---------- big numbers */
+  .nums { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .nums div { padding: 40px 24px; text-align: center; }
+  .nums div + div { border-left: 1px solid var(--line); }
+  .nums b { display: block; font-size: clamp(34px, 4vw, 48px); letter-spacing: -.03em; font-weight: 700; line-height: 1.1; }
+  .nums span { color: var(--mute); font-size: 14px; }
+  @media (max-width: 720px) { .nums { grid-template-columns: 1fr 1fr; } .nums div:nth-child(3) { border-left: 0; } .nums div:nth-child(n+3) { border-top: 1px solid var(--line); } }
+
+  /* ---------- gallery */
+  .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); margin-bottom: 26px; flex-wrap: wrap; justify-content: center; }
+  .tabs button { font: inherit; font-size: 14px; font-weight: 600; color: var(--mute); background: transparent; border: 0; padding: 9px 16px; border-radius: 10px; cursor: pointer; transition: color .25s, background .25s; }
+  .tabs button:hover { color: var(--text); }
+  .tabs button[aria-selected="true"] { color: #fff; background: rgba(124,140,255,.18); box-shadow: inset 0 0 0 1px rgba(124,140,255,.35); }
+  .viewer { position: relative; border-radius: 22px; padding: 10px; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); border: 1px solid var(--line2); }
+  .viewer img { border-radius: 14px; width: 100%; height: auto; transition: opacity .35s var(--ease), transform .5s var(--ease); }
+  .viewer img.swap { opacity: 0; transform: scale(.985); }
+
+  /* ---------- safe */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; gap: 36px; } }
+  .list { list-style: none; padding: 0; margin: 32px 0 0; display: grid; gap: 2px; }
+  .list li { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .list li svg { width: 22px; height: 22px; flex: none; margin-top: 2px; color: var(--green); }
+  .list li b { display: block; }
+  .list li span { color: var(--mute); font-size: 15px; }
+  .term { border-radius: 20px; overflow: hidden; background: #05060b; border: 1px solid var(--line2); box-shadow: 0 40px 90px -40px rgba(59,165,255,.45); }
+  .term .top { display: flex; gap: 7px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .term .top i { width: 11px; height: 11px; border-radius: 50%; background: #2a2d3d; }
+  .term pre { margin: 0; padding: 24px; font: 14px/1.8 "Cascadia Mono", Consolas, monospace; color: #c9cde0; white-space: pre-wrap; }
+  .term .c { color: #5d6380; } .term .k { color: var(--violet); } .term .ok { color: var(--green); }
+
+  /* ---------- does / never */
+  .dn { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 820px) { .dn { grid-template-columns: 1fr; } }
+  .dn > div { padding: 30px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); }
+  .dn h3 { margin: 0 0 16px; font-size: 18px; }
+  .dn ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 11px; }
+  .dn li { display: flex; gap: 10px; color: #c3c7da; font-size: 15px; }
+  .dn li::before { flex: none; font-weight: 700; }
+  .dn .yes li::before { content: "✓"; color: var(--green); }
+  .dn .no li::before { content: "✕"; color: #f87171; }
+
+  /* ---------- changelog + specs */
+  .rel { padding: 30px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); }
+  .rel .v { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .rel .v b { font-size: 26px; letter-spacing: -.02em; }
+  .rel .v span { color: var(--mute); font-size: 14px; }
+  .rel ul { margin: 0; padding-left: 18px; color: #c3c7da; }
+  .rel li { margin: 6px 0; }
+  .rel a.more { display: inline-block; margin-top: 18px; font-size: 14px; color: var(--blue); }
+  .specs { display: grid; gap: 2px; }
+  .specs div { display: flex; justify-content: space-between; gap: 20px; padding: 15px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .specs div span:first-child { color: var(--mute); }
+  .specs div span:last-child { text-align: right; }
+
+  /* ---------- faq */
+  .faq { max-width: 780px; margin: 0 auto; }
+  .q { border-bottom: 1px solid var(--line); }
+  .q button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 22px 0; font-size: 17px; font-weight: 600; }
+  .q button:focus-visible { outline: 2px solid var(--violet); outline-offset: 4px; border-radius: 6px; }
+  .q button svg { width: 18px; height: 18px; flex: none; color: var(--mute); transition: transform .4s var(--ease); }
+  .q.open button svg { transform: rotate(45deg); color: var(--text); }
+  .q .a { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s var(--ease); }
+  .q.open .a { grid-template-rows: 1fr; }
+  .q .a > div { overflow: hidden; }
+  .q .a p { margin: 0 0 22px; color: var(--mute); }
+
+  /* ---------- final cta */
+  .final { position: relative; overflow: hidden; margin-top: 140px; padding: 90px 30px; border-radius: 28px; text-align: center; background: var(--card); border: 1px solid var(--line2); isolation: isolate; }
+  .final .glow { opacity: .4; }
+  .final .glow.a { top: -160px; margin-left: -420px; } .final .glow.b { top: -100px; margin-left: -40px; }
+  .final .cta { margin-top: 34px; }
+
+  footer { margin-top: 90px; padding: 34px 0 54px; border-top: 1px solid var(--line); color: var(--mute); font-size: 14px; }
+  footer .wrap { display: flex; gap: 20px; justify-content: space-between; flex-wrap: wrap; align-items: center; }
+  footer nav { all: unset; display: flex; gap: 22px; }
+  footer a:hover { color: var(--text); }
+
+  /* ---------- motion */
+  .r { opacity: 0; transform: translate3d(0, 28px, 0); transition: opacity .9s var(--ease), transform .9s var(--ease); transition-delay: var(--d, 0s); }
+  .r.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .r { opacity: 1; transform: none; } html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="bar">
+    <a class="brand" href="#top"><img src="img/icon.png" alt=""><span>Quillion<small>Optimizer</small></span></a>
+    <div class="links"><a href="#how">How it works</a><a href="#features">Features</a><a href="#screens">Screenshots</a><a href="#safe">Safety</a><a href="#faq">FAQ</a></div>
+    <a class="btn main sm" href="#get">Download</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="gridbg"></div>
+  <div class="glow a"></div><div class="glow b"></div>
+  <div class="wrap">
+    <a class="tag r" href="#changelog"><b id="ver">New</b><span id="vertext">Free &amp; open source · see what's new</span></a>
+    <h1 class="r" style="--d:.08s">Smoother games on the PC <span class="grad">you already have.</span></h1>
+    <p class="lead r" style="--d:.16s">Quillion tunes Windows for gaming in one click. More free RAM, your game first, a live FPS counter and your own crosshair – free, without ads or accounts.</p>
+    <div class="cta r" id="get" style="--d:.24s">
+      <a class="btn main" id="dl" href="https://github.com/rhenoboy/quillion/releases/latest/download/Quillion.Setup.exe">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.5h-9.6zm0-15.4v7.2H21V3z"/></svg>Download for Windows</a>
+      <a class="btn soft" id="apk" href="https://github.com/rhenoboy/quillion/releases/latest">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 9.3 19 6.7a.4.4 0 0 0-.7-.4l-1.6 2.7a9.6 9.6 0 0 0-9.4 0L5.7 6.3a.4.4 0 0 0-.7.4l1.5 2.6A8.8 8.8 0 0 0 2 16.5h20a8.8 8.8 0 0 0-4.5-7.2zM7.5 14a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm9 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>Android app</a>
+    </div>
+    <div class="meta r" style="--d:.32s"><span><i></i>Windows 10 &amp; 11</span><span>No admin password</span><span id="dlcount">Open source on GitHub</span></div>
+    <div class="frame" id="heroShot"><img src="img/dashboard.png" alt="Quillion's dashboard" width="1240" height="820"></div>
+  </div>
+  <div class="games r">
+    Works with every Windows game
+    <div class="marquee"><div id="mq"><span>Fortnite</span><span>Roblox</span><span>Minecraft</span><span>Counter-Strike 2</span><span>Valorant</span><span>Apex Legends</span><span>Rocket League</span><span>GTA V</span><span>Marvel Rivals</span><span>The Finals</span><span>Overwatch 2</span><span>League of Legends</span></div></div>
+  </div>
+</header>
+
+<section id="how">
+  <div class="wrap">
+    <div class="head r"><span class="eyebrow grad">How it works</span><h2>Three steps. One minute.</h2><p class="sub">No settings to study first – Quillion explains every switch in plain words.</p></div>
+    <div class="steps">
+      <div class="step r"><h3>Download &amp; open</h3><p>One small installer, no admin password. Quillion checks your PC and shows what slows it down.</p></div>
+      <div class="step r" style="--d:.1s"><h3>Optimize in one click</h3><p>Clean junk, free RAM and pick the best power plan. A restore point is made first – just in case.</p></div>
+      <div class="step r" style="--d:.2s"><h3>Play</h3><p>Start your game. Auto-boost gives it priority and switches everything back when you stop.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="head r"><span class="eyebrow grad">Features</span><h2>Everything for smoother gaming.<br>Nothing you don't need.</h2><p class="sub">Made for laptops and older PCs – and it uses less than 75 MB of RAM itself.</p></div>
+    <div class="bento">
+      <div class="tile span4 tall r"><div class="icon">⚡</div><h3>Game Boost</h3><p>Finds the game you're playing, frees RAM, sets best performance and gives your game priority. Turn on Auto-boost and it happens by itself.</p><div class="pic"><img src="img/game.png" alt="" loading="lazy" width="1240" height="820"></div></div>
+      <div class="tile span2 r" style="--d:.1s"><div class="icon">📊</div><h3>FPS overlay</h3><p>Your FPS, CPU and RAM on top of your game. Ctrl + Shift + F to show or hide.</p><div class="chips"><span>FPS</span><span>Frame time</span><span>CPU</span><span>RAM</span></div></div>
+      <div class="tile span2 r"><div class="icon">🎯</div><h3>Custom crosshair</h3><p>9 styles, any colour and size, per-game profiles. Ctrl + Shift + X.</p><div class="chips"><span>Cross</span><span>Dot</span><span>Circle</span><span>T</span><span>+5</span></div></div>
+      <div class="tile span4 tall r" style="--d:.1s"><div class="icon">🚀</div><h3>One launcher for all your games</h3><p>Steam, Epic, Microsoft Store and your own games in one list – start any of them with Boost &amp; play.</p><div class="pic"><img src="img/launcher.png" alt="" loading="lazy" width="1240" height="820"></div></div>
+      <div class="tile span2 r"><div class="icon">🖥️</div><h3>Resolution Boost</h3><p>DLSS-style extra FPS in any game: a lower resolution while you play, back to normal when you stop. Works on Intel, AMD and NVIDIA.</p></div>
+      <div class="tile span2 r" style="--d:.1s"><div class="icon">🧹</div><h3>Clean-up &amp; startup</h3><p>Junk files, caches and slow startup apps – cleaned safely, and every change can be undone.</p></div>
+      <div class="tile span2 r"><div class="icon">🎧</div><h3>Music &amp; Discord</h3><p>Spotify and Discord keep running without eating your game's RAM.</p></div>
+      <div class="tile span2 r" style="--d:.1s"><div class="icon">🗓️</div><h3>Planner</h3><p>A simple to-do list with reminders, next to your games.</p></div>
+      <div class="tile span2 r" style="--d:.2s"><div class="icon">📱</div><h3>Android app</h3><p>Boost your phone and get a crosshair for mobile games.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="nums r">
+      <div><b class="grad" data-count="75" data-pre="&lt;" data-suf=" MB">&lt;75 MB</b><span>RAM for Quillion itself</span></div>
+      <div><b class="grad">1 click</b><span>to boost your game</span></div>
+      <div><b class="grad" data-count="100" data-suf="%">100%</b><span>open source code</span></div>
+      <div><b class="grad" id="dlnum">€0</b><span id="dllabel">no ads, no accounts</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="screens">
+  <div class="wrap" style="text-align:center">
+    <div class="head center r"><span class="eyebrow grad">Screenshots</span><h2>Clean, dark and fast.</h2><p class="sub">Pick your own style and accent colour in Settings.</p></div>
+    <div class="tabs r" role="tablist">
+      <button role="tab" aria-selected="true" data-img="dashboard">Dashboard</button>
+      <button role="tab" aria-selected="false" data-img="game">Game Boost</button>
+      <button role="tab" aria-selected="false" data-img="crosshair">Crosshair</button>
+      <button role="tab" aria-selected="false" data-img="launcher">Launcher</button>
+      <button role="tab" aria-selected="false" data-img="overlay">FPS overlay</button>
+    </div>
+    <div class="viewer r"><img id="gimg" src="img/dashboard.png" alt="Quillion Dashboard" width="1240" height="820" loading="lazy"></div>
+  </div>
+</section>
+
+<section id="safe">
+  <div class="wrap two">
+    <div>
+      <div class="r"><span class="eyebrow grad">Safety</span><h2>Don't trust us.<br>Check it yourself.</h2><p class="sub">An optimizer changes Windows settings – so you should be able to see exactly what it does. With Quillion you can.</p></div>
+      <ul class="list r">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>100% open source</b><span>Every line of code is public on GitHub.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Built by GitHub</b><span>Every download is made by GitHub straight from that public code.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>No tracking</b><span>No accounts, no analytics. Your data never leaves your PC.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Undo everything</b><span>Every tweak can be switched off, with a restore point first.</span></div></li>
+      </ul>
+    </div>
+    <div class="term r" style="--d:.1s">
+      <div class="top"><i></i><i></i><i></i></div>
+<pre><span class="c"># is my download exactly what GitHub
+# built from the public code?</span>
+
+<span class="k">gh</span> attestation verify "Quillion Setup.exe" \
+   --repo rhenoboy/quillion
+
+<span class="ok">✓ Verification succeeded!</span>
+<span class="c">  the file was not changed by anyone</span></pre>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head center r"><span class="eyebrow grad">Honest</span><h2>What Quillion does – and never does.</h2></div>
+    <div class="dn">
+      <div class="yes r"><h3>✨ Quillion does</h3><ul>
+        <li>Free RAM and give your game priority while you play</li>
+        <li>Clean temp files, caches and slow startup apps</li>
+        <li>Switch Windows to its best performance settings</li>
+        <li>Make a restore point before bigger changes</li>
+        <li>Check once a day if there is a new version (can be turned off)</li>
+      </ul></div>
+      <div class="no r" style="--d:.1s"><h3>🚫 Quillion never</h3><ul>
+        <li>Touches your game files or game memory</li>
+        <li>Reads your passwords, files or browser data</li>
+        <li>Sends your data anywhere or tracks you</li>
+        <li>Shows ads or asks you to pay</li>
+        <li>Downloads or runs anything by itself</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="changelog">
+  <div class="wrap two" style="align-items:start">
+    <div class="r">
+      <span class="eyebrow grad">What's new</span><h2>Always getting better.</h2>
+      <div class="rel" style="margin-top:28px"><div class="v"><b id="relv">Latest version</b><span id="reld"></span></div><ul id="rell"><li>See the newest changes on GitHub.</li></ul><a class="more" id="rela" href="https://github.com/rhenoboy/quillion/releases">All versions →</a></div>
+    </div>
+    <div class="r" style="--d:.1s">
+      <span class="eyebrow grad">Requirements</span><h2>Runs on almost anything.</h2>
+      <div class="specs" style="margin-top:28px">
+        <div><span>Windows</span><span>10 or 11 (64-bit)</span></div>
+        <div><span>RAM</span><span>4 GB or more</span></div>
+        <div><span>Disk space</span><span>under 5 MB</span></div>
+        <div><span>Graphics</span><span>Intel, AMD or NVIDIA</span></div>
+        <div><span>Admin password</span><span>not needed</span></div>
+        <div><span>Android app</span><span>Android 8 or newer</span></div>
+        <div><span>Price</span><span>free, forever</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="head center r"><span class="eyebrow grad">FAQ</span><h2>Questions? Answers.</h2></div>
+    <div class="faq r">
+      <div class="q"><button aria-expanded="false">Windows says "Windows protected your PC" – what now?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button><div class="a"><div><p>Quillion isn't code-signed yet (a certificate costs a lot of money), so Windows doesn't know it. Click <b>More info › Run anyway</b>. You can check the download yourself with the command above.</p></div></div></div>
+      <div class="q"><button aria-expanded="false">My antivirus flags it. Is it a virus?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button><div class="a"><div><p>No. Warnings like <i>Wacatac!ml</i> or <i>Static AI</i> are a computer's guess, not a real virus signature. New, unsigned apps that change Windows settings get them a lot. Every version is reported to Microsoft as a false positive.</p></div></div></div>
+      <div class="q"><button aria-expanded="false">How much more FPS will I get?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button><div class="a"><div><p>That depends on your PC and game. The biggest difference is on laptops and PCs with little RAM or lots of background apps – and Resolution Boost helps the most when your graphics are the bottleneck. The FPS overlay shows you the difference.</p></div></div></div>
+      <div class="q"><button aria-expanded="false">Can I get banned for using it?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button><div class="a"><div><p>Quillion only changes Windows settings and never touches game files or game memory – it is not a cheat. The crosshair is a normal window on top of your screen, like other crosshair apps. Some competitive games don't allow crosshair overlays in their rules, so check the rules of your game.</p></div></div></div>
+      <div class="q"><button aria-expanded="false">Is it really free?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button><div class="a"><div><p>Yes. No ads, no premium version, no account. Quillion is open source under the MIT license.</p></div></div></div>
+      <div class="q"><button aria-expanded="false">How do I remove it?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button><div class="a"><div><p>Like any app: <b>Settings › Apps</b> in Windows. Switch your tweaks off first if you want everything exactly like before.</p></div></div></div>
+      <div class="q"><button aria-expanded="false">Is this the word game at quillion.app?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button><div class="a"><div><p>No – that is a different project. Quillion Optimizer is the Windows gaming app on this page.</p></div></div></div>
+    </div>
+
+    <div class="final r">
+      <div class="glow a"></div><div class="glow b"></div>
+      <h2>Ready for smoother games?</h2>
+      <p class="sub" style="margin:0 auto">Free download. One minute to set up. Help and giveaways in our Discord.</p>
+      <div class="cta">
+        <a class="btn main" href="#get" id="dl2">Download for Windows</a>
+        <a class="btn soft" href="https://discord.gg/sq8KaxEPZu"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.5 9.2-.3 13.8.1 18.3a20 20 0 0 0 6 3l1.3-2a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4-2 1 1.3 2a19.9 19.9 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.9zM8 15.6c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.8 8 10.8s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg>Join our Discord</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="img/icon.png" alt=""><span>Quillion<small>Optimizer</small></span></a>
+    <nav><a href="https://github.com/rhenoboy/quillion">GitHub</a><a href="https://discord.gg/sq8KaxEPZu">Discord</a><a href="https://github.com/rhenoboy/quillion/blob/main/LICENSE">MIT license</a></nav>
+    <span>Not affiliated with Microsoft, Valve or Epic Games.</span>
+  </div>
+</footer>
+
+<script>
+  const $ = (s) => document.querySelector(s), $$ = (s) => document.querySelectorAll(s);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // nav gets solid after scrolling
+  const nav = $('#nav');
+  addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 20), { passive: true });
+
+  // fade-up on scroll
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12, rootMargin: '0px 0px -40px 0px' });
+  $$('.r').forEach((el) => io.observe(el));
+
+  // marquee: repeat the list once so it loops without a gap
+  const mq = $('#mq'); mq.innerHTML += mq.innerHTML;
+
+  // hero screenshot tilts flat while you scroll (one transform per frame)
+  const shot = $('#heroShot');
+  if (!still) {
+    let ticking = false;
+    const tilt = () => { const p = Math.min(1, scrollY / 500); shot.style.transform = `perspective(1400px) rotateX(${(1 - p) * 10}deg) scale(${.94 + p * .06})`; ticking = false; };
+    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(tilt); } }, { passive: true });
+    tilt();
+  }
+
+  // tiles: soft light follows the mouse
+  $$('.tile').forEach((t) => t.addEventListener('pointermove', (e) => {
+    const b = t.getBoundingClientRect(); t.style.setProperty('--x', e.clientX - b.left + 'px'); t.style.setProperty('--y', e.clientY - b.top + 'px');
+  }));
+
+  // screenshot tabs with a soft cross-fade
+  const img = $('#gimg');
+  $$('.tabs button').forEach((b) => b.addEventListener('click', () => {
+    if (b.getAttribute('aria-selected') === 'true') return;
+    $$('.tabs button').forEach((x) => x.setAttribute('aria-selected', x === b));
+    const next = new Image(); next.src = 'img/' + b.dataset.img + '.png';
+    img.classList.add('swap');
+    const show = () => setTimeout(() => { img.src = next.src; img.alt = 'Quillion ' + b.textContent; img.classList.remove('swap'); }, 180);
+    next.decode ? next.decode().then(show, show) : show();
+  }));
+  // preload the other screenshots when the browser is idle
+  (window.requestIdleCallback || setTimeout)(() => $$('.tabs button').forEach((b) => { new Image().src = 'img/' + b.dataset.img + '.png'; }));
+
+  // FAQ accordion
+  $$('.q button').forEach((b) => b.addEventListener('click', () => {
+    const q = b.parentElement, open = !q.classList.contains('open');
+    q.classList.toggle('open', open); b.setAttribute('aria-expanded', open);
+  }));
+
+  // live data from GitHub: version, downloads, changelog, download links
+  fetch('https://api.github.com/repos/rhenoboy/quillion/releases?per_page=100').then((r) => r.ok ? r.json() : []).then((rels) => {
+    if (!rels.length) return;
+    const latest = rels[0], v = latest.tag_name.replace(/^v/i, '');
+    const total = rels.reduce((n, r) => n + r.assets.reduce((m, a) => m + a.download_count, 0), 0);
+    $('#ver').textContent = 'v' + v;
+    $('#vertext').textContent = "Free & open source · see what's new";
+    if (total) { $('#dlcount').textContent = total.toLocaleString('en') + ' downloads'; $('#dlnum').textContent = total.toLocaleString('en'); $('#dllabel').textContent = 'downloads so far'; }
+    const exe = latest.assets.find((a) => /setup\.exe$/i.test(a.name));
+    if (exe) { $('#dl').href = exe.browser_download_url; $('#dl2').href = exe.browser_download_url; }
+    for (const r of rels) { const apk = r.assets.find((a) => /\.apk$/i.test(a.name)); if (apk) { $('#apk').href = apk.browser_download_url; break; } }
+    // changelog: the bullet points of the newest release notes
+    $('#relv').textContent = 'Version ' + v;
+    $('#reld').textContent = new Date(latest.published_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    $('#rela').href = latest.html_url;
+    const items = (latest.body || '').split('\n').map((l) => l.trim()).filter((l) => /^[-*•]\s+/.test(l)).map((l) => l.replace(/^[-*•]\s+/, '').replace(/\*\*|__|`/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')).slice(0, 6);
+    if (items.length) { const ul = $('#rell'); ul.textContent = ''; items.forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }); }
+  }).catch(() => {});
+</script>
+</body>
+</html>
