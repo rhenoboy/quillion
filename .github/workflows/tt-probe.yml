@@ -1,0 +1,25 @@
+# One-time test: can a server see the newest Quillion TikToks? Writes what it finds to discord/tt-probe.txt.
+name: TikTok probe
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tt-probe.yml']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+          out=discord/tt-probe.txt; : > $out
+          for u in "https://www.tiktok.com/@quillion_optemizer" "https://www.tiktok.com/embed/@quillion_optemizer" "https://www.tiktok.com/oembed?url=https://www.tiktok.com/@quillion_optemizer"; do
+            code=$(curl -sL -A "$UA" -H "Accept-Language: en-US,en;q=0.9" -o page.html -w "%{http_code}" "$u")
+            echo "== $u -> HTTP $code, $(wc -c < page.html) bytes" >> $out
+            echo "video ids: $(grep -oE '(/video/|"id":"|video_id=)[0-9]{17,20}' page.html | grep -oE '[0-9]{17,20}' | sort -u | head -8 | tr '\n' ' ')" >> $out
+            echo "videoCount: $(grep -oE '"videoCount":[0-9]+' page.html | head -1)" >> $out
+          done
+          cat $out
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $out; git commit -m "TikTok probe result" && git push
