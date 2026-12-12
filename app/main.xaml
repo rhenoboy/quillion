@@ -1153,6 +1153,39 @@
                   </Grid>
                 </Border>
 
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="18,14">
+                  <StackPanel>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <StackPanel>
+                        <TextBlock Text="🎤 Lyrics overlay" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="The words of your Spotify song on top of your game, line by line with the music. Ctrl + Shift + L shows or hides it." Style="{StaticResource Small}" Margin="0,3,20,0" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="LyricsState" Style="{StaticResource Small}" Foreground="{DynamicResource AccentText}" Margin="0,6,20,0" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                      <ToggleButton Grid.Column="1" x:Name="LyricsToggle" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <WrapPanel Margin="0,12,0,4">
+                      <Button x:Name="Lyrics_top" Style="{StaticResource Ghost}" Content="Top" Padding="16,6" Margin="0,0,8,0"/>
+                      <Button x:Name="Lyrics_middle" Style="{StaticResource Ghost}" Content="Under the middle" Padding="16,6" Margin="0,0,8,0"/>
+                      <Button x:Name="Lyrics_bottom" Style="{StaticResource Ghost}" Content="Bottom" Padding="16,6"/>
+                    </WrapPanel>
+                    <Grid Margin="0,8,0,0">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions><RowDefinition Height="30"/><RowDefinition Height="30"/><RowDefinition Height="30"/></Grid.RowDefinitions>
+                      <TextBlock Text="Text size" VerticalAlignment="Center"/>
+                      <Slider Grid.Column="1" x:Name="LyricsSize" Style="{StaticResource Slim}" Minimum="14" Maximum="48"/>
+                      <TextBlock Grid.Column="2" x:Name="LyricsSizeVal" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                      <TextBlock Grid.Row="1" Text="Dark background" VerticalAlignment="Center"/>
+                      <Slider Grid.Row="1" Grid.Column="1" x:Name="LyricsBack" Style="{StaticResource Slim}" Minimum="0" Maximum="90"/>
+                      <TextBlock Grid.Row="1" Grid.Column="2" x:Name="LyricsBackVal" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                      <TextBlock Grid.Row="2" Text="Earlier or later" VerticalAlignment="Center" ToolTip="Move right when the words come too late"/>
+                      <Slider Grid.Row="2" Grid.Column="1" x:Name="LyricsShift" Style="{StaticResource Slim}" Minimum="-30" Maximum="30"/>
+                      <TextBlock Grid.Row="2" Grid.Column="2" x:Name="LyricsShiftVal" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <TextBlock Text="Lyrics come from LRCLIB, a free and open database. Only the artist and song name are sent, and only while this is on." Style="{StaticResource Small}" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </Border>
+
                 <Border Style="{StaticResource Card}" Padding="18,14">
                   <StackPanel>
                     <TextBlock Text="Good to know" Style="{StaticResource CardTitle}"/>
@@ -1783,6 +1816,36 @@
                       <Slider Grid.Column="1" x:Name="GlowSlider" Style="{StaticResource Slim}" Minimum="0" Maximum="100"/>
                       <TextBlock Grid.Column="2" x:Name="GlowVal" Text="" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                     </Grid>
+                  </StackPanel>
+                </Border>
+
+                <!-- own background -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                  <StackPanel>
+                    <TextBlock Text="Your own background" Style="{StaticResource CardTitle}"/>
+                    <TextBlock x:Name="WallState" Style="{StaticResource Small}" Margin="0,2,0,12" TextWrapping="Wrap"/>
+                    <WrapPanel>
+                      <Button x:Name="BtnWallPicture" Style="{StaticResource Ghost}" Content="🖼️  Choose picture" Margin="0,0,10,0" Padding="14,7"/>
+                      <Button x:Name="BtnWallVideo" Style="{StaticResource Ghost}" Content="🎬  Choose video or GIF" Margin="0,0,10,0" Padding="14,7"/>
+                      <Button x:Name="BtnWallRemove" Style="{StaticResource Ghost}" Content="Remove" Padding="14,7"/>
+                    </WrapPanel>
+                    <StackPanel x:Name="WallGpuRow" Orientation="Horizontal" Margin="0,14,0,0">
+                      <TextBlock x:Name="WallGpuText" Style="{StaticResource Small}" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                      <Button x:Name="BtnWallGpu" Style="{StaticResource Primary}" Padding="14,6"/>
+                    </StackPanel>
+                    <StackPanel x:Name="WallOptions" Margin="0,16,0,0">
+                      <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="50"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="Darkness" Foreground="{DynamicResource Text}" VerticalAlignment="Center"/>
+                        <Slider Grid.Column="1" x:Name="WallDim" Style="{StaticResource Slim}" Minimum="0" Maximum="95"/>
+                        <TextBlock Grid.Column="2" x:Name="WallDimVal" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                      </Grid>
+                      <Grid x:Name="WallMoveRow" Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="Let the picture move slowly" Foreground="{DynamicResource Text}" VerticalAlignment="Center"/>
+                        <ToggleButton Grid.Column="1" x:Name="WallMove" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
+                      </Grid>
+                    </StackPanel>
                   </StackPanel>
                 </Border>
 

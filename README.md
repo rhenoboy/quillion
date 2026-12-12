@@ -22,7 +22,7 @@ Quillion is **100% open source** - everything it does is in [`app/`](app). It is
 
 | | |
 |---|---|
-| 🌐 **Internet** | Your Roblox / Minecraft avatar (when you type your username), and artist photos, song covers and song lengths for the music player from Deezer's public API (it only sends the artist and song name). Once a day it reads the newest version number from GitHub (turn off in *Settings › Support*) - it never downloads or runs anything by itself. Nothing else. |
+| 🌐 **Internet** | Your Roblox / Minecraft avatar (when you type your username), and artist photos, song covers and song lengths for the music player from Deezer's public API (it only sends the artist and song name). With the lyrics overlay on, the artist and song name also go to LRCLIB (lrclib.net) to find the words. Once a day it reads the newest version number from GitHub (turn off in *Settings › Support*) - it never downloads or runs anything by itself. Nothing else. |
 | 📤 **Your data** | No accounts, no tracking, no analytics. Only the lookups above go online. Settings stay on your PC. |
 | 🖥️ **Remote control** | None. Quillion opens no ports and connects to no server of its own. |
 | 🔑 **Passwords / files** | Never read. The junk cleaner only removes temp files and caches. |

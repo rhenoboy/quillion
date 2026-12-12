@@ -91,6 +91,7 @@ namespace Pulse
                 Settings.Set("ramBudget", Budget.Mb.ToString());
                 if (Budget.CacheAlways) CachePage(curPage); else UncacheAll();
                 RenderBudget();
+                ApplyWallpaper(); // a moving background starts or stops with the budget
             };
             E<Button>("BtnBudgetRestart").Click += (s, e) => RestartQuillion();
             RenderBudget();

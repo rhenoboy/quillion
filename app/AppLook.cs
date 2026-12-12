@@ -449,8 +449,9 @@ namespace Pulse
 
             E<Button>("BtnResetLook").Click += (o, e) =>
             {
-                foreach (var k in new[] { "look", "accent", "glow", "corners", "layout", "aura", "auraStyle", "auraSize", "auraStrength", "auraColor", "hover", "hoverStrength", "anim" })
+                foreach (var k in new[] { "look", "accent", "glow", "corners", "layout", "aura", "auraStyle", "auraSize", "auraStrength", "auraColor", "hover", "hoverStrength", "anim", "wall", "wallFile", "wallDim", "wallMove" })
                     Settings.Set(k, null);
+                ApplyWallpaper();
                 ApplyLayout();
                 ThemeChanged();
                 SyncSettingsControls();
@@ -484,6 +485,8 @@ namespace Pulse
         void SyncSettingsControls()
         {
             E<Slider>("GlowSlider").Value = SD("glow", 70);
+            E<Slider>("WallDim").Value = SD("wallDim", 70);
+            E<ToggleButton>("WallMove").IsChecked = S("wallMove", "0") == "1";
             E<Slider>("AuraSize").Value = SD("auraSize", 240);
             E<Slider>("AuraStrength").Value = SD("auraStrength", 55);
             E<Slider>("HoverStrength").Value = SD("hoverStrength", 60);

@@ -81,7 +81,7 @@ namespace Pulse
         void MusicPushOverlay()
         {
             if (overlay == null) return;
-            bool show = Settings.Get("ovMusic") != "0" && musicSes != null && musicPlaying && !string.IsNullOrEmpty(musicNowTitle);
+            bool show = Settings.Get("ovMusic") != "0" && (musicSes != null || musicTitleSong != null) && musicPlaying && !string.IsNullOrEmpty(musicNowTitle);
             overlay.SetMusic(musicCoverImg, show ? musicNowTitle : null, musicNowArtist);
         }
 

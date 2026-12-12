@@ -274,6 +274,7 @@ namespace Pulse
             if (musicSes == null && musicRunning) MusicFromTitle(); else if (musicSes != null) musicTitleSong = null;
             MusicSaveSpotifyRam(false);
             MusicPushOverlay();
+            LyricsTick();
 
             bool chip = (musicSes != null || musicTitleSong != null) && Settings.Get("musicMini") != "0";
             E<FrameworkElement>("MiniPlayer").Visibility = chip ? Visibility.Visible : Visibility.Collapsed;
@@ -312,6 +313,7 @@ namespace Pulse
             double pos = tl.Position.TotalSeconds;
             if (musicPlaying && tl.LastUpdatedTime.Year > 2000) pos += Math.Max(0, (DateTimeOffset.Now - tl.LastUpdatedTime).TotalSeconds);
             pos = Math.Min(pos, musicLen);
+            musicPosBase = pos; musicPosTime = DateTime.Now;
 
             if (!musicSeekDrag)
             {
