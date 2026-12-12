@@ -42,7 +42,7 @@ for (const [key, [name, emoji_name]] of Object.entries(SOUNDS)) {
 // roles: the emoji in front of the name becomes the icon next to people's names; a few get a colour gradient
 const booster = guild.roles.find((r) => r.tags && 'premium_subscriber' in r.tags);
 const GRADIENT = [[/moderator/i, 0x3ba5ff, 0x7c5cff], [/partner$/i, 0x5865f2, 0x35d0c0], [/beta tester/i, 0x35d07f, 0xc6f04f],
-  [/laptop/i, 0x3498db, 0x6fe3ff], [/\bpc$/i, 0x9b59b6, 0x5b8cff], [/gamer/i, 0xe91e63, 0xff8a5c], [/music lover/i, 0xf1c40f, 0xff7ac6], [/night owl/i, 0x2f6fd0, 0xa48bfa],
+  [/laptop/i, 0x3498db, 0x6fe3ff], [/(?<!potato )pc$/i, 0x9b59b6, 0x5b8cff], [/gamer/i, 0xe91e63, 0xff8a5c], [/music lover/i, 0xf1c40f, 0xff7ac6], [/night owl/i, 0x2f6fd0, 0xa48bfa],
   [/fps hunter/i, 0xe67e22, 0xff4d4d], [/potato pc/i, 0xc27c0e, 0xf2d06b]];
 for (const r of guild.roles) {
   if (r.id === g || (r.managed && r !== booster)) continue;
