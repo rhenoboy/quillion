@@ -59,13 +59,13 @@ if (booster) await step('boosters channel', async () => {
     console.log('made the boosters channel');
   }
   ctx.ch.boosters = ch.id;
-  if ((await botMessages(ctx, 'boosters')).some((m) => m.embeds.length)) return;
+  const old = (await botMessages(ctx, 'boosters')).filter((m) => m.embeds.length).pop();
   const e = (n) => { const x = emojis.find((y) => y.name === n); return x ? `<:${x.name}:${x.id}>` : ''; };
-  await api('POST', `/channels/${ch.id}/messages`, { embeds: [{
+  await api(old ? 'PATCH' : 'POST', `/channels/${ch.id}/messages${old ? `/${old.id}` : ''}`, { embeds: [{
     title: '💎  Thank you for boosting!', color: 0xa48bfa, thumbnail: ctx.icon ? { url: ctx.icon } : undefined,
     description: 'Your boosts give this server its banner, emojis, stickers, the best call quality and our own link: **discord.gg/quillion**\n​',
     fields: [
-      field(`${e('q_diamond')}  What you get`, '› This private lounge with the team\n› A holographic name and the 💎 icon\n› First look at new Quillion features', false),
+      field(`${e('q_diamond')}  What you get`, '› This private lounge with the team\n› ${has('ENHANCED_ROLE_COLORS') ? 'A holographic name and the' : 'The'} 💎 icon next to your name\n› First look at new Quillion features', false),
       field(`${e('q_boost')}  Say what you think`, 'Tell us here what you would like to see next - we read everything.', false),
     ], footer: ctx.footer('You are awesome') }] });
 });
