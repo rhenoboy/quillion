@@ -1861,6 +1861,22 @@
                 </Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="18,14">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="🔍 App size" FontSize="14" FontWeight="SemiBold"/>
+                      <TextBlock Text="Make everything in Quillion smaller or bigger. Also with Ctrl and + or -, or Ctrl and the mouse wheel." Style="{StaticResource Small}" Margin="0,3,20,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                      <Button x:Name="BtnZoomOut" Style="{StaticResource Ghost}" Content="&#x2212;" FontSize="17" Width="42" Padding="0,5" AutomationProperties.Name="Smaller"/>
+                      <TextBlock x:Name="ZoomValue" Text="100%" FontSize="16" FontWeight="Bold" Width="62" TextAlignment="Center" VerticalAlignment="Center"/>
+                      <Button x:Name="BtnZoomIn" Style="{StaticResource Ghost}" Content="+" FontSize="17" Width="42" Padding="0,5" AutomationProperties.Name="Bigger"/>
+                      <Button x:Name="BtnZoomReset" Style="{StaticResource Ghost}" Content="Reset" Margin="8,0,0,0" Padding="14,7"/>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="18,14">
                   <StackPanel>
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

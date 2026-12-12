@@ -117,7 +117,7 @@ namespace Pulse
         }
 
         // ------------------------------------------------------------ cached pages (drawn once as a picture by the graphics card)
-        static BitmapCache NewCache() { return new BitmapCache { EnableClearType = true, SnapsToDevicePixels = true, RenderAtScale = 1 }; }
+        static BitmapCache NewCache() { return new BitmapCache { EnableClearType = true, SnapsToDevicePixels = true, RenderAtScale = uiZoom / 100.0 }; }
 
         void CachePage(string name)
         {

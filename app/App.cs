@@ -244,6 +244,7 @@ namespace Pulse
             }
             catch { }
 
+            SetupZoom();
             var wa = SystemParameters.WorkArea;
             if (win.Height > wa.Height - 20) win.Height = Math.Max(win.MinHeight, wa.Height - 20);
             if (win.Width > wa.Width - 20) win.Width = Math.Max(win.MinWidth, wa.Width - 20);
