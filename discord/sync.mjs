@@ -140,6 +140,26 @@ await ensureChannel('tiktok', '📱｜tiktok', /info/i, 'Every new Quillion TikT
   }
 }
 
+// 0j. member counter: a read-only channel right under #dont-type-here ("👥｜members-12"), kept up to date by the Worker.
+try {
+  const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
+  if (!all.some((c) => c.type === 0 && c.name.startsWith('👥'))) {
+    const list = await api('GET', `/guilds/${ctx.guild.id}/members?limit=1000`);
+    const total = list.filter((m) => !m.user.bot && (!m.premium_since || m.user.id === ctx.guild.owner_id)).length;
+    const trap = all.find((c) => c.id === ctx.ch['dont-type-here']), info = all.find((c) => c.type === 4 && /info/i.test(c.name));
+    const made = await api('POST', `/guilds/${ctx.guild.id}/channels`, { name: `👥｜members-${total}`, type: 0, parent_id: (trap && trap.parent_id) || undefined,
+      topic: 'The name of this channel is the live member counter, updated every 5 minutes.', permission_overwrites: info ? info.permission_overwrites : [] });
+    // right after the trap channel: renumber the channels that share its place
+    const same = all.filter((c) => c.type === 0 && trap && c.parent_id === trap.parent_id).sort((a, b) => a.position - b.position || (BigInt(a.id) > BigInt(b.id) ? 1 : -1)).map((c) => c.id);
+    same.splice(same.indexOf(trap && trap.id) + 1, 0, made.id);
+    await api('PATCH', `/guilds/${ctx.guild.id}/channels`, same.map((id, position) => ({ id, position })));
+    await api('POST', `/channels/${made.id}/messages`, { flags: 4096, embeds: [{ title: '👥  Live member counter', color: 0xa48bfa,
+      description: 'The **name of this channel** shows how big the Quillion community is.\nIt updates by itself every few minutes. Bring a friend: **discord.gg/quillion** ❤️' }] });
+    console.log(`Made the member counter: ${total}.`);
+    ctx = await context();
+  }
+} catch (e) { console.log(`::warning title=Member counter::${e.message.slice(0, 250)}`); }
+
 // 0g. voice: a VOICE category with a few calls anyone can join
 {
   const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);

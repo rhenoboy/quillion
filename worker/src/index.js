@@ -17,6 +17,7 @@ export default {
       await job('giveaways', () => giveawayJob(env));
       const minute = new Date(event.scheduledTime || Date.now()).getUTCMinutes();
       if (minute % 10 === 0) await job('counter', () => downloadCounter(env));
+      if (minute % 5 === 3) await job('members', () => memberCounter(env));
       if (minute % 5 === 2) await job('tiktok', () => tiktokWatch(env));
     })());
   },
@@ -443,10 +444,11 @@ async function welcomeNewMembers(env) {
         components: [row(btn(`ap:do:hide:${m.author.id}`, 'Make invisible', 2, '👻'), btn(`ap:do:ban:${m.author.id}`, 'Ban', 4, '🔨'))],
       });
   }
+  const size = await memberTotal(env, guild).catch(() => guild.approximate_member_count || 0);
   for (const [n, m] of joins.entries()) {
     const u = m.author, name = u.global_name || u.username;
     const avatar = u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=256` : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(u.id) >> 22n) % 6n)}.png`;
-    const nr = (guild.approximate_member_count || 0) - (joins.length - 1 - n);
+    const nr = size - (joins.length - 1 - n);
     await dapi(env, 'POST', `/channels/${chan}/messages`, {
       content: `Hey <@${u.id}>, welcome to **Quillion**! 🎉`,
       allowed_mentions: { users: [u.id] },
@@ -609,6 +611,27 @@ async function thankAddedIdeas(env) {
   }
 }
 
+// ------------------------------------------------------------ member counter ("👥｜members-12")
+/** The community size every counter of the bot uses. */
+async function memberTotal(env, guild) {
+  let total = 0, after = '0';
+  for (let page = 0; page < 10; page++) {
+    const list = await dapi(env, 'GET', `/guilds/${guild.id}/members?limit=1000&after=${after}`);
+    total += list.filter((m) => !m.user.bot && (!m.premium_since || m.user.id === guild.owner_id)).length;
+    if (list.length < 1000) break;
+    after = list[list.length - 1].user.id;
+  }
+  return total;
+}
+async function memberCounter(env) {
+  const cfg = await channels(env.REPO);
+  if (!cfg || !cfg.guild) return;
+  const chan = (await dapi(env, 'GET', `/guilds/${cfg.guild}/channels`)).find((c) => c.type === 0 && c.name.startsWith('👥'));
+  if (!chan) return;
+  const name = `👥｜members-${await memberTotal(env, await dapi(env, 'GET', `/guilds/${cfg.guild}`))}`;
+  if (chan.name !== name) await dapi(env, 'PATCH', `/channels/${chan.id}`, { name }, 'Member counter');
+}
+
 // ------------------------------------------------------------ download counter (a locked voice channel "⬇️ Downloads: 123")
 /** Every 10 minutes: all downloads of every release (PC + Android) into the counter channel's name (Discord allows 2 renames per 10 min). */
 async function downloadCounter(env) {
@@ -631,12 +654,13 @@ async function websitePost(env, cfg, rels, total) {
   const post = msgs.filter((m) => m.embeds && m.embeds[0] && /pages\.dev/.test(m.embeds[0].title || '')).pop();
   if (!post) return;
   const guild = await dapi(env, 'GET', `/guilds/${cfg.guild}?with_counts=true`);
+  const members = await memberTotal(env, guild).catch(() => guild.approximate_member_count);
   const latest = rels.find((r) => !r.draft), v = latest.tag_name.replace(/^v/i, '');
   const e = post.embeds[0];
   const fields = [
     { name: '📦  Newest version', value: `[v${v}](https://quillion-optimizer.pages.dev/changelog.html#v${v}) · <t:${Math.floor(Date.parse(latest.published_at) / 1000)}:R>`, inline: true },
     { name: '⬇️  Downloads', value: String(total), inline: true },
-    { name: '👥  Discord', value: `${guild.approximate_member_count} members · ${guild.approximate_presence_count} online`, inline: true },
+    { name: '👥  Discord', value: `${members} members · ${guild.approximate_presence_count} online`, inline: true },
   ];
   if (JSON.stringify(fields) === JSON.stringify((e.fields || []).map((f) => ({ name: f.name, value: f.value, inline: f.inline })))) return;
   await dapi(env, 'PATCH', `/channels/${ch}/messages/${post.id}`, { embeds: [{ ...e, fields }] });
