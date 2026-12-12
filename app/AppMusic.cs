@@ -436,9 +436,9 @@ namespace Pulse
                 if (musicSes != null) return;
                 if (st == null)
                 {
-                    if (cmd != "look") Log("Spotify did not respond: " + why, "warn");
+                    if (cmd != "look" && cmd != "time") Log("Spotify did not respond: " + why, "warn");
                     else if (key == musicTitleKey) MusicHelperDeezer(key);
-                    if (nr == musicAskNr && cmd != "look") MusicAsk("look", 0);
+                    if (nr == musicAskNr && cmd != "look" && cmd != "time") MusicAsk("look", 0);
                     return;
                 }
                 musicHelperOk = true;
@@ -450,7 +450,7 @@ namespace Pulse
                 if (same)
                 {
                     musicLookTries = 0;
-                    if (st.Len > 0) { musicTitleLen = st.Len; MusicTitleSetPos(st.Pos); }
+                    if (st.Len > 0) { musicTitleLen = st.Len; MusicTitleSetPos(st.PosNow); }
                     if (st.Album.Length > 0) musicTitleAlbum = st.Album;
                     if (cmd == "look") { var img = CoverFrom(st.Cover); if (img != null) MusicCover(img); else MusicHelperDeezer(key); }
                 }

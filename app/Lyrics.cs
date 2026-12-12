@@ -47,6 +47,18 @@ namespace Pulse
             return m.Success ? Regex.Unescape(m.Groups[1].Value) : "";
         }
 
+        static string Norm(string s) { return new string((s ?? "").ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray()); }
+
+        static string Get(WebClient wc, string url)
+        {
+            for (int i = 0; ; i++)
+            {
+                wc.Headers[HttpRequestHeader.UserAgent] = "Quillion (https://github.com/rhenoboy/quillion)";
+                try { return wc.DownloadString(url); }
+                catch (WebException) { if (i == 2) throw; Thread.Sleep(1500 * (i + 1)); } // busy or a hiccup: try again in a moment
+            }
+        }
+
         /// Null when there are no timed lyrics for this song. Throws when the internet or LRCLIB does not answer.
         public static List<LyricLine> Find(string title, string artist, string album, double seconds)
         {
@@ -58,20 +70,26 @@ namespace Pulse
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             using (var wc = new WebClient { Encoding = Encoding.UTF8 })
             {
-                foreach (var t in new[] { title, plain }.Distinct())
+                // slowed and sped-up versions have the same words: the times are stretched to the length of this version
+                bool tempo = Regex.IsMatch(title, @"slowed|sped|speed|nightcore|daycore|\d(\.\d+)?x", RegexOptions.IgnoreCase);
+                foreach (var url in new[] { "track_name=" + Uri.EscapeDataString(plain) + "&artist_name=" + Uri.EscapeDataString(first), "q=" + Uri.EscapeDataString(plain + " " + first) })
                 {
-                    wc.Headers[HttpRequestHeader.UserAgent] = "Quillion (https://github.com/rhenoboy/quillion)";
-                    string json = wc.DownloadString("https://lrclib.net/api/search?track_name=" + Uri.EscapeDataString(t) + "&artist_name=" + Uri.EscapeDataString(first));
-                    string best = null; double off = 4; // the same recording: at most 4 seconds longer or shorter
+                    string json = Get(wc, "https://lrclib.net/api/search?" + url);
+                    string best = null, other = null; double off = 4, otherLen = 0, otherOff = 1e9; // the same recording: at most 4 seconds longer or shorter
                     foreach (var item in Regex.Split(json, "(?<=\\}),(?=\\{\"id\")"))
                     {
-                        string lrc = Field(item, "syncedLyrics");
+                        string lrc = Field(item, "syncedLyrics"), by = Norm(Field(item, "artistName")), name = Norm(Field(item, "trackName"));
                         var d = Regex.Match(item, "\"duration\":([\\d.]+)");
                         if (lrc.Length == 0 || !d.Success) continue;
-                        double diff = seconds <= 0 ? 0 : Math.Abs(double.Parse(d.Groups[1].Value, CultureInfo.InvariantCulture) - seconds);
+                        if (!(by.Contains(Norm(first)) || Norm(artist).Contains(by) && by.Length > 2) || !(name.Contains(Norm(plain)) || Norm(plain).Contains(name) && name.Length > 2)) continue; // never another song
+                        double len = double.Parse(d.Groups[1].Value, CultureInfo.InvariantCulture), diff = seconds <= 0 ? 0 : Math.Abs(len - seconds);
                         if (diff < off) { off = diff; best = lrc; }
+                        else if (tempo && len > 30 && seconds / len > 0.6 && seconds / len < 1.7 && diff < otherOff) { other = lrc; otherLen = len; otherOff = diff; }
                     }
-                    if (best != null) { var l = Parse(best); if (l.Count > 2) return l; }
+                    var l = Parse(best ?? other);
+                    if (l.Count < 3) continue;
+                    if (best == null) { double f = seconds / otherLen; l = l.Select(x => new LyricLine { At = x.At * f, Text = x.Text }).ToList(); }
+                    return l;
                 }
             }
             return null;
@@ -211,6 +229,10 @@ namespace Pulse
         string lyricsKey = "", lyricsNote = "Turn it on and play a song.";
         int lyricsAt = -2, lyricsNr;
         DispatcherTimer lyricsTimer;
+        readonly Dictionary<string, List<LyricLine>> lyricsCache = new Dictionary<string, List<LyricLine>>(); // this session only
+        DispatcherTimer lyricsNoteTimer;
+        DateTime lyricsSync = DateTime.MinValue;
+        bool lyricsSyncPlaying;
         double musicPosBase; DateTime musicPosTime = DateTime.MinValue; // the exact song time, see MusicReadSession
 
         bool LyricsOn { get { return S("lyrics", "0") == "1"; } }
@@ -220,7 +242,7 @@ namespace Pulse
             InitToggle("LyricsToggle", "lyrics", false, LyricsChanged);
             InitSlider("LyricsSize", "LyricsSizeVal", "lyricsSize", 26, "", LyricsLook);
             InitSlider("LyricsBack", "LyricsBackVal", "lyricsBack", 25, "%", LyricsLook);
-            InitSlider("LyricsShift", "LyricsShiftVal", "lyricsShift", 0, "", () => { E<TextBlock>("LyricsShiftVal").Text = LyricsShiftText(); lyricsAt = -2; });
+            InitSlider("LyricsShift", "LyricsShiftVal", "lyricsTiming", 0, "", () => { E<TextBlock>("LyricsShiftVal").Text = LyricsShiftText(); lyricsAt = -2; });
             E<TextBlock>("LyricsShiftVal").Text = LyricsShiftText();
             foreach (var p in new[] { "top", "middle", "bottom" })
             {
@@ -228,6 +250,7 @@ namespace Pulse
                 E<Button>("Lyrics_" + p).Click += (s, e) => { if (lyricsWin != null && lyricsWin.Editing) LyricsEdit(false); Settings.Set("lyricsSpot", spot); LyricsLook(); LyricsSpots(); };
             }
             E<Button>("Lyrics_own").Click += (s, e) => LyricsEdit(!(lyricsWin != null && lyricsWin.Editing));
+            E<Button>("BtnLyricsTiming").Click += (s, e) => { E<Slider>("LyricsShift").Value = 0; Settings.Save(); };
             LyricsSpots(); LyricsUi();
         }
 
@@ -264,7 +287,7 @@ namespace Pulse
             LyricsSpots();
         }
 
-        string LyricsShiftText() { double v = SD("lyricsShift", 0) / 10; return (v > 0 ? "+" : "") + v.ToString("0.0", Inv) + " s"; }
+        string LyricsShiftText() { double v = SD("lyricsTiming", 0) / 10; return v == 0 ? "on time" : Math.Abs(v).ToString("0.0", Inv) + " s " + (v > 0 ? "earlier" : "later"); }
 
         void LyricsSpots()
         {
@@ -288,7 +311,7 @@ namespace Pulse
             LyricsTick(); LyricsUi();
         }
 
-        void LyricsUi() { E<TextBlock>("LyricsState").Text = lyricsNote; }
+        void LyricsUi() { E<TextBlock>("LyricsState").Text = lyricsNote; E<TextBlock>("LyricsTitle").Text = LyricsOn ? "Lyrics are on" : "Lyrics are off"; }
 
         void LyricsLook()
         {
@@ -317,6 +340,11 @@ namespace Pulse
         {
             if (selfTest || !LyricsOn) return;
             bool playing = musicPlaying && musicTrackKey != "" && !string.IsNullOrEmpty(musicNowTitle);
+            // running as another account: ask Spotify for the exact time again now and then, and right after play
+            // or pause - you may have skipped through the song in Spotify itself
+            if (musicSes == null && musicHelperOk && musicTitleSong != null && lyrics != null && playing &&
+                (!lyricsSyncPlaying || (DateTime.Now - lyricsSync).TotalSeconds > 8)) { lyricsSync = DateTime.Now; MusicAsk("time", 0); }
+            lyricsSyncPlaying = playing;
             if (!playing) { if (lyricsWin != null && lyricsWin.IsVisible) LyricsHide(); return; }
             if (musicTrackKey != lyricsKey)
             {
@@ -324,8 +352,10 @@ namespace Pulse
                 if (len <= 0 && (musicSes != null || (DateTime.Now - musicTitleStart).TotalSeconds < 4)) return; // the length arrives in a moment
                 string key = lyricsKey = musicTrackKey, title = musicNowTitle, artist = musicNowArtist ?? "";
                 int nr = ++lyricsNr;
-                lyrics = null; LyricsHide();
+                lyrics = null; LyricsHide(); lyricsSync = DateTime.Now.AddSeconds(-6); // check the time again 2 seconds into the song
                 if (string.Equals(artist, "Spotify", StringComparison.OrdinalIgnoreCase)) { lyricsNote = "Waiting for the next song."; LyricsUi(); return; }
+                List<LyricLine> known;
+                if (lyricsCache.TryGetValue(key, out known)) { LyricsFound(known, false, title); return; }
                 lyricsNote = "Looking for the lyrics of " + title + "..."; LyricsUi();
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
@@ -334,9 +364,8 @@ namespace Pulse
                     win.Dispatcher.BeginInvoke(new Action(() =>
                     {
                         if (nr != lyricsNr || key != musicTrackKey) return;
-                        lyrics = found;
-                        lyricsNote = found != null ? "Showing the lyrics of " + title + "." : failed ? "LRCLIB did not answer - the next song tries again." : "No timed lyrics found for " + title + ".";
-                        LyricsUi(); LyricsTick();
+                        if (!failed) { if (lyricsCache.Count > 40) lyricsCache.Clear(); lyricsCache[key] = found; }
+                        LyricsFound(found, failed, title);
                     }));
                 });
                 return;
@@ -345,10 +374,28 @@ namespace Pulse
             lyricsAt = -2;
             if (lyricsTimer == null)
             {
-                lyricsTimer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(120) };
+                lyricsTimer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(80) };
                 lyricsTimer.Tick += (s, e) => LyricsStep();
             }
             lyricsTimer.Start(); LyricsStep();
+        }
+
+        void LyricsFound(List<LyricLine> found, bool failed, string title)
+        {
+            lyrics = found;
+            lyricsNote = found != null ? "Showing the lyrics of " + title + "." : failed ? "LRCLIB did not answer - the next song tries again." : "No timed lyrics found for " + title + ".";
+            LyricsUi();
+            if (found != null) { LyricsTick(); return; }
+            // say it on the screen for a moment too, so you know why nothing shows up
+            if (lyricsWin == null) lyricsWin = NewLyricsWindow();
+            if (!lyricsWin.Editing) lyricsWin.SetLines(null, failed ? "Lyrics: no connection" : "No lyrics for this song", null, false);
+            lyricsWin.Show();
+            if (lyricsNoteTimer == null)
+            {
+                lyricsNoteTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                lyricsNoteTimer.Tick += (s, e) => { lyricsNoteTimer.Stop(); if (lyrics == null) LyricsHide(); };
+            }
+            lyricsNoteTimer.Stop(); lyricsNoteTimer.Start();
         }
 
         void LyricsStep()
@@ -356,7 +403,7 @@ namespace Pulse
             if (lyrics == null || !musicPlaying || musicTrackKey != lyricsKey) { LyricsHide(); return; }
             double t = SongTime();
             if (t < 0) return; // Quillion opened halfway the song and does not know the time yet
-            t += SD("lyricsShift", 0) / 10 + 0.15; // a hair early reads better
+            t += SD("lyricsTiming", 0) / 10 + 0.6; // just before it is sung, so you can read along
             int i = -1;
             while (i + 1 < lyrics.Count && lyrics[i + 1].At <= t) i++;
             if (i == lyricsAt) return;

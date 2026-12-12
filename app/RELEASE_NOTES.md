@@ -1,15 +1,7 @@
-### 🖼️ New: your own background
-- Use your own picture, video or GIF behind the glass panels - find it in *Settings › Your own background*
-- Pictures can move slowly, and you choose how dark the background is
-- Moving backgrounds stand still as soon as you use another window or a game
-- A still picture works with the normal 75 MB; a moving picture needs 150 MB, a video or GIF 300 MB (one button sets it up)
-
-### 🎤 New: lyrics overlay
-- The words of your Spotify song on top of your game, line by line with the music - find it in *Gaming › FPS Overlay*
-- Drag them to any spot, pick the size, and make the background as see-through as you like
-- Ctrl + Shift + L shows or hides them
-- Lyrics come from LRCLIB, a free and open database; the artist and song name are only sent while this is on
-
-### 🔧 Also better
-- "Show what's playing" in the FPS overlay now also works when Quillion runs as administrator
-- These were ideas from our Discord - thank you, and keep them coming!
+<!-- silent -->
+### 🎤 Lyrics: own tab and better timing
+- Lyrics now has its own tab: *Gaming › Lyrics*
+- The words appear just before they are sung, and stay in time when you pause or skip through a song
+- The timing slider is clear now (later or earlier, with a reset button) and starts at "on time" again
+- Finds lyrics for slowed and sped-up versions too, when the original song has them
+- Shows "No lyrics for this song" for a moment, so you know why nothing appears

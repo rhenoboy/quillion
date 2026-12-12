@@ -27,6 +27,9 @@ namespace Pulse
         public double Pos, Len;
         public string Title = "", Artist = "", Album = "";
         public byte[] Cover;
+        public DateTime Measured;
+        /// The song time right now: the answer is a moment old when it arrives.
+        public double PosNow { get { return Pos + (Playing ? Math.Max(0, Math.Min(10, (DateTime.UtcNow - Measured).TotalSeconds)) : 0); } }
     }
 
     static class MediaHelper
@@ -65,7 +68,7 @@ namespace Pulse
             if (cmd == "shuffle") Wait(s.TryChangeShuffleActiveAsync(!shuffle));
             else if (cmd == "repeat") Wait(s.TryChangeAutoRepeatModeAsync(repeat == RepeatMode.None ? RepeatMode.List : repeat == RepeatMode.List ? RepeatMode.Track : RepeatMode.None));
             else if (cmd == "seek") Wait(s.TryChangePlaybackPositionAsync((long)(double.Parse(args[3], CultureInfo.InvariantCulture) * 10000000)));
-            if (cmd != "look") // Spotify needs a moment: wait until the change shows up, then report what is really on
+            if (cmd != "look" && cmd != "time") // Spotify needs a moment: wait until the change shows up, then report what is really on
                 for (int i = 0; i < 12; i++)
                 {
                     Thread.Sleep(100);
@@ -79,6 +82,7 @@ namespace Pulse
             bool playing = pb.PlaybackStatus == GsmStatus.Playing;
             double len = Math.Max(0, (tl.EndTime - tl.StartTime).TotalSeconds), pos = tl.Position.TotalSeconds;
             if (playing && tl.LastUpdatedTime.Year > 2000) pos += Math.Max(0, (DateTimeOffset.Now - tl.LastUpdatedTime).TotalSeconds);
+            long measured = DateTime.UtcNow.Ticks;
             var p = Wait(s.TryGetMediaPropertiesAsync());
             string cover = "";
             if (cmd == "look" && p.Thumbnail != null)
@@ -101,7 +105,7 @@ namespace Pulse
             File.WriteAllLines(file + ".tmp", new[] {
                 playing ? "1" : "0", pb.IsShuffleActive.HasValue && pb.IsShuffleActive.Value ? "1" : "0",
                 ((int)(pb.AutoRepeatMode.HasValue ? pb.AutoRepeatMode.Value : RepeatMode.None)).ToString(ci),
-                pos.ToString(ci), len.ToString(ci), b64(p.Title), b64(p.Artist), b64(p.AlbumTitle), cover });
+                pos.ToString(ci), len.ToString(ci), b64(p.Title), b64(p.Artist), b64(p.AlbumTitle), cover, measured.ToString(ci) });
             File.Move(file + ".tmp", file);
             return 0;
         }
@@ -161,7 +165,7 @@ namespace Pulse
                         var l = File.ReadAllLines(file); var ci = CultureInfo.InvariantCulture;
                         Func<string, string> text = x => Encoding.UTF8.GetString(Convert.FromBase64String(x));
                         st = new MediaState { Playing = l[0] == "1", Shuffle = l[1] == "1", Repeat = int.Parse(l[2], ci), Pos = double.Parse(l[3], ci), Len = double.Parse(l[4], ci),
-                            Title = text(l[5]), Artist = text(l[6]), Album = text(l[7]), Cover = l[8].Length > 0 ? Convert.FromBase64String(l[8]) : null };
+                            Title = text(l[5]), Artist = text(l[6]), Album = text(l[7]), Cover = l[8].Length > 0 ? Convert.FromBase64String(l[8]) : null, Measured = new DateTime(long.Parse(l[9], ci), DateTimeKind.Utc) };
                     }
                 }
                 catch (Exception ex) { why = ex.Message; st = null; }
