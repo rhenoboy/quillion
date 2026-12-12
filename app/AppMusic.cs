@@ -195,6 +195,15 @@ namespace Pulse
                 if (musicSes != null && MusicSessionCmd(what)) return;
                 // Windows does not list Spotify as playing yet: talk to the Spotify window directly
                 if (!Spotify.Running) { if (what == "play") MusicStartHidden(); return; }
+                if (what == "shuffle" || what == "repeat")
+                {
+                    // show it right away; the helper reports what Spotify really did
+                    if (what == "shuffle") musicShuffle = !musicShuffle;
+                    else musicRepeat = musicRepeat == RepeatMode.None ? RepeatMode.List : musicRepeat == RepeatMode.List ? RepeatMode.Track : RepeatMode.None;
+                    MusicPageUi();
+                    MusicAsk(what, 0);
+                    return;
+                }
                 int cmd = what == "play" ? Spotify.CmdPlayPause : what == "next" ? Spotify.CmdNext : what == "prev" ? Spotify.CmdPrev : 0;
                 if (cmd != 0) Spotify.AppCommand(cmd);
                 if (what == "play") { musicPlaying = !musicPlaying; MusicPlayGlyph(); musicTitleHold = DateTime.Now.AddSeconds(1.5); } // show it right away; the title confirms it
@@ -231,7 +240,7 @@ namespace Pulse
         void MusicSeekTo(double sec)
         {
             var s = musicSes;
-            if (s == null) return;
+            if (s == null) { if (musicHelperOk) { MusicTitleSetPos(sec); MusicAsk("seek", sec); } return; }
             try { WinRt.Then(s.TryChangePlaybackPositionAsync((long)(sec * 10000000)), win.Dispatcher, ok => MusicSoon()); }
             catch { }
         }
@@ -400,7 +409,8 @@ namespace Pulse
                 musicTitlePausedAt = musicPlaying ? DateTime.MinValue : now;
                 MusicCover(null);
                 MusicTrackChanged(song, artist, "");
-                MusicTitleDetails(song, artist, key);
+                // ask Spotify itself for the cover and the exact time; Deezer is the backup
+                if (selfTest) MusicTitleDetails(song, artist, key); else MusicAsk("look", 0);
             }
             if (!musicPlaying && musicTitlePausedAt == DateTime.MinValue) musicTitlePausedAt = now;
             else if (musicPlaying && musicTitlePausedAt != DateTime.MinValue) { musicTitlePaused += (now - musicTitlePausedAt).TotalSeconds; musicTitlePausedAt = DateTime.MinValue; }
@@ -410,6 +420,71 @@ namespace Pulse
         DateTime musicTitleStart, musicTitlePausedAt = DateTime.MinValue;
         double musicTitlePaused, musicTitleLen;
         bool musicTitleStartKnown;
+
+        // ---- shuffle, repeat, seek, cover and exact time through the helper (see MediaHelper.cs)
+        bool musicHelperOk;
+        int musicAskNr, musicLookTries;
+
+        void MusicAsk(string cmd, double value)
+        {
+            int nr = ++musicAskNr;
+            string key = musicTitleKey;
+            MediaHelper.Ask(cmd, value, win.Dispatcher, (st, why) =>
+            {
+                if (musicSes != null) return;
+                if (st == null)
+                {
+                    if (cmd != "look") Log("Spotify did not respond: " + why, "warn");
+                    else if (key == musicTitleKey) MusicHelperDeezer(key);
+                    if (nr == musicAskNr && cmd != "look") MusicAsk("look", 0);
+                    return;
+                }
+                musicHelperOk = true;
+                if (nr != musicAskNr && cmd != "look") return; // clicked again meanwhile: the last answer counts
+                musicShuffle = st.Shuffle;
+                musicRepeat = (RepeatMode)st.Repeat;
+                string now = st.Title + "\u0001" + st.Artist;
+                bool same = key == musicTitleKey && (now == key || key.StartsWith(st.Title + "\u0001", StringComparison.Ordinal));
+                if (same)
+                {
+                    musicLookTries = 0;
+                    if (st.Len > 0) { musicTitleLen = st.Len; MusicTitleSetPos(st.Pos); }
+                    if (st.Album.Length > 0) musicTitleAlbum = st.Album;
+                    if (cmd == "look") { var img = CoverFrom(st.Cover); if (img != null) MusicCover(img); else MusicHelperDeezer(key); }
+                }
+                else if (cmd == "look" && key == musicTitleKey)
+                {
+                    // Spotify reported the previous song: look again in a moment
+                    if (++musicLookTries > 3) { musicLookTries = 0; MusicHelperDeezer(key); }
+                    else { var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; t.Tick += (s, e) => { t.Stop(); if (key == musicTitleKey) MusicAsk("look", 0); }; t.Start(); }
+                }
+                if (E<FrameworkElement>("PageMusic").Visibility == Visibility.Visible) MusicPageUi();
+            });
+        }
+
+        void MusicHelperDeezer(string key)
+        {
+            int i = key.IndexOf('\u0001');
+            if (i > 0) MusicTitleDetails(key.Substring(0, i), key.Substring(i + 1), key);
+        }
+
+        void MusicTitleSetPos(double sec)
+        {
+            musicTitleStart = DateTime.Now.AddSeconds(-sec); musicTitlePaused = 0; musicTitleStartKnown = true;
+            musicTitlePausedAt = musicPlaying ? DateTime.MinValue : DateTime.Now;
+        }
+
+        static BitmapImage CoverFrom(byte[] data)
+        {
+            if (data == null || data.Length == 0) return null;
+            try
+            {
+                var bi = new BitmapImage();
+                bi.BeginInit(); bi.CacheOption = BitmapCacheOption.OnLoad; bi.DecodePixelWidth = 240; bi.StreamSource = new MemoryStream(data); bi.EndInit(); bi.Freeze();
+                return bi;
+            }
+            catch { return null; }
+        }
 
         double MusicTitlePos()
         {
@@ -475,8 +550,11 @@ namespace Pulse
                 {
                     double pos = MusicTitlePos();
                     seek.Maximum = Math.Max(1, musicTitleLen);
-                    seek.Value = musicTitleStartKnown && musicTitleLen > 0 ? pos : 0;
-                    E<TextBlock>("MusicPos").Text = musicTitleStartKnown ? Clock(pos) : "--:--";
+                    if (!musicSeekDrag)
+                    {
+                        seek.Value = musicTitleStartKnown && musicTitleLen > 0 ? pos : 0;
+                        E<TextBlock>("MusicPos").Text = musicTitleStartKnown ? Clock(pos) : "--:--";
+                    }
                     E<TextBlock>("MusicLen").Text = musicTitleLen > 0 ? Clock(musicTitleLen) : "--:--";
                 }
                 else { seek.Value = 0; E<TextBlock>("MusicPos").Text = "0:00"; E<TextBlock>("MusicLen").Text = "0:00"; musicPlaying = false; }
@@ -484,11 +562,12 @@ namespace Pulse
                 if (musicTrackKey == "") MusicCover(null);
             }
             E<FrameworkElement>("MusicControls").IsEnabled = installed && musicRunning;
-            E<Button>("MusicShuffle").IsEnabled = E<Button>("MusicRepeat").IsEnabled = E<Slider>("MusicSeek").IsEnabled = hasSes;
-            MusicAccent(E<Button>("MusicShuffle"), hasSes && musicShuffle);
+            E<Button>("MusicShuffle").IsEnabled = E<Button>("MusicRepeat").IsEnabled = E<Slider>("MusicSeek").IsEnabled = hasSes || musicHelperOk && musicTitleSong != null;
+            bool helper = musicHelperOk && musicTitleSong != null;
+            MusicAccent(E<Button>("MusicShuffle"), (hasSes || helper) && musicShuffle);
             var rep = E<Button>("MusicRepeat");
             rep.Content = musicRepeat == RepeatMode.Track ? "" : "";
-            MusicAccent(rep, hasSes && musicRepeat != RepeatMode.None);
+            MusicAccent(rep, (hasSes || helper) && musicRepeat != RepeatMode.None);
 
             if (musicTick % 2 == 1 || !hasSes)
             {

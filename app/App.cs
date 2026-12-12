@@ -26,8 +26,8 @@ using IOPath = System.IO.Path;
 [assembly: AssemblyCompany("Quillion contributors")]
 [assembly: AssemblyProduct("Quillion")]
 [assembly: AssemblyCopyright("Copyright (c) The Quillion contributors - MIT license")]
-[assembly: AssemblyVersion("2.6.0.0")]
-[assembly: AssemblyFileVersion("2.6.0.0")]
+[assembly: AssemblyVersion("2.6.1.0")]
+[assembly: AssemblyFileVersion("2.6.1.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace Pulse
@@ -35,7 +35,7 @@ namespace Pulse
     public partial class PulseApp
     {
         const string AppName = "Quillion";
-        const string Version = "2.6.0";
+        const string Version = "2.6.1";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Launcher", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Support" };
 
@@ -88,6 +88,7 @@ namespace Pulse
         [STAThread]
         public static int Main(string[] args)
         {
+            if (args.Length > 2 && args[0] == "--media") return MediaHelper.Run(args); // a moment as the desktop user, see MediaHelper.cs
             if (args.Length > 1 && args[0] == "--scantest")
             {
                 var sw = Stopwatch.StartNew();

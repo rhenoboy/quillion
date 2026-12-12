@@ -1,5 +1,5 @@
 // Runs when a GitHub release is published: posts the download (with the .exe), the changelog and an announcement.
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { api, context, field, removeOldPlainPosts, botMessages, allowBotToPost, RED, GREEN } from './lib.mjs';
 
 const ev = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
@@ -76,12 +76,20 @@ const jump = posted ? `https://discord.com/channels/${ctx.guild.id}/${ch.downloa
 // 2. changelog (kept as history)
 if (ch.changelog && !downloadsOnly) {
   await removeOldPlainPosts(ctx, 'changelog', ['# 📝 Quillion v']);
-  await api('POST', `/channels/${ch.changelog}/messages`, { embeds: [{
+  const post = { embeds: [{
     title: `📝  Quillion v${ver}`, color: GREEN, timestamp: when, url: rel.html_url,
     description: changes.length ? '​' : (rel.body || `A new version is out - see ${L('downloads')}.`).slice(0, 4000),
     fields: [...changes, field('​', `[**Download v${ver}**](${jump})`)],
     footer: footer(),
-  }], components: siteButtons(ver) });
+  }], components: siteButtons(ver) };
+  // a before/after video for this version (site/video/v2.6.1.mp4) goes along with the changelog
+  const video = new URL(`../site/video/v${ver}.mp4`, import.meta.url);
+  if (existsSync(video)) {
+    const name = `Quillion-v${ver}-before-after.mp4`, form = new FormData();
+    form.append('payload_json', JSON.stringify({ ...post, attachments: [{ id: 0, filename: name }] }));
+    form.append('files[0]', new Blob([readFileSync(video)], { type: 'video/mp4' }), name);
+    await api('POST', `/channels/${ch.changelog}/messages`, null, form);
+  } else await api('POST', `/channels/${ch.changelog}/messages`, post);
   console.log('Changelog posted.');
 }
 

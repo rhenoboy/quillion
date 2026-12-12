@@ -297,7 +297,8 @@ namespace Pulse
                 win.Dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (musicTrackKey != key || musicSes != null) return; // the song changed meanwhile
-                    musicTitleLen = len; musicTitleAlbum = album;
+                    if (musicTitleLen <= 0) musicTitleLen = len;
+                    if (musicTitleAlbum.Length == 0) musicTitleAlbum = album;
                     if (img != null) MusicCover(img);
                     MusicPushOverlay();
                     if (E<FrameworkElement>("PageMusic").Visibility == Visibility.Visible) MusicPageUi();

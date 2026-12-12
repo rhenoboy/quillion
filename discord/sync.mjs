@@ -335,7 +335,7 @@ const posts = [
       field('✅  Why it is safe', [
         '› **Open source:** every line of code is public on GitHub - ' + L('open-source'),
         '› **Built by GitHub, not on someone\'s PC:** every download is made by GitHub straight from that public code',
-        '› **No hidden internet:** only your game avatar (when you type your name), music artist photos and once a day the newest version number',
+        '› **No hidden internet:** only your game avatar (when you type your name), music artist photos and song covers (from Deezer) and once a day the newest version number',
         '› **No accounts, no tracking, no remote control** - and you can undo every change',
       ].join('\n')),
     ],

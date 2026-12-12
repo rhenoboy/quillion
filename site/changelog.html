@@ -22,6 +22,7 @@
   .rel-top .date { color: var(--mute); font-size: 14px; }
   .badge { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; color: #fff; background: var(--grad); }
   .rel-top .dl { margin-left: auto; color: var(--mute); font-size: 13px; }
+  .rel-card video { width: 100%; display: block; margin-top: 18px; border-radius: 14px; border: 1px solid var(--line2); background: #000; }
   .notes h3 { font-size: 16px; margin: 20px 0 8px; }
   .notes ul { margin: 0; padding-left: 20px; color: #c3c7da; }
   .notes li { margin: 6px 0; }
@@ -139,7 +140,11 @@
   }
 
   // ---------- every release, straight from GitHub
-  fetch('https://api.github.com/repos/rhenoboy/quillion/releases?per_page=100').then((r) => r.ok ? r.json() : Promise.reject()).then((rels) => {
+  // versions with a before/after video: video/index.json
+  Promise.all([
+    fetch('https://api.github.com/repos/rhenoboy/quillion/releases?per_page=100').then((r) => r.ok ? r.json() : Promise.reject()),
+    fetch('video/index.json').then((r) => r.ok ? r.json() : []).catch(() => []),
+  ]).then(([rels, videos]) => {
     rels = rels.filter((r) => !r.draft);
     const total = rels.reduce((n, r) => n + r.assets.reduce((m, a) => m + a.download_count, 0), 0);
     $('#count').textContent = rels.length + ' versions released';
@@ -151,6 +156,7 @@
       const date = new Date(r.published_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
       return `<article class="rel-item r${n ? '' : ' latest'}" id="v${esc(v)}"><div class="rel-card">
         <div class="rel-top"><h2>Version ${esc(v)}</h2>${n ? '' : '<span class="badge">Latest</span>'}<span class="date">${date}</span><span class="dl">${dl} download${dl === 1 ? '' : 's'}</span></div>
+        ${videos.includes(v) ? `<video controls playsinline preload="metadata" src="video/v${esc(v)}.mp4" aria-label="Before and after video of version ${esc(v)}"></video>` : ''}
         <div class="notes">${md(r.body)}</div></div></article>`;
     }).join('');
     // a link like changelog.html#v2.6.0 jumps to that version

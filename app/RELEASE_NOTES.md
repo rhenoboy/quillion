@@ -1,21 +1,8 @@
-### ✨ Smooth like never before
-- Smooth scrolling: the mouse wheel now glides instead of jumping from step to step
-- Cards glide in softly as they scroll into view, and pages slide in when you switch
-- Turn it off any time in *Settings › Page animations*
+### 🎵 Music player fixed (Quillion as administrator)
+- Before: no cover, no album and no song time. After: all of them are back, straight from Spotify
+- Before: shuffle and repeat did nothing. After: both work, and you can drag the song time too
+- Recently played now also works as administrator, and Spotify's own ads no longer end up in it
+- If Spotify gives no cover, Quillion looks it up on Deezer (only the artist and song name are sent)
 
-### ⚡ New: Smoothness & RAM
-- A slider at the bottom of *Settings*: choose how much RAM Quillion may use, from 75 MB (default, as before) up to 1 GB
-- 150 MB and up: your graphics card draws Quillion for about 60 FPS animations
-- 300 MB and up: no memory trimming while you use it, and pages glide as one picture while you scroll
-- 600 MB and 1 GB: animations at your screen's full refresh rate, the highest quality and the softest motion
-
-### 🎞️ New: Frame Gen with Lossless Scaling
-- Have Lossless Scaling (a separate app on Steam)? Quillion finds it, sets it up for your PC and turns frame gen on when your game is in front
-- New 🎞️ button in the launcher: Boost & play with Frame Gen
-- Works best with a stronger graphics card - on laptop graphics it can cost more FPS than it gives
-
-### 〰️ New: Smooth Play
-- Turns on Windows' variable refresh rate and the optimizations for windowed games - find it in *Gaming › Game Boost*
-
-### 🌐 Quillion has a website
-- quillion-optimizer.pages.dev - features, screenshots, FAQ and the download
+### 🧪 Stress tested
+- Over 3,000 random page switches and scrolls, also with the 150 MB and 1 GB settings: no crashes, no freezes, no memory leaks
