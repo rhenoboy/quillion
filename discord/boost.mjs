@@ -81,4 +81,18 @@ if (booster) await step('boosters channel', async () => {
       field(`${e('q_mic')}  Say what you think`, 'Tell us here what you would like to see next - we read everything.', false),
     ], footer: ctx.footer('You are awesome') }] });
 });
+// The QLN tag news: posted once, silently. The date makes sure it can never come back later.
+if (Date.now() < Date.parse('2026-12-14')) await step('tag news', async () => {
+  const title = '⚡  Our own server tag: QLN';
+  if ((await botMessages(ctx, 'announcements')).some((m) => m.embeds.some((x) => x.title === title))) return;
+  await api('POST', `/channels/${ctx.ch.announcements}/messages`, { flags: 4096, allowed_mentions: { parse: [] }, embeds: [{
+    title, color: 0xa48bfa, thumbnail: ctx.icon ? { url: ctx.icon } : undefined,
+    description: 'Thanks to everyone who boosted, Quillion now has its own tag. Wear it and ⚡ **QLN** shows next to your name in every server.',
+    fields: [
+      field('🏷️  How to wear it', 'Discord settings › **Profiles** › **Server Tag** › pick **Quillion**', false),
+      field('✨  Also new', '› 12 emojis, 4 stickers and 4 soundboard sounds\n› Colour gradients and icons for the roles\n› The best call quality Discord has\n› A private lounge for boosters', false),
+      field('🔗  Invite your friends', '**discord.gg/quillion**', false),
+    ], footer: ctx.footer('Thank you for boosting') }] });
+  console.log('tag news posted');
+});
 console.log('Boost perks done.');
