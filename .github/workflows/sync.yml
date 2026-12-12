@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: 20
       - run: node discord/sync.mjs
+      - run: node discord/boost.mjs
       - name: Save the channel list for the bot
         run: |
           git config user.name "quillion-bot"
