@@ -185,7 +185,7 @@ namespace Pulse
         void LyricsSpots()
         {
             foreach (var p in new[] { "top", "middle", "bottom" })
-                E<Button>("Lyrics_" + p).SetResourceReference(Control.BorderBrushProperty, S("lyricsSpot", "bottom") == p ? "Accent" : "Line");
+                E<Button>("Lyrics_" + p).Style = (Style)win.FindResource(S("lyricsSpot", "bottom") == p ? "Primary" : "Ghost");
         }
 
         void LyricsHotkey()
