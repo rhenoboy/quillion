@@ -1,0 +1,28 @@
+# Every hour: the bugs and ideas from Discord, encrypted, on the "feedback" branch (always one commit, no history).
+name: Collect feedback
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['discord/feedback.mjs', 'discord/feedback-key.pub.pem', '.github/workflows/feedback.yml']
+permissions:
+  contents: write
+concurrency: feedback
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        run: node discord/feedback.mjs
+      - run: |
+          cp feedback.enc.json "$RUNNER_TEMP/"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan feedback && git rm -rfq . && cp "$RUNNER_TEMP/feedback.enc.json" .
+          git add feedback.enc.json && git commit -qm "Encrypted feedback" && git push -qf origin feedback
