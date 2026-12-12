@@ -19,6 +19,9 @@ if (!apk && process.env.GITHUB_REPOSITORY) {
 
 const ctx = await context();
 const downloadsOnly = process.env.DOWNLOADS_ONLY === '1'; // only replace the download post (a fixed file), no new changelog/announcement
+// "<!-- no ping -->" in the release notes (or NO_PING=1): post everything, but nobody gets a ping or a notification
+const quiet = process.env.NO_PING === '1' || /<!--\s*no ping\s*-->/i.test(rel.body || '');
+const flags = quiet ? 4096 : 0; // 4096 = Discord's own @silent
 const { L, footer, icon, ch } = ctx;
 const when = new Date().toISOString();
 await allowBotToPost(ctx, ['downloads', 'changelog', 'announcements']);
@@ -64,7 +67,7 @@ if (ch.downloads) {
   const form = new FormData();
   const attachments = [{ id: 0, filename: 'Quillion Setup.exe' }];
   if (apkFile) attachments.push({ id: 1, filename: 'Quillion.apk' });
-  form.append('payload_json', JSON.stringify({ embeds: [embed], attachments, components: siteButtons(ver) }));
+  form.append('payload_json', JSON.stringify({ embeds: [embed], attachments, flags, components: siteButtons(ver) }));
   form.append('files[0]', new Blob([file]), 'Quillion Setup.exe');
   if (apkFile) form.append('files[1]', new Blob([apkFile]), 'Quillion.apk');
   var posted = await api('POST', `/channels/${ch.downloads}/messages`, null, form);
@@ -76,7 +79,7 @@ const jump = posted ? `https://discord.com/channels/${ctx.guild.id}/${ch.downloa
 // 2. changelog (kept as history)
 if (ch.changelog && !downloadsOnly) {
   await removeOldPlainPosts(ctx, 'changelog', ['# 📝 Quillion v']);
-  const post = { embeds: [{
+  const post = { flags, embeds: [{
     title: `📝  Quillion v${ver}`, color: GREEN, timestamp: when, url: rel.html_url,
     description: changes.length ? '​' : (rel.body || `A new version is out - see ${L('downloads')}.`).slice(0, 4000),
     fields: [...changes, field('​', `[**Download v${ver}**](${jump})`)],
@@ -98,8 +101,8 @@ if (ch.changelog && !downloadsOnly) {
 // 3. announcement
 if (ch.announcements && !downloadsOnly) {
   const top = changes.length ? changes[0].value.split('\n').slice(0, 3).join('\n') + '\n\n' : '';
-  const ping = ctx.guild.roles.find((r) => /update pings/i.test(r.name)); // members who asked for a ping in #roles
-  await api('POST', `/channels/${ch.announcements}/messages`, { content: ping ? `<@&${ping.id}>` : undefined, allowed_mentions: { roles: ping ? [ping.id] : [] }, embeds: [{
+  const ping = quiet ? null : ctx.guild.roles.find((r) => /update pings/i.test(r.name)); // members who asked for a ping in #roles
+  await api('POST', `/channels/${ch.announcements}/messages`, { flags, content: ping ? `<@&${ping.id}>` : undefined, allowed_mentions: { roles: ping ? [ping.id] : [] }, embeds: [{
     title: `🚀  Quillion v${ver} is out!`, color: RED, timestamp: when, url: jump,
     description: `${top ? 'Highlights:\n' + top : ''}📥 **Download:** ${L('downloads')}\n📝 **Everything new:** ${L('changelog')}`,
     footer: footer(),
