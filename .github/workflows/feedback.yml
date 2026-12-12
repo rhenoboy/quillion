@@ -1,8 +1,8 @@
-# Every hour: the bugs and ideas from Discord, encrypted, on the "feedback" branch (always one commit, no history).
+# Every half hour: the bugs and ideas from Discord, encrypted, on the "feedback" branch (always one commit, no history).
 name: Collect feedback
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '7,37 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
