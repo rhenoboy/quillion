@@ -16,7 +16,9 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Input;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Threading;
 
 namespace Pulse
@@ -84,6 +86,8 @@ namespace Pulse
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, int flags);
+        [StructLayout(LayoutKind.Sequential)] struct R { public int l, t, r, b; }
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
         [StructLayout(LayoutKind.Sequential)] struct MonInfo { public int size, l, t, r, b, wl, wt, wr, wb, flags; }
         [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr m, ref MonInfo mi);
 
@@ -92,6 +96,43 @@ namespace Pulse
         readonly Border box;
         readonly DispatcherTimer keep;
         public string Spot = "bottom";
+        public double X = 0.5, Y = 0.8; // own spot: the middle of the text, as a part of the screen
+        public bool Editing { get; private set; }
+        public event Action Moved;
+        public event Action<int> Wheel;
+        double backNow;
+
+        /// On: the text can be dragged with the mouse. Off: clicks go to the game again.
+        public void Edit(bool on)
+        {
+            Editing = on;
+            IsHitTestVisible = on; Cursor = on ? Cursors.SizeAll : null;
+            IntPtr h = new WindowInteropHelper(this).Handle;
+            if (h != IntPtr.Zero) { int s = GetWindowLong(h, -20); SetWindowLong(h, -20, on ? s & ~0x20 : s | 0x20); }
+            box.BorderThickness = new Thickness(on ? 2 : 0); box.BorderBrush = Brushes.White;
+            Paint();
+        }
+
+        void Paint()
+        {
+            // while dragging always a little visible, or the mouse would fall straight through
+            box.Background = new SolidColorBrush(Color.FromArgb((byte)(Math.Max(backNow, Editing ? 0.35 : 0) * 255), 8, 8, 12));
+        }
+
+        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+        {
+            if (!Editing) return;
+            try { DragMove(); } catch { return; }
+            IntPtr h = new WindowInteropHelper(this).Handle;
+            R r; var mi = new MonInfo(); mi.size = Marshal.SizeOf(typeof(MonInfo));
+            if (!GetWindowRect(h, out r) || !GetMonitorInfo(MonitorFromWindow(h, 2), ref mi)) return;
+            X = Math.Max(0, Math.Min(1, ((r.l + r.r) / 2.0 - mi.l) / (mi.r - mi.l)));
+            Y = Math.Max(0, Math.Min(1, ((r.t + r.b) / 2.0 - mi.t) / (mi.b - mi.t)));
+            Spot = "own";
+            if (Moved != null) Moved();
+        }
+
+        protected override void OnMouseWheel(MouseWheelEventArgs e) { if (Editing && Wheel != null) Wheel(e.Delta > 0 ? 2 : -2); }
 
         static TextBlock Line(double opacity)
         {
@@ -112,7 +153,7 @@ namespace Pulse
             SourceInitialized += (s, e) =>
             {
                 IntPtr h = new WindowInteropHelper(this).Handle;
-                SetWindowLong(h, -20, GetWindowLong(h, -20) | 0x20 | 0x80 | 0x08000000 | 0x80000); // click-through, like the FPS overlay
+                SetWindowLong(h, -20, GetWindowLong(h, -20) | (Editing ? 0 : 0x20) | 0x80 | 0x08000000 | 0x80000); // click-through, like the FPS overlay
                 Place();
             };
             SizeChanged += (s, e) => Place();
@@ -126,7 +167,9 @@ namespace Pulse
         {
             now.FontSize = size; prev.FontSize = next.FontSize = Math.Max(11, size * 0.62);
             prev.MaxWidth = now.MaxWidth = next.MaxWidth = Math.Max(600, size * 34);
-            box.Background = new SolidColorBrush(Color.FromArgb((byte)(back * 255), 8, 8, 12));
+            backNow = back; Paint();
+            // see-through: a dark edge around the letters keeps them readable on bright games
+            box.Child.Effect = back < 0.5 ? new DropShadowEffect { Color = Colors.Black, BlurRadius = 5, ShadowDepth = 0, Opacity = 1, RenderingBias = RenderingBias.Performance } : null;
         }
 
         public void SetLines(string a, string b, string c, bool animate)
@@ -144,13 +187,20 @@ namespace Pulse
         {
             IntPtr h = new WindowInteropHelper(this).Handle;
             var src = PresentationSource.FromVisual(this);
-            if (h == IntPtr.Zero || src == null) return;
+            if (h == IntPtr.Zero || src == null || Editing && IsMouseCaptured) return;
             var mi = new MonInfo(); mi.size = Marshal.SizeOf(typeof(MonInfo));
-            if (!GetMonitorInfo(MonitorFromWindow(GetForegroundWindow(), 1), ref mi)) return;
+            if (!GetMonitorInfo(MonitorFromWindow(Editing ? h : GetForegroundWindow(), 1), ref mi)) return;
             var m = src.CompositionTarget.TransformToDevice;
             int w = (int)(ActualWidth * m.M11), tall = (int)(ActualHeight * m.M22), full = mi.b - mi.t;
             int y = Spot == "top" ? mi.t + full / 14 : Spot == "middle" ? mi.t + (int)(full * 0.62) : mi.b - tall - full / 9;
-            SetWindowPos(h, IntPtr.Zero, mi.l + (mi.r - mi.l - w) / 2, y, 0, 0, 0x0001 | 0x0004 | 0x0010);
+            int x = mi.l + (mi.r - mi.l - w) / 2;
+            if (Spot == "own")
+            {
+                // the middle stays put when a line is longer or shorter, and the text never leaves the screen
+                x = Math.Max(mi.l, Math.Min(mi.r - w, mi.l + (int)(X * (mi.r - mi.l)) - w / 2));
+                y = Math.Max(mi.t, Math.Min(mi.b - tall, mi.t + (int)(Y * full) - tall / 2));
+            }
+            SetWindowPos(h, IntPtr.Zero, x, y, 0, 0, 0x0001 | 0x0004 | 0x0010);
         }
     }
 
@@ -169,23 +219,58 @@ namespace Pulse
         {
             InitToggle("LyricsToggle", "lyrics", false, LyricsChanged);
             InitSlider("LyricsSize", "LyricsSizeVal", "lyricsSize", 26, "", LyricsLook);
-            InitSlider("LyricsBack", "LyricsBackVal", "lyricsBack", 45, "%", LyricsLook);
+            InitSlider("LyricsBack", "LyricsBackVal", "lyricsBack", 25, "%", LyricsLook);
             InitSlider("LyricsShift", "LyricsShiftVal", "lyricsShift", 0, "", () => { E<TextBlock>("LyricsShiftVal").Text = LyricsShiftText(); lyricsAt = -2; });
             E<TextBlock>("LyricsShiftVal").Text = LyricsShiftText();
             foreach (var p in new[] { "top", "middle", "bottom" })
             {
                 string spot = p;
-                E<Button>("Lyrics_" + p).Click += (s, e) => { Settings.Set("lyricsSpot", spot); LyricsLook(); LyricsSpots(); };
+                E<Button>("Lyrics_" + p).Click += (s, e) => { if (lyricsWin != null && lyricsWin.Editing) LyricsEdit(false); Settings.Set("lyricsSpot", spot); LyricsLook(); LyricsSpots(); };
             }
+            E<Button>("Lyrics_own").Click += (s, e) => LyricsEdit(!(lyricsWin != null && lyricsWin.Editing));
             LyricsSpots(); LyricsUi();
+        }
+
+        LyricsWindow NewLyricsWindow()
+        {
+            var w = new LyricsWindow { Spot = S("lyricsSpot", "bottom"), X = SD("lyricsX", 500) / 1000, Y = SD("lyricsY", 800) / 1000 };
+            w.Look(SD("lyricsSize", 26), SD("lyricsBack", 25) / 100.0);
+            w.Moved += () =>
+            {
+                Settings.Set("lyricsX", ((int)(w.X * 1000)).ToString(Inv)); Settings.Set("lyricsY", ((int)(w.Y * 1000)).ToString(Inv)); Settings.Set("lyricsSpot", "own");
+                LyricsSpots();
+            };
+            w.Wheel += d => { E<Slider>("LyricsSize").Value += d; Settings.Save(); };
+            return w;
+        }
+
+        /// "Drag it yourself": the text (or an example) can be dragged until you press Done.
+        void LyricsEdit(bool on)
+        {
+            if (on)
+            {
+                if (lyricsWin == null)
+                {
+                    lyricsWin = NewLyricsWindow();
+                    lyricsWin.SetLines("This is the line before", "Drag me where you want me", "Turn your mouse wheel for the size", false);
+                }
+                lyricsWin.Show(); lyricsWin.Edit(true);
+            }
+            else if (lyricsWin != null)
+            {
+                lyricsWin.Edit(false); lyricsAt = -2;
+                if (lyrics == null || !LyricsOn || !musicPlaying) LyricsHide();
+            }
+            LyricsSpots();
         }
 
         string LyricsShiftText() { double v = SD("lyricsShift", 0) / 10; return (v > 0 ? "+" : "") + v.ToString("0.0", Inv) + " s"; }
 
         void LyricsSpots()
         {
-            foreach (var p in new[] { "top", "middle", "bottom" })
+            foreach (var p in new[] { "top", "middle", "bottom", "own" })
                 E<Button>("Lyrics_" + p).Style = (Style)win.FindResource(S("lyricsSpot", "bottom") == p ? "Primary" : "Ghost");
+            E<Button>("Lyrics_own").Content = lyricsWin != null && lyricsWin.Editing ? "✓ Done" : "Drag it yourself";
         }
 
         void LyricsHotkey()
@@ -209,13 +294,14 @@ namespace Pulse
         {
             if (lyricsWin == null) return;
             lyricsWin.Spot = S("lyricsSpot", "bottom");
-            lyricsWin.Look(SD("lyricsSize", 26), SD("lyricsBack", 45) / 100.0);
+            lyricsWin.Look(SD("lyricsSize", 26), SD("lyricsBack", 25) / 100.0);
             lyricsAt = -2;
         }
 
         void LyricsHide()
         {
             if (lyricsTimer != null) lyricsTimer.Stop();
+            if (lyricsWin != null && lyricsWin.Editing && win.IsVisible) return; // being dragged right now
             if (lyricsWin != null) { lyricsWin.Close(); lyricsWin = null; }
         }
 
@@ -275,7 +361,7 @@ namespace Pulse
             while (i + 1 < lyrics.Count && lyrics[i + 1].At <= t) i++;
             if (i == lyricsAt) return;
             bool first = lyricsAt == -2; lyricsAt = i;
-            if (lyricsWin == null) { lyricsWin = new LyricsWindow(); lyricsWin.Spot = S("lyricsSpot", "bottom"); lyricsWin.Look(SD("lyricsSize", 26), SD("lyricsBack", 45) / 100.0); }
+            if (lyricsWin == null) lyricsWin = NewLyricsWindow();
             lyricsWin.SetLines(i > 0 ? lyrics[i - 1].Text : " ", i >= 0 ? lyrics[i].Text : "♪", i + 1 < lyrics.Count ? lyrics[i + 1].Text : " ", !first && S("anim", "1") == "1");
             if (!lyricsWin.IsVisible) lyricsWin.Show();
         }

@@ -21,15 +21,15 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Installer for Quillion, an open-source Windows optimizer - github.com/rhenoboy/quillion")]
 [assembly: AssemblyCompany("Quillion contributors")]
 [assembly: AssemblyCopyright("Copyright (c) The Quillion contributors - MIT license")]
-[assembly: AssemblyVersion("2.6.2.0")]
-[assembly: AssemblyFileVersion("2.6.2.0")]
+[assembly: AssemblyVersion("2.7.0.0")]
+[assembly: AssemblyFileVersion("2.7.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace PulseSetup
 {
     static class Setup
     {
-        public const string Name = "Quillion", Version = "2.6.2", ExeName = "Quillion.exe";
+        public const string Name = "Quillion", Version = "2.7.0", ExeName = "Quillion.exe";
         const string UninstKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Quillion";
 
         public static string Dir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", Name); } }
