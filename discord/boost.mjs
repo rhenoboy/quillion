@@ -2,6 +2,7 @@
 // quality and a lounge for boosters. Runs after sync.mjs; only adds what is missing, and skips what the boost level does not allow.
 import { readdirSync, readFileSync } from 'node:fs';
 import { api, context, field, botMessages } from './lib.mjs';
+import { card, COLOR } from './posts.mjs';
 
 const ctx = await context(), g = ctx.guild.id, guild = await api('GET', `/guilds/${g}`);
 const dir = new URL('./boost/', import.meta.url), files = readdirSync(dir), has = (f) => guild.features.includes(f);
@@ -72,28 +73,11 @@ if (booster) await step('boosters channel', async () => {
   ctx.ch.boosters = ch.id;
   const old = (await botMessages(ctx, 'boosters')).filter((m) => m.embeds.length).pop();
   const e = (n) => { const x = emojis.find((y) => y.name === n); return x ? `<:${x.name}:${x.id}>` : ''; };
-  await api(old ? 'PATCH' : 'POST', `/channels/${ch.id}/messages${old ? `/${old.id}` : ''}`, { embeds: [{
-    title: '💎  Thank you for boosting!', color: 0xa48bfa, thumbnail: ctx.icon ? { url: ctx.icon } : undefined,
-    description: 'Your boosts give this server its banner, emojis, stickers, the best call quality and our own link: **discord.gg/quillion**\n​',
-    fields: [
-      field(`${e('q_diamond')}  What you get`, `› This private lounge with the team\n› ${has('ENHANCED_ROLE_COLORS') ? 'A holographic name and the' : 'The'} 💎 icon next to your name\n› First look at new Quillion features`, false),
-      field(`${e('q_boost')}  Wear the QLN tag`, 'Open your Discord settings › **Profiles** › **Server Tag** and pick Quillion: ⚡ **QLN** shows next to your name in every server. Everyone here can use it.', false),
-      field(`${e('q_mic')}  Say what you think`, 'Tell us here what you would like to see next - we read everything.', false),
-    ], footer: ctx.footer('You are awesome') }] });
-});
-// The QLN tag news: posted once, silently. The date makes sure it can never come back later.
-if (Date.now() < Date.parse('2026-12-14')) await step('tag news', async () => {
-  const title = '⚡  Our own server tag: QLN';
-  if ((await botMessages(ctx, 'announcements')).some((m) => m.embeds.some((x) => x.title === title))) return;
-  await api('POST', `/channels/${ctx.ch.announcements}/messages`, { flags: 4096, allowed_mentions: { parse: [] }, embeds: [{
-    title, color: 0xa48bfa, thumbnail: ctx.icon ? { url: ctx.icon } : undefined,
-    description: 'Thanks to everyone who boosted, Quillion now has its own tag. Wear it and ⚡ **QLN** shows next to your name in every server.',
-    fields: [
-      field('🏷️  How to wear it', 'Discord settings › **Profiles** › **Server Tag** › pick **Quillion**', false),
-      field('✨  Also new', '› 12 emojis, 4 stickers and 4 soundboard sounds\n› Colour gradients and icons for the roles\n› The best call quality Discord has\n› A private lounge for boosters', false),
-      field('🔗  Invite your friends', '**discord.gg/quillion**', false),
-    ], footer: ctx.footer('Thank you for boosting') }] });
-  console.log('tag news posted');
+  await api(old ? 'PATCH' : 'POST', `/channels/${ch.id}/messages${old ? `/${old.id}` : ''}`, { embeds: [card('boosters', '💎 Thank you for boosting', [
+    'Because of you this server has its banner, emojis, stickers, the best call quality and its own link: `discord.gg/quillion`.',
+    `### ${e('q_diamond')} What you get`, '**1.** This private lounge with the team', `**2.** ${has('ENHANCED_ROLE_COLORS') ? 'A holographic name and the' : 'The'} 💎 icon next to your name`, '**3.** A first look at new features',
+    `### ${e('q_mic')} Say what you think`, 'Tell us here what you would like to see next.',
+  ], { color: COLOR.pink })] });
 });
 // The new website video: posted once, silently. The date makes sure it can never come back later.
 if (Date.now() < Date.parse('2026-12-15')) await step('website news', async () => {

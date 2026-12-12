@@ -2,6 +2,7 @@
 // Discord sends every /command here as an HTTP request; we check its signature and reply with an embed.
 // The newest version comes straight from the GitHub releases of this repository.
 
+const BRAND = 0x6cb6ff, art = (name) => ({ url: `https://quillion-optimizer.pages.dev/dc/${name}.gif?v=1` }); // the moving logo of each channel
 const RED = 0xff2e4d, GREEN = 0x3ddc84, BLUE = 0x4f9bff, ORANGE = 0xf5a524;
 
 export default {
@@ -263,7 +264,7 @@ async function openTicket(i, env, kind) {
     content: `<@${u.id}>${mod ? ` · <@&${mod.id}>` : ''}`,
     allowed_mentions: { users: [u.id], roles: mod ? [mod.id] : [] },
     embeds: [{
-      title: `${k.emoji}  ${subject}`.slice(0, 250), color: k.color, description: text,
+      title: `${k.emoji} ${subject}`.slice(0, 250), color: k.color, description: text, image: art('tickets'),
       fields: [{ name: 'Kind', value: k.label, inline: true }, { name: 'Opened by', value: `<@${u.id}>`, inline: true }],
       footer: { text: 'Only you and the Quillion team can see this channel. Add screenshots below!', icon_url: (cfg && cfg.icon) || undefined },
       timestamp: new Date().toISOString(),
@@ -453,16 +454,8 @@ async function welcomeNewMembers(env) {
       content: `Hey <@${u.id}>, welcome to **Quillion**! 🎉`,
       allowed_mentions: { users: [u.id] },
       embeds: [{
-        title: `👋  Welcome, ${name}!`.slice(0, 250), color: RED, thumbnail: { url: avatar },
-        description: `You're member **#${nr > 0 ? nr : '?'}** - glad you're here! Here's where to start:\n​`,
-        fields: [
-          { name: '📜  Read the rules', value: L('rules'), inline: true },
-          { name: '📥  Get Quillion', value: L('downloads'), inline: true },
-          { name: '❓  Need help?', value: `${L('help')} · ${L('tickets')}`, inline: true },
-          { name: '🌐  Our website', value: `${L('website')} · [quillion-optimizer.pages.dev](https://quillion-optimizer.pages.dev)`, inline: false },
-          { name: '🎭  Pick your roles', value: 'Click **Channels & Roles** at the top of the channel list.', inline: false },
-        ],
-        footer: { text: 'Quillion  •  Have fun!', icon_url: cfg.icon || undefined },
+        title: `👋 Welcome, ${name}`.slice(0, 250), color: BRAND, thumbnail: { url: avatar }, image: art('welcome'),
+        description: [`You are member **#${nr > 0 ? nr : '?'}**. Good to have you here.`, '### 🚀 Get started', `**1.** Read the ${L('rules')}`, `**2.** Pick your ${L('roles')}`, `**3.** Get the app in ${L('downloads')}`, '', `**Need help?** ${L('help')} or ${L('tickets')}`].join('\n'),
         timestamp: m.timestamp,
       }],
     });
@@ -823,7 +816,7 @@ async function startGiveaway(i, env, cfg, footer) {
     content: ping ? `<@&${ping.id}> 🎉 New giveaway!` : '🎉 New giveaway!',
     allowed_mentions: { roles: ping ? [ping.id] : [] },
     embeds: [{
-      title: `🎉  ${value('prize')}`.slice(0, 250), color: 0xfacc15,
+      title: `🎉 ${value('prize')}`.slice(0, 250), color: 0xffc94d, image: art('giveaways'),
       description: `${value('text') ? value('text') + '\n\n' : ''}**Click ${GW_EMOJI} below this message to join!**`,
       fields, timestamp: end.toISOString(), footer: { text: GW_RUNNING, icon_url: cfg.icon || undefined },
     }],
@@ -968,7 +961,7 @@ async function panel(i, env) {
       const who = (i.member && i.member.user && (i.member.user.global_name || i.member.user.username)) || 'the team';
       const msg = await dapi(env, 'POST', `/channels/${target}/messages`, {
         allowed_mentions: { parse: [] },
-        embeds: [{ title: `📢  ${value('title')}`, description: value('text'), color: RED, timestamp: new Date().toISOString(), footer: { text: `Quillion  •  posted by ${who}`, icon_url: cfg.icon || undefined } }],
+        embeds: [{ title: `📢 ${value('title')}`, description: value('text'), color: BRAND, image: art('announcements'), timestamp: new Date().toISOString(), footer: { text: `Quillion  •  posted by ${who}`, icon_url: cfg.icon || undefined } }],
       });
       embed = { title: '✅  Announcement posted', color: GREEN, footer, description: `It's live in ${L('announcements')}: https://discord.com/channels/${g}/${target}/${msg.id}` };
       break;
@@ -1108,7 +1101,7 @@ function answer(name, rel, cfg) {
     case 'download':
       return {
         embed: {
-          title: `📥  Quillion${ver ? ' v' + ver : ''}`, color: RED, url: asset ? asset.browser_download_url : undefined,
+          title: `📥 Quillion${ver ? ' v' + ver : ''}`, color: BRAND, image: art('downloads'), url: asset ? asset.browser_download_url : undefined,
           description: asset
             ? `[**Download Quillion Setup.exe**](${asset.browser_download_url})  ·  ${(asset.size / 1024).toFixed(0)} KB\n\nOr grab it in ${L('downloads')}.\n\n🛡️ If Windows says *"Windows protected your PC"*: **More info › Run anyway**.`
             : `Find the newest version in ${L('downloads')}.`,
@@ -1118,7 +1111,7 @@ function answer(name, rel, cfg) {
     case 'version':
       return {
         embed: {
-          title: ver ? `Quillion v${ver}` : 'Quillion', color: GREEN, url: rel ? rel.html_url : undefined,
+          title: ver ? `Quillion v${ver}` : 'Quillion', color: BRAND, image: art('changelog'), url: rel ? rel.html_url : undefined,
           description: ver
             ? `The newest version is **v${ver}**${rel.published_at ? `, released <t:${Math.floor(Date.parse(rel.published_at) / 1000)}:R>` : ''}.\nSee what changed in ${L('changelog')}.`
             : `See ${L('changelog')} for the newest version.`,
@@ -1126,12 +1119,12 @@ function answer(name, rel, cfg) {
         },
       };
     case 'bug':
-      return { ephemeral: true, embed: { title: '🐞  Bug report template', color: ORANGE, description: `Copy this, fill it in and post it in ${L('bug-reports')}:\n${bug}`, footer } };
+      return { ephemeral: true, embed: { title: '🐞 Bug report template', color: ORANGE, image: art('bugs'), description: `Copy this, fill it in and post it in ${L('bug-reports')}:\n${bug}`, footer } };
     default:
       return {
         ephemeral: true,
         embed: {
-          title: '❓  Getting help', color: BLUE, footer,
+          title: '❓ Getting help', color: BRAND, image: art('help'), footer,
           description: `Most problems are solved in the FAQ: ${L('help')}.\nStill stuck? Ask in ${L('general')} with your Windows version, laptop or PC, and a screenshot.\n\n› \`/download\` - newest version\n› \`/version\` - what's new\n› \`/bug\` - bug template\n› Rules: ${L('rules')}`,
         },
       };
