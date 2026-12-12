@@ -95,4 +95,20 @@ if (Date.now() < Date.parse('2026-12-14')) await step('tag news', async () => {
     ], footer: ctx.footer('Thank you for boosting') }] });
   console.log('tag news posted');
 });
+// The new website video: posted once, silently. The date makes sure it can never come back later.
+if (Date.now() < Date.parse('2026-12-15')) await step('website news', async () => {
+  const title = 'The website has a new look';
+  if ((await botMessages(ctx, 'announcements')).some((m) => m.embeds.some((x) => x.title === title))) return;
+  const form = new FormData();
+  form.append('payload_json', JSON.stringify({ flags: 4096, allowed_mentions: { parse: [] }, embeds: [{
+    title, url: 'https://quillion-optimizer.pages.dev', color: 0x6cb6ff,
+    description: 'Calmer, one colour, and real pictures of the app. Watch the video to see what changed.',
+    fields: [
+      field('New on the site', '› Try the crosshair right on the page\n› A privacy page that shows what goes online\n› Works properly on your phone', false),
+      field('Tell us what you think', ctx.L('general'), false),
+    ], footer: ctx.footer('quillion-optimizer.pages.dev') }] }));
+  form.append('files[0]', new Blob([readFileSync(new URL('./media/new-website.mp4', import.meta.url))], { type: 'video/mp4' }), 'quillion-new-website.mp4');
+  await api('POST', `/channels/${ctx.ch.announcements}/messages`, null, form);
+  console.log('website news posted');
+});
 console.log('Boost perks done.');
