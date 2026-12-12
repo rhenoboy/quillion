@@ -65,7 +65,7 @@ if (booster) await step('boosters channel', async () => {
     title: '💎  Thank you for boosting!', color: 0xa48bfa, thumbnail: ctx.icon ? { url: ctx.icon } : undefined,
     description: 'Your boosts give this server its banner, emojis, stickers, the best call quality and our own link: **discord.gg/quillion**\n​',
     fields: [
-      field(`${e('q_diamond')}  What you get`, '› This private lounge with the team\n› ${has('ENHANCED_ROLE_COLORS') ? 'A holographic name and the' : 'The'} 💎 icon next to your name\n› First look at new Quillion features', false),
+      field(`${e('q_diamond')}  What you get`, `› This private lounge with the team\n› ${has('ENHANCED_ROLE_COLORS') ? 'A holographic name and the' : 'The'} 💎 icon next to your name\n› First look at new Quillion features`, false),
       field(`${e('q_boost')}  Say what you think`, 'Tell us here what you would like to see next - we read everything.', false),
     ], footer: ctx.footer('You are awesome') }] });
 });
