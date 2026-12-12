@@ -95,4 +95,10 @@ if (Date.now() < Date.parse('2026-12-15')) await step('website news', async () =
   await api('POST', `/channels/${ctx.ch.announcements}/messages`, null, form);
   console.log('website news posted');
 });
+// the server's own look (banner, invite background and icon in discord/media). Only sent when LOOK=1, see sync.yml
+if (process.env.LOOK === '1') await step('server look', async () => {
+  const data = (f, type) => `data:image/${type};base64,${readFileSync(new URL(`./media/${f}`, import.meta.url)).toString('base64')}`;
+  await api('PATCH', `/guilds/${g}`, { banner: data('banner.gif', 'gif'), icon: data('icon.gif', 'gif'), splash: data('splash.png', 'png') });
+  console.log('server look updated');
+});
 console.log('Boost perks done.');

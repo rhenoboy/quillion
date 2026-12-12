@@ -23,7 +23,10 @@ jobs:
         with:
           node-version: 20
       - run: node discord/sync.mjs
+      # a commit message with [look] also sends the server banner, icon and invite background again
       - run: node discord/boost.mjs
+        env:
+          LOOK: ${{ contains(github.event.head_commit.message, '[look]') && '1' || '' }}
       - name: Save the channel list for the bot
         run: |
           git config user.name "quillion-bot"

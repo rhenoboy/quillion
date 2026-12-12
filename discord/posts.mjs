@@ -3,7 +3,7 @@
 export const SITE = 'https://quillion-optimizer.pages.dev', BRAND = 0x6cb6ff;
 export const COLOR = { gold: 0xffc94d, green: 0x5fd39a, red: 0xff6b6b, pink: 0xff8fd0 };
 export const art = (name) => ({ url: `${SITE}/dc/${name}.gif?v=1` });
-export const card = (logo, title, text, more = {}) => ({ title, description: [].concat(text).join('\n'), color: BRAND, image: logo ? art(logo) : undefined, ...more });
+export const card = (logo, title, text, more = {}) => ({ title, description: [].concat(text).join('\n').replace(/\n\n(?=### )/g, '\n'), color: BRAND, image: logo ? art(logo) : undefined, ...more });
 const link = (label, url, emoji) => ({ type: 2, style: 5, label, url, emoji: emoji ? { name: emoji } : undefined });
 const btn = (custom_id, label, emoji, style = 2) => ({ type: 2, style, custom_id, label, emoji: { name: emoji } });
 const row = (...components) => ({ type: 1, components });
