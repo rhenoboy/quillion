@@ -83,7 +83,9 @@ if (ch.changelog && !downloadsOnly) {
     footer: footer(),
   }], components: siteButtons(ver) };
   // a before/after video for this version (site/video/v2.6.1.mp4) goes along with the changelog
-  const video = new URL(`../site/video/v${ver}.mp4`, import.meta.url);
+  // Discord shows a video at its real size, so the chat gets the small one (v2.6.1-small.mp4); the website has full HD
+  const small = new URL(`../site/video/v${ver}-small.mp4`, import.meta.url);
+  const video = existsSync(small) ? small : new URL(`../site/video/v${ver}.mp4`, import.meta.url);
   if (existsSync(video)) {
     const name = `Quillion-v${ver}-before-after.mp4`, form = new FormData();
     form.append('payload_json', JSON.stringify({ ...post, attachments: [{ id: 0, filename: name }] }));

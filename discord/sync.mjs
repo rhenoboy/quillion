@@ -1,5 +1,5 @@
 // Runs on every push: registers the slash commands, posts/updates the info embeds and writes channels.json for the Worker.
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { api, context, field, removeOldPlainPosts, botMessages, allowBotToPost, RED, BLUE, GREEN, ORANGE, YELLOW, PURPLE } from './lib.mjs';
 
 let ctx = await context();
@@ -476,3 +476,16 @@ writeFileSync(new URL('./channels.json', import.meta.url), JSON.stringify({ guil
 console.log('channels.json written.');
 
 // run after invite
+
+// 4. changelog videos stay small in the chat: a big one is swapped for site/video/v<version>-small.mp4
+for (const m of (await botMessages(ctx, 'changelog')).slice(0, 10)) {
+  const big = (m.attachments || []).find((a) => /^Quillion-v[\d.]+-before-after\.mp4$/.test(a.filename) && a.width > 500);
+  const ver = big && big.filename.match(/v([\d.]+)-before/)[1];
+  const small = ver && new URL(`../site/video/v${ver}-small.mp4`, import.meta.url);
+  if (!small || !existsSync(small)) continue;
+  const form = new FormData();
+  form.append('payload_json', JSON.stringify({ attachments: [{ id: 0, filename: big.filename }] })); // replaces the old file
+  form.append('files[0]', new Blob([readFileSync(small)], { type: 'video/mp4' }), big.filename);
+  await api('PATCH', `/channels/${ctx.ch.changelog}/messages/${m.id}`, null, form);
+  console.log(`Changelog v${ver}: small video.`);
+}
