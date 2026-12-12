@@ -421,7 +421,7 @@ const posts = [
     footer: footer('Good luck!'),
   }, []],
   ['website', {
-    title: '🌐  quillion-optimizer.pages.dev', url: 'https://quillion-optimizer.pages.dev', color: 0x6f8dff, image: { url: 'https://quillion-optimizer.pages.dev/img/dashboard.png' },
+    title: '🌐  quillion-optimizer.pages.dev', url: 'https://quillion-optimizer.pages.dev', color: 0x6cb6ff, image: { url: 'https://quillion-optimizer.pages.dev/img/dashboard.png?v=2' },
     description: 'The official Quillion website - share it with your friends!\n\n› **Features** and screenshots\n› **Changelog** with every update so far\n› **Is it safe?** and the FAQ\n› The newest **download**\n​',
     fields: [field('📦  Newest version', '…', true), field('⬇️  Downloads', '…', true), field('👥  Discord', '…', true)],
     footer: footer('Updates by itself'),

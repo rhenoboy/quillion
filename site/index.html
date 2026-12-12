@@ -1,373 +1,189 @@
 <!DOCTYPE html>
-<html lang="en" class="js">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quillion Optimizer – free FPS booster for Windows</title>
-<meta name="description" content="Quillion Optimizer: a free, open-source Windows optimizer for gaming. Game Boost, FPS overlay, crosshair, game launcher and more – under 75 MB RAM, every change can be undone.">
-<meta property="og:title" content="Quillion Optimizer – free FPS booster for Windows">
-<meta property="og:description" content="Free and open source. Game Boost, FPS overlay, custom crosshair, game launcher. No ads, no accounts.">
-<meta property="og:image" content="img/dashboard.png">
-<meta name="theme-color" content="#07080f">
-<link rel="icon" href="img/icon.png">
-<link rel="stylesheet" href="style.css">
+<title>Quillion Optimizer: free FPS booster for Windows</title>
+<meta name="description" content="A free, open-source optimizer for gaming on Windows 10 and 11. Frees RAM, puts your game first, with an FPS overlay and your own crosshair.">
+<link rel="canonical" href="https://quillion-optimizer.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Quillion Optimizer">
+<meta property="og:title" content="Quillion Optimizer: free FPS booster for Windows">
+<meta property="og:description" content="A free, open-source optimizer for gaming on Windows 10 and 11. Frees RAM, puts your game first, with an FPS overlay and your own crosshair.">
+<meta property="og:url" content="https://quillion-optimizer.pages.dev/">
+<meta property="og:image" content="https://quillion-optimizer.pages.dev/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Quillion: smoother games on the PC you already have">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#101317">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/touch.png">
+<link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script>document.documentElement.className = 'js';</script>
 </head>
 <body>
-
-<nav id="nav">
-  <div class="bar">
-    <a class="brand" href="#top"><img src="img/icon.png" alt=""><span>Quillion<small>Optimizer</small></span></a>
-    <div class="links"><a href="#how">How it works</a><a href="#features">Features</a><a href="#screens">Screenshots</a><a href="#safe">Safety</a><a href="#faq">FAQ</a><a href="changelog.html">Changelog</a></div>
-    <a class="btn main sm" href="#get">Download</a>
-  </div>
-</nav>
-
-<header class="hero" id="top">
-  <div class="gridbg"></div>
-  <div class="glow a"></div><div class="glow b"></div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
   <div class="wrap">
-    <a class="tag hi" href="#changelog"><b id="ver">New</b><span id="vertext">Free &amp; open source · see what's new</span></a>
-    <h1 class="hi" style="--d:.08s">Smoother games on the PC <span class="grad">you already have.</span></h1>
-    <p class="lead hi" style="--d:.16s">Quillion tunes Windows for gaming in one click. More free RAM, your game first, a live FPS counter and your own crosshair – free, without ads or accounts.</p>
-    <div class="cta hi" id="get" style="--d:.24s">
-      <a class="btn main" id="dl" href="https://github.com/rhenoboy/quillion/releases/latest/download/Quillion.Setup.exe">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.5h-9.6zm0-15.4v7.2H21V3z"/></svg>Download for Windows</a>
-      <a class="btn soft" id="apk" href="https://github.com/rhenoboy/quillion/releases/latest">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 9.3 19 6.7a.4.4 0 0 0-.7-.4l-1.6 2.7a9.6 9.6 0 0 0-9.4 0L5.7 6.3a.4.4 0 0 0-.7.4l1.5 2.6A8.8 8.8 0 0 0 2 16.5h20a8.8 8.8 0 0 0-4.5-7.2zM7.5 14a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm9 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>Android app</a>
-    </div>
-    <div class="meta hi" style="--d:.32s"><span><i></i>Windows 10 &amp; 11</span><span>No admin password</span><span id="dlcount">Open source on GitHub</span></div>
-    <div class="frame" id="heroShot"><img src="img/dashboard.png" alt="Quillion's dashboard" width="1240" height="820"></div>
-  </div>
-  <div class="games r">
-    Works with every Windows game
-    <div class="marquee"><div id="mq"><span>Fortnite</span><span>Roblox</span><span>Minecraft</span><span>Counter-Strike 2</span><span>Valorant</span><span>Apex Legends</span><span>Rocket League</span><span>GTA V</span><span>Marvel Rivals</span><span>The Finals</span><span>Overwatch 2</span><span>League of Legends</span></div></div>
+    <a class="brand" href="/"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#6cb6ff"/><g fill="#0b1016" transform="translate(50 50) scale(1.16) translate(-50.5 -50)"><path d="M58.6 19.8 31.3 54.3h15.8l-5.8 25.9 28.8-37.4H53.6z"/></g></svg>Quillion</a>
+    <nav class="links" id="links" aria-label="Main"><a href="#features">Features</a><a href="#safe">Safety</a><a href="#faq">Questions</a><a href="/changelog">Changelog</a><a href="https://discord.gg/sq8KaxEPZu">Discord</a></nav>
+    <a class="btn main sm" data-dl href="https://github.com/rhenoboy/quillion/releases/latest/download/Quillion.Setup.exe">Download</a>
+    <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
   </div>
 </header>
-
-<section id="how">
+<main id="main">
+<section class="hero">
   <div class="wrap">
-    <div class="head r"><span class="eyebrow grad">How it works</span><h2>Three steps. One minute.</h2><p class="sub">No settings to study first – Quillion explains every switch in plain words.</p></div>
-    <div class="steps">
-      <div class="step r"><h3>Download &amp; open</h3><p>One small installer, no admin password. Quillion checks your PC and shows what slows it down.</p></div>
-      <div class="step r" style="--d:.1s"><h3>Optimize in one click</h3><p>Clean junk, free RAM and pick the best power plan. A restore point is made first – just in case.</p></div>
-      <div class="step r" style="--d:.2s"><h3>Play</h3><p>Start your game. Auto-boost gives it priority and switches everything back when you stop.</p></div>
-    </div>
+    <h1 class="hi">Smoother games on the PC you already have</h1>
+    <p class="lead hi" style="--d:.08s">Quillion frees up RAM, puts your game first and shows your FPS while you play. Free and open source, for Windows 10 and 11.</p>
+    <div class="row hi" style="--d:.16s"><a class="btn main" data-dl href="https://github.com/rhenoboy/quillion/releases/latest/download/Quillion.Setup.exe">Download for Windows</a><a class="btn soft" href="https://github.com/rhenoboy/quillion">View the code</a></div>
+    <p class="note hi" style="--d:.24s" id="facts">under 5 MB, no account, no ads</p>
   </div>
+  <div class="scene">
+    <canvas data-line="hero" aria-hidden="true"></canvas>
+    <span class="note tag l">stutter</span><span class="note tag r2">smooth</span>
+    <div class="shot"><img src="/img/dashboard.webp" alt="The Quillion home screen with the health score, CPU, memory, disk and battery of a laptop" width="1920" height="1270" fetchpriority=high decoding="async"></div>
+  </div>
+  <div class="games r"><span>Fortnite</span><span>Roblox</span><span>Minecraft</span><span>Counter-Strike 2</span><span>Valorant</span><span>Rocket League</span><span>GTA V</span><span>and your other Windows games</span></div>
 </section>
 
-<section id="features">
-  <div class="wrap">
-    <div class="head r"><span class="eyebrow grad">Features</span><h2>Everything for smoother gaming.<br>Nothing you don't need.</h2><p class="sub">Made for laptops and older PCs – and it uses less than 75 MB of RAM itself.</p></div>
-    <div class="bento">
-      <div class="tile span4 tall r"><div class="icon">⚡</div><h3>Game Boost</h3><p>Finds the game you're playing, frees RAM, sets best performance and gives your game priority. Turn on Auto-boost and it happens by itself.</p><div class="pic"><img src="img/game.png" alt="" loading="lazy" width="1240" height="820"></div></div>
-      <div class="tile span2 r" style="--d:.1s"><div class="icon">📊</div><h3>FPS overlay</h3><p>Your FPS, CPU and RAM on top of your game. Ctrl + Shift + F to show or hide.</p><div class="chips"><span>FPS</span><span>Frame time</span><span>CPU</span><span>RAM</span></div></div>
-      <div class="tile span2 r"><div class="icon">🎯</div><h3>Custom crosshair</h3><p>9 styles, any colour and size, per-game profiles. Ctrl + Shift + X.</p><div class="chips"><span>Cross</span><span>Dot</span><span>Circle</span><span>T</span><span>+5</span></div></div>
-      <div class="tile span4 tall r" style="--d:.1s"><div class="icon">🚀</div><h3>One launcher for all your games</h3><p>Steam, Epic, Microsoft Store and your own games in one list – start any of them with Boost &amp; play.</p><div class="pic"><img src="img/launcher.png" alt="" loading="lazy" width="1240" height="820"></div></div>
-      <div class="tile span2 r"><div class="icon">🖥️</div><h3>Resolution Boost</h3><p>DLSS-style extra FPS in any game: a lower resolution while you play, back to normal when you stop. Works on Intel, AMD and NVIDIA.</p></div>
-      <div class="tile span2 r" style="--d:.1s"><div class="icon">🧹</div><h3>Clean-up &amp; startup</h3><p>Junk files, caches and slow startup apps – cleaned safely, and every change can be undone.</p></div>
-      <div class="tile span2 r"><div class="icon">🎧</div><h3>Music &amp; Discord</h3><p>Spotify and Discord keep running without eating your game's RAM.</p></div>
-      <div class="tile span2 r" style="--d:.1s"><div class="icon">🗓️</div><h3>Planner</h3><p>A simple to-do list with reminders, next to your games.</p></div>
-      <div class="tile span2 r" style="--d:.2s"><div class="icon">📱</div><h3>Android app</h3><p>Boost your phone and get a crosshair for mobile games.</p></div>
-    </div>
+<section id="how"><div class="wrap">
+  <div class="head r"><h2>Set up in about a minute</h2><p class="lead">Nothing to study first. Quillion explains every switch in plain words.</p></div>
+  <ol class="steps">
+    <li class="r"><span class="note">1</span><h3>Download and open</h3><p>One small installer. Quillion checks your PC and shows what slows it down.</p></li>
+    <li class="r" style="--d:.06s"><span class="note">2</span><h3>Optimize</h3><p>Clean junk, free RAM and pick the best power plan. A restore point comes before the bigger changes.</p></li>
+    <li class="r" style="--d:.12s"><span class="note">3</span><h3>Play</h3><p>Start your game. Auto-boost gives it priority and switches everything back when you stop.</p></li>
+  </ol>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <div class="head r"><h2>Made for laptops and older PCs</h2><p class="lead">Every part does one job, and Quillion itself stays under 75 MB of RAM by default.</p></div>
+  <div class="feat first r">
+    <div><h3>Game Boost</h3><p>Finds the game you are playing, frees RAM, switches Windows to its best performance and gives your game priority.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Auto-boost does it by itself when a game starts</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Resolution Boost lowers the screen resolution while you play, so your graphics draw fewer pixels</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Everything goes back to normal when you stop</span></li></ul></div>
+    <div class="crop"><img src="/img/game.webp" alt="The Game Boost page with the game check, Auto-boost and Resolution Boost" width="1920" height="1270" loading=lazy decoding="async"></div>
   </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <div class="nums r">
-      <div><b class="grad" data-count="75" data-pre="&lt;" data-suf=" MB">&lt;75 MB</b><span>RAM for Quillion itself</span></div>
-      <div><b class="grad">1 click</b><span>to boost your game</span></div>
-      <div><b class="grad" data-count="100" data-suf="%">100%</b><span>open source code</span></div>
-      <div><b class="grad" id="dlnum">€0</b><span id="dllabel">no ads, no accounts</span></div>
-    </div>
-  </div>
-</section>
-
-<section id="screens">
-  <div class="wrap" style="text-align:center">
-    <div class="head center r"><span class="eyebrow grad">Screenshots</span><h2>Clean, dark and fast.</h2><p class="sub">Pick your own style and accent colour in Settings.</p></div>
-    <div class="tabs r" role="tablist">
-      <button role="tab" aria-selected="true" data-img="dashboard">Dashboard</button>
-      <button role="tab" aria-selected="false" data-img="game">Game Boost</button>
-      <button role="tab" aria-selected="false" data-img="crosshair">Crosshair</button>
-      <button role="tab" aria-selected="false" data-img="launcher">Launcher</button>
-      <button role="tab" aria-selected="false" data-img="overlay">FPS overlay</button>
-    </div>
-    <div class="viewer r"><div class="stage"><img id="gimg" src="img/dashboard.png" alt="Quillion Dashboard" width="1240" height="820" loading="lazy"></div></div>
-  </div>
-</section>
-
-<section id="safe">
-  <div class="wrap two">
-    <div>
-      <div class="r"><span class="eyebrow grad">Safety</span><h2>Don't trust us.<br>Check it yourself.</h2><p class="sub">An optimizer changes Windows settings – so you should be able to see exactly what it does. With Quillion you can.</p></div>
-      <ul class="list r">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>100% open source</b><span>Every line of code is public on GitHub.</span></div></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Built by GitHub</b><span>Every download is made by GitHub straight from that public code.</span></div></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>No tracking</b><span>No accounts, no analytics. Only small lookups go online, like your game avatar and song covers.</span></div></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Undo everything</b><span>Every tweak can be switched off, with a restore point first.</span></div></li>
-      </ul>
-    </div>
-    <div class="term r" style="--d:.1s">
-      <div class="top"><i></i><i></i><i></i></div>
-<pre><span class="c"># is my download exactly what GitHub
-# built from the public code?</span>
-
-<span class="k">gh</span> attestation verify "Quillion Setup.exe" \
-   --repo rhenoboy/quillion
-
-<span class="ok">✓ Verification succeeded!</span>
-<span class="c">  the file was not changed by anyone</span></pre>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <div class="head center r"><span class="eyebrow grad">Honest</span><h2>What Quillion does – and never does.</h2></div>
-    <div class="dn">
-      <div class="yes r"><h3>✨ Quillion does</h3><ul>
-        <li>Free RAM and give your game priority while you play</li>
-        <li>Clean temp files, caches and slow startup apps</li>
-        <li>Switch Windows to its best performance settings</li>
-        <li>Make a restore point before bigger changes</li>
-        <li>Check once a day if there is a new version (can be turned off)</li>
-      </ul></div>
-      <div class="no r" style="--d:.1s"><h3>🚫 Quillion never</h3><ul>
-        <li>Touches your game files or game memory</li>
-        <li>Reads your passwords, files or browser data</li>
-        <li>Tracks you or collects your data</li>
-        <li>Shows ads or asks you to pay</li>
-        <li>Downloads or runs anything by itself</li>
-      </ul></div>
-    </div>
-  </div>
-</section>
-
-<section id="changelog">
-  <div class="wrap two" style="align-items:start">
-    <div class="r">
-      <span class="eyebrow grad">What's new</span><h2>Always getting better.</h2>
-      <div class="rel" style="margin-top:28px"><div class="v"><b id="relv">Latest version</b><span id="reld"></span></div><ul id="rell"><li>See the newest changes on GitHub.</li></ul><a class="more" href="changelog.html">Every update so far →</a></div>
-    </div>
-    <div class="r" style="--d:.1s">
-      <span class="eyebrow grad">Requirements</span><h2>Runs on almost anything.</h2>
-      <div class="specs" style="margin-top:28px">
-        <div><span>Windows</span><span>10 or 11 (64-bit)</span></div>
-        <div><span>RAM</span><span>4 GB or more</span></div>
-        <div><span>Disk space</span><span>under 5 MB</span></div>
-        <div><span>Graphics</span><span>Intel, AMD or NVIDIA</span></div>
-        <div><span>Admin password</span><span>not needed</span></div>
-        <div><span>Android app</span><span>Android 8 or newer</span></div>
-        <div><span>Price</span><span>free, forever</span></div>
+  <div class="feat flip r">
+    <div><h3>Your own crosshair</h3><p>Nine styles in any colour and size, with a profile per game that switches by itself. Your clicks go straight through to the game.</p><p><kbd>Ctrl + Shift + X</kbd> shows or hides it, also in a game.</p></div>
+    <div class="try" role="group" aria-label="Try the crosshair">
+      <div class="view" id="xhView"></div>
+      <div class="opts">
+        <div class="opt"><span>Style</span><div class="seg" id="xhStyle"><button aria-pressed="true" data-v="cross">Cross</button><button aria-pressed="false" data-v="dot">Dot</button><button aria-pressed="false" data-v="circle">Circle</button><button aria-pressed="false" data-v="t">T-shape</button><button aria-pressed="false" data-v="x">X</button></div></div>
+        <div class="opt"><span>Colour</span><div class="seg" id="xhColour"><button class="dot" aria-pressed="true" aria-label="Green" data-v="#4ade80" style="--c:#4ade80"><i></i></button><button class="dot" aria-pressed="false" aria-label="Blue" data-v="#6cb6ff" style="--c:#6cb6ff"><i></i></button><button class="dot" aria-pressed="false" aria-label="Red" data-v="#ff5c5c" style="--c:#ff5c5c"><i></i></button><button class="dot" aria-pressed="false" aria-label="Yellow" data-v="#ffd84a" style="--c:#ffd84a"><i></i></button><button class="dot" aria-pressed="false" aria-label="White" data-v="#ffffff" style="--c:#ffffff"><i></i></button></div></div>
+        <label class="opt"><span>Size</span><input type="range" id="xhSize" min="6" max="40" value="18"></label>
       </div>
     </div>
   </div>
-</section>
-
-<section id="faq">
-  <div class="wrap">
-    <div class="head center r"><span class="eyebrow grad">FAQ</span><h2>Questions? Answers.</h2></div>
-    <div class="faq r">
-      <div class="q"><button aria-expanded="false">Windows says "Windows protected your PC" – what now?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button><div class="a"><div><p>Quillion isn't code-signed yet (a certificate costs a lot of money), so Windows doesn't know it. Click <b>More info › Run anyway</b>. You can check the download yourself with the command above.</p></div></div></div>
-      <div class="q"><button aria-expanded="false">My antivirus flags it. Is it a virus?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button><div class="a"><div><p>No. Warnings like <i>Wacatac!ml</i> or <i>Static AI</i> are a computer's guess, not a real virus signature. New, unsigned apps that change Windows settings get them a lot. Every version is reported to Microsoft as a false positive.</p></div></div></div>
-      <div class="q"><button aria-expanded="false">How much more FPS will I get?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button><div class="a"><div><p>That depends on your PC and game. The biggest difference is on laptops and PCs with little RAM or lots of background apps – and Resolution Boost helps the most when your graphics are the bottleneck. The FPS overlay shows you the difference.</p></div></div></div>
-      <div class="q"><button aria-expanded="false">Can I get banned for using it?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button><div class="a"><div><p>Quillion only changes Windows settings and never touches game files or game memory – it is not a cheat. The crosshair is a normal window on top of your screen, like other crosshair apps. Some competitive games don't allow crosshair overlays in their rules, so check the rules of your game.</p></div></div></div>
-      <div class="q"><button aria-expanded="false">Is it really free?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button><div class="a"><div><p>Yes. No ads, no premium version, no account. Quillion is open source under the MIT license.</p></div></div></div>
-      <div class="q"><button aria-expanded="false">How do I remove it?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button><div class="a"><div><p>Like any app: <b>Settings › Apps</b> in Windows. Switch your tweaks off first if you want everything exactly like before.</p></div></div></div>
-      <div class="q"><button aria-expanded="false">Is this the word game at quillion.app?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button><div class="a"><div><p>No – that is a different project. Quillion Optimizer is the Windows gaming app on this page.</p></div></div></div>
-    </div>
-
-    <div class="final r">
-      <div class="glow a"></div><div class="glow b"></div>
-      <h2>Ready for smoother games?</h2>
-      <p class="sub" style="margin:0 auto">Free download. One minute to set up. Help and giveaways in our Discord.</p>
-      <p class="dc-live" id="dcLive"><i></i><span>Join our Discord community</span></p>
-      <div class="cta">
-        <a class="btn main" href="#get" id="dl2">Download for Windows</a>
-        <a class="btn soft" href="https://discord.gg/sq8KaxEPZu"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.5 9.2-.3 13.8.1 18.3a20 20 0 0 0 6 3l1.3-2a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4-2 1 1.3 2a19.9 19.9 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.9zM8 15.6c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.8 8 10.8s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg>Join our Discord</a>
-      </div>
-    </div>
+  <div class="feat r">
+    <div><h3>All your games in one list</h3><p>Steam, Epic Games, Microsoft Store and games you add yourself. Press Boost &amp; play and Quillion frees RAM before the game opens.</p></div>
+    <div class="crop"><img src="/img/launcher.webp" alt="The launcher with games and apps from Epic Games, Microsoft Store and the Start menu" width="1920" height="1270" loading=lazy decoding="async"></div>
   </div>
-</section>
+  <div class="more"><div class="r" style="--d:0.00s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V6M4 18h16M8 14l3-4 3 2 5-6"/></svg><h3>FPS overlay</h3><p>Your FPS, frame time, CPU and RAM on top of your game. <kbd>Ctrl + Shift + F</kbd></p></div><div class="r" style="--d:0.06s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><h3>Clean-up and startup</h3><p>Removes junk files and caches, and stops apps that slow down your start.</p></div><div class="r" style="--d:0.12s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><h3>Spotify and lyrics</h3><p>Control your music from Quillion and put the words on top of your game.</p></div><div class="r" style="--d:0.00s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a7 7 0 0 1-7 7H4l2-3a7 7 0 0 1 7-11 7 7 0 0 1 7 7z"/></svg><h3>Discord, lighter</h3><p>Keeps Discord running next to your game while it uses less RAM.</p></div><div class="r" style="--d:0.06s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><h3>Planner</h3><p>A simple to-do list with reminders, so homework does not get lost.</p></div><div class="r" style="--d:0.12s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><h3>Android app</h3><p>Boost your phone and get a crosshair for mobile games. <a id="apk" href="https://github.com/rhenoboy/quillion/releases">Get the app</a></p></div></div>
+</div></section>
 
+<section aria-label="Quillion in figures"><div class="wrap"><div class="nums r">
+  <div><b>&lt;75 MB</b><span>RAM for Quillion itself by default</span></div>
+  <div><b>&lt;5 MB</b><span>disk space</span></div>
+  <div><b>100%</b><span>of the code is public</span></div>
+  <div><b id="dlnum">€0</b><span id="dllabel">no ads and no account</span></div>
+</div></div></section>
+
+<section id="screens"><div class="wrap">
+  <div class="head r"><h2>See it before you install it</h2><p class="lead">These screens use the Solid look in blue. You can pick another look and colour in Settings.</p></div>
+  <div class="tabs r" role="tablist" aria-label="Screens"><button role="tab" id="tab-dashboard" aria-controls="stage" aria-selected="true" tabindex="0" data-img="dashboard" data-alt="The Quillion home screen">Home</button><button role="tab" id="tab-game" aria-controls="stage" aria-selected="false" tabindex="-1" data-img="game" data-alt="The Game Boost page">Game Boost</button><button role="tab" id="tab-overlay" aria-controls="stage" aria-selected="false" tabindex="-1" data-img="overlay" data-alt="The settings of the FPS overlay">FPS overlay</button><button role="tab" id="tab-crosshair" aria-controls="stage" aria-selected="false" tabindex="-1" data-img="crosshair" data-alt="The crosshair page with styles and sliders">Crosshair</button><button role="tab" id="tab-launcher" aria-controls="stage" aria-selected="false" tabindex="-1" data-img="launcher" data-alt="The launcher with games and apps">Launcher</button><button role="tab" id="tab-lyrics" aria-controls="stage" aria-selected="false" tabindex="-1" data-img="lyrics" data-alt="The settings of the lyrics overlay">Lyrics</button></div>
+  <div class="stage r" id="stage" role="tabpanel" aria-labelledby="tab-dashboard"><img src="/img/dashboard.webp" alt="The Quillion home screen" width="1920" height="1270" loading=lazy decoding="async"></div>
+</div></section>
+
+<section id="safe"><div class="wrap">
+  <div class="head r"><h2>Check it yourself</h2><p class="lead">An optimizer changes Windows settings, so you should be able to see exactly what it does. With Quillion you can.</p></div>
+  <div class="two">
+    <dl class="facts r">
+      <div><dt>Open source</dt><dd>Every line of code is public on GitHub.</dd></div>
+      <div><dt>Built by GitHub</dt><dd>Every download is made by GitHub, straight from that public code.</dd></div>
+      <div><dt>No tracking</dt><dd>No account and no analytics. <a class="a" href="/privacy">See what does go online</a></dd></div>
+      <div><dt>You can undo it</dt><dd>Every tweak can be switched off again, with a restore point before the bigger ones.</dd></div>
+    </dl>
+    <div class="term r"><p class="note">Is my file really the one GitHub built?</p><pre>gh attestation verify "Quillion.Setup.exe" --repo rhenoboy/quillion
+
+<b>Verification succeeded!</b>
+<i>The file was not changed by anyone</i></pre></div>
+  </div>
+  <div class="two does">
+    <div class="y r"><h3>What Quillion does</h3><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Frees RAM and gives your game priority while you play</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Cleans temporary files, caches and slow startup apps</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Switches Windows to its best performance settings</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Checks about once a day for a new version, which you can turn off</span></li></ul></div>
+    <div class="n r"><h3>What it never does</h3><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Touch your game files or game memory</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Read your passwords or browser data</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Show ads or ask you to pay</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Install an update without asking you</span></li></ul></div>
+  </div>
+</div></section>
+
+<section id="new"><div class="wrap two">
+  <div class="r"><h2>What is new</h2><div class="rel"><h3 id="relv">Newest version</h3><p class="note" id="reld"></p><ul id="rell"><li>The newest changes are on the changelog page</li></ul><a class="btn soft" href="/changelog">All versions</a></div></div>
+  <div class="r"><h2>What you need</h2><dl class="specs"><div><dt>Windows</dt><dd>10 or 11, 64-bit</dd></div><div><dt>RAM</dt><dd>4 GB or more</dd></div><div><dt>Disk space</dt><dd>under 5 MB</dd></div><div><dt>Graphics</dt><dd>Intel, AMD or NVIDIA</dd></div><div><dt>Admin password</dt><dd>not needed to install</dd></div><div><dt>Android app</dt><dd>Android 8 or newer</dd></div><div><dt>Price</dt><dd>free</dd></div></dl></div>
+</div></section>
+
+<section id="faq"><div class="wrap faq">
+  <h2 class="r">Questions</h2>
+  <div class="r"><details><summary>Windows says “Windows protected your PC”. What now?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Quillion is not code-signed yet, because a certificate costs a lot of money, so Windows does not know it. Click <b>More info</b>, then <b>Run anyway</b>. You can check the download yourself with the command above.</p></details><details><summary>My antivirus flags it. Is it a virus?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>No. Warnings like Wacatac!ml or Static AI are a guess by a computer model, not a known virus. New, unsigned apps that change Windows settings get them a lot. The full code is public, so anyone can check.</p></details><details><summary>How much more FPS will I get?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>That depends on your PC and your game. The difference is biggest on laptops and PCs with little RAM or many background apps. When your graphics are the limit, Resolution Boost helps the most. The FPS overlay shows you the difference on your own PC.</p></details><details><summary>Can I get banned for using it?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Quillion only changes Windows settings. It never touches game files or game memory. The crosshair is a normal window on top of your screen. Some competitive games do not allow crosshair overlays, so check the rules of your game.</p></details><details><summary>Is it really free?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Yes. There are no ads, no paid version and no account. Quillion is open source under the MIT license.</p></details><details><summary>How do I remove it?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Like any app: open Settings in Windows, then Apps. Switch your tweaks off first if you want everything exactly like before.</p></details><details><summary>Is this the word game at quillion.app?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>No, that is a different project. Quillion Optimizer is the Windows gaming app on this page.</p></details></div>
+</div></section>
+
+<section class="final"><canvas data-line="calm" aria-hidden="true"></canvas><div class="wrap last">
+  <h2 class="r">Try it on your next game</h2>
+  <p class="lead r">Free to download. Help, ideas and giveaways are in our Discord.</p>
+  <div class="row r"><a class="btn main" data-dl href="https://github.com/rhenoboy/quillion/releases/latest/download/Quillion.Setup.exe">Download for Windows</a><a class="btn soft" href="https://discord.gg/sq8KaxEPZu">Join the Discord</a></div>
+</div></section>
+</main>
 <footer>
   <div class="wrap">
-    <a class="brand" href="#top"><img src="img/icon.png" alt=""><span>Quillion<small>Optimizer</small></span></a>
-    <nav><a href="https://github.com/rhenoboy/quillion">GitHub</a><a href="https://discord.gg/sq8KaxEPZu">Discord</a><a href="https://github.com/rhenoboy/quillion/blob/main/LICENSE">MIT license</a></nav>
-    <span>Not affiliated with Microsoft, Valve or Epic Games.</span>
+    <a class="brand" href="/"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#6cb6ff"/><g fill="#0b1016" transform="translate(50 50) scale(1.16) translate(-50.5 -50)"><path d="M58.6 19.8 31.3 54.3h15.8l-5.8 25.9 28.8-37.4H53.6z"/></g></svg>Quillion</a>
+    <nav aria-label="Footer"><a href="/changelog">Changelog</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/rhenoboy/quillion">GitHub</a><a href="https://discord.gg/sq8KaxEPZu">Discord</a></nav>
+    <p>Not affiliated with Microsoft, Valve, Epic Games, Roblox, Spotify or Discord.</p>
   </div>
 </footer>
-
+<script src="/site.js" onerror="document.documentElement.className = ''"></script>
 <script>
-  const $ = (s) => document.querySelector(s), $$ = (s) => document.querySelectorAll(s);
-  const still = false; // always animate, also when Windows animations are off (owner's choice)
+// ---------- try the crosshair: the same shapes as in the app
+const xh = { style: 'cross', colour: '#4ade80', size: 18 };
+function drawXh() {
+  const s = xh.size * 2, gap = 8, bar = (x1, y1, x2, y2) => `<path d="M${x1} ${y1}L${x2} ${y2}"/>`;
+  const shape = (c) => ({
+    cross: bar(0, -gap - s, 0, -gap) + bar(0, gap, 0, gap + s) + bar(-gap - s, 0, -gap, 0) + bar(gap, 0, gap + s, 0),
+    t: bar(0, gap, 0, gap + s) + bar(-gap - s, 0, -gap, 0) + bar(gap, 0, gap + s, 0),
+    x: [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => bar(a * gap * .7, b * gap * .7, a * (gap + s) * .7, b * (gap + s) * .7)).join(''),
+    dot: `<circle r="${s / 3}" fill="${c}"/>`, circle: `<circle r="${s}"/><circle r="2" fill="${c}"/>`,
+  })[xh.style];
+  $('#xhView').innerHTML = `<svg viewBox="-120 -120 240 240" role="img" aria-label="Crosshair preview" fill="none"><g stroke="#000" stroke-width="9">${shape('#000')}</g><g stroke="${xh.colour}" stroke-width="5">${shape(xh.colour)}</g></svg>`;
+}
+for (const [id, key] of [['#xhStyle', 'style'], ['#xhColour', 'colour']]) $$(id + ' button').forEach((b) => b.addEventListener('click', () => {
+  $$(id + ' button').forEach((x) => x.setAttribute('aria-pressed', x === b)); xh[key] = b.dataset.v; drawXh();
+}));
+$('#xhSize').addEventListener('input', (e) => { xh.size = +e.target.value; drawXh(); }); drawXh();
 
-  const nav = $('#nav');
+// ---------- screens
+const tabs = $$('.tabs button'), stage = $('.stage img'); let want = 'dashboard';
+function pick(b) {
+  tabs.forEach((x) => { x.setAttribute('aria-selected', x === b); x.tabIndex = x === b ? 0 : -1; });
+  $('#stage').setAttribute('aria-labelledby', b.id); want = b.dataset.img;
+  const next = new Image(); next.src = '/img/' + want + '.webp'; stage.style.opacity = 0;
+  const show = () => { if (want !== b.dataset.img) return; stage.src = next.src; stage.alt = b.dataset.alt; stage.style.opacity = 1; };
+  setTimeout(() => next.decode().then(show, show), 180);
+}
+tabs.forEach((b, n) => {
+  b.addEventListener('click', () => pick(b));
+  b.addEventListener('keydown', (e) => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+    const t = tabs[(n + d + tabs.length) % tabs.length]; t.focus(); pick(t);
+  });
+});
 
-  const nativeSmooth = !still && matchMedia('(pointer: fine)').matches;
-
-  // ---------- smooth scrolling (mouse wheel + menu links glide instead of jumping)
-  let target = scrollY, current = scrollY, gliding = false;
-  const maxY = () => document.documentElement.scrollHeight - innerHeight;
-  function glide() {
-    current += (target - current) * 0.085;
-    if (Math.abs(target - current) < 0.4) { current = target; gliding = false; }
-    scrollTo(0, current);
-    if (gliding) requestAnimationFrame(glide);
-  }
-  function glideTo(y) {
-    target = Math.max(0, Math.min(maxY(), y));
-    if (still) { scrollTo(0, target); return; }
-    if (!gliding) { current = scrollY; gliding = true; requestAnimationFrame(glide); }
-  }
-  if (nativeSmooth) addEventListener('wheel', (e) => {
-    if (e.ctrlKey || e.defaultPrevented) return;
-    e.preventDefault();
-    const d = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1);
-    if (!gliding) target = scrollY;
-    glideTo(target + d);
-  }, { passive: false });
-  // keyboard, scrollbar or touch: follow along
-  addEventListener('scroll', () => { if (!gliding) target = current = scrollY; }, { passive: true });
-  $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
-    const id = a.getAttribute('href'), el = id === '#top' ? document.body : $(id);
-    if (!el) return;
-    e.preventDefault();
-    glideTo(id === '#top' ? 0 : el.getBoundingClientRect().top + scrollY - 96);
-    history.replaceState(null, '', id);
-  }));
-
-  // ---------- everything glides in exactly with the scroll position (and back out when you scroll up)
-  const items = [...$$('.r')].map((el) => ({ el, d: parseFloat(getComputedStyle(el).getPropertyValue('--d')) || 0 }));
-  const ease = (t) => 1 - Math.pow(1 - t, 3);
-  let vh = innerHeight;
-  addEventListener('resize', () => { vh = innerHeight; layoutPills(); }, { passive: true });
-  function frame() {
-    const y = scrollY;
-    for (const it of items) {
-      const top = it.el.getBoundingClientRect().top;
-      if (top > vh + 60) { if (it.p !== 0) { it.p = 0; it.el.style.opacity = 0; it.el.style.transform = still ? 'none' : 'translate3d(0,56px,0) scale(.965)'; } continue; }
-      const p = Math.max(0, Math.min(1, (vh * 0.97 - top - it.d * 260) / (vh * 0.32)));
-      if (p === it.p) continue;
-      it.p = p; const e = ease(p);
-      it.el.style.opacity = e;
-      // "fewer animations" on in Windows: only a soft fade, no movement
-      it.el.style.transform = p === 1 || still ? 'none' : `translate3d(0,${(1 - e) * 56}px,0) scale(${.965 + e * .035})`;
-    }
-    // hero: the screenshot tilts flat and the glows drift slower than the page
-    if (y < vh * 1.5 && !still) {
-      const t = Math.min(1, y / 520);
-      shot.style.transform = `perspective(1400px) rotateX(${(1 - ease(t)) * 11}deg) scale(${.93 + ease(t) * .07})`;
-      glows.forEach((g, n) => { g.style.translate = `0 ${y * (n ? .28 : .18)}px`; });
-    }
-    nav.classList.toggle('scrolled', y > 20);
-    spy();
-  }
-  const shot = $('#heroShot'), glows = [...$$('.hero .glow')];
-  // one update per screen frame; if anything ever goes wrong, show everything instead of an empty page
-  let ticking = false;
-  const safeFrame = () => { try { frame(); } catch (err) { items.forEach((it) => { it.el.style.opacity = 1; it.el.style.transform = 'none'; }); } ticking = false; };
-  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(safeFrame); } }, { passive: true });
-  // backup: some browsers pause screen frames (background tab) - catch up a moment later
-  addEventListener('scroll', () => { clearTimeout(window.__late); window.__late = setTimeout(safeFrame, 120); }, { passive: true });
-
-  // ---------- menu: a pill slides to the section you are reading (and to the link under your mouse)
-  const links = $('#nav .links'), pill = document.createElement('span');
-  pill.className = 'pill'; links.prepend(pill);
-  const navLinks = [...links.querySelectorAll('a')];
-  let active = null;
-  function movePill(a) {
-    if (!a) { pill.style.opacity = 0; return; }
-    pill.style.opacity = 1; pill.style.width = a.offsetWidth + 'px'; pill.style.transform = `translateX(${a.offsetLeft}px)`;
-  }
-  function spy() {
-    let on = null;
-    for (const a of navLinks) { const s = $(a.getAttribute('href')); if (s && s.getBoundingClientRect().top < vh * 0.45) on = a; }
-    if (on !== active) { navLinks.forEach((a) => a.classList.toggle('on', a === on)); active = on; if (!links.matches(':hover')) movePill(on); }
-  }
-  navLinks.forEach((a) => a.addEventListener('pointerenter', () => movePill(a)));
-  links.addEventListener('pointerleave', () => movePill(active));
-
-  // ---------- marquee: repeat the list once so it loops without a gap
-  const mq = $('#mq'); mq.innerHTML += mq.innerHTML;
-
-  // ---------- tiles: soft light follows the mouse
-  $$('.tile').forEach((t) => t.addEventListener('pointermove', (e) => {
-    const b = t.getBoundingClientRect(); t.style.setProperty('--x', e.clientX - b.left + 'px'); t.style.setProperty('--y', e.clientY - b.top + 'px');
-  }));
-
-  // ---------- screenshot tabs: the highlight slides, the picture glides in from the side you clicked
-  const tabs = $('.tabs'), ind = document.createElement('span'), tabBtns = [...$$('.tabs button')];
-  ind.className = 'ind'; tabs.prepend(ind);
-  const placeInd = (b, instant) => {
-    if (instant) ind.style.transition = 'none';
-    ind.style.width = b.offsetWidth + 'px'; ind.style.height = b.offsetHeight + 'px'; ind.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop}px)`;
-    if (instant) { ind.offsetWidth; ind.style.transition = ''; }
-  };
-  function layoutPills() { placeInd(tabBtns.find((b) => b.getAttribute('aria-selected') === 'true'), true); movePill(active); }
-  const stage = $('.viewer .stage');
-  let cur = 0, busy = null;
-  tabBtns.forEach((b, n) => b.addEventListener('click', () => {
-    if (n === cur) return;
-    const dir = n > cur ? 1 : -1; cur = n;
-    tabBtns.forEach((x) => x.setAttribute('aria-selected', x === b));
-    placeInd(b);
-    const old = stage.querySelector('img:not(.leaving)'), img = new Image();
-    img.src = 'img/' + b.dataset.img + '.png'; img.alt = 'Quillion ' + b.textContent; img.width = 1240; img.height = 820;
-    const swap = () => {
-      if (still) { old.replaceWith(img); return; }
-      img.className = 'next'; img.style.cssText = `opacity:0; transform: translate3d(${dir * 60}px,0,0) scale(.98); filter: blur(6px)`;
-      stage.appendChild(img); old.classList.add('leaving');
-      img.offsetWidth; // let the browser see the start position, then animate to the end
-      (() => {
-        img.classList.add('go'); old.classList.add('go');
-        img.style.cssText = 'opacity:1; transform:none; filter:none';
-        old.style.cssText = `opacity:0; transform: translate3d(${-dir * 60}px,0,0) scale(.98); filter: blur(6px)`;
-      })();
-      clearTimeout(busy);
-      busy = setTimeout(() => { stage.querySelectorAll('img.leaving').forEach((x) => x.remove()); img.className = ''; img.style.cssText = ''; }, 820);
-    };
-    // start as soon as the picture is ready (or after 350 ms at the latest)
-    let done = false; const once = () => { if (!done) { done = true; swap(); } };
-    if (img.complete) once(); else { img.onload = once; img.onerror = once; setTimeout(once, 350); }
-  }));
-  // preload the other screenshots when the browser is idle
-  (window.requestIdleCallback || setTimeout)(() => tabBtns.forEach((b) => { new Image().src = 'img/' + b.dataset.img + '.png'; }));
-
-  addEventListener('load', () => { layoutPills(); safeFrame(); });
-  layoutPills(); safeFrame();
-
-  // FAQ accordion
-  $$('.q button').forEach((b) => b.addEventListener('click', () => {
-    const q = b.parentElement, open = !q.classList.contains('open');
-    q.classList.toggle('open', open); b.setAttribute('aria-expanded', open);
-  }));
-
-  // live data from Discord: members and who is online (straight from Discord's public invite)
-  fetch('https://discord.com/api/v10/invites/sq8KaxEPZu?with_counts=true').then((r) => r.ok ? r.json() : null).then((d) => {
-    if (!d || !d.approximate_member_count) return;
-    $('#dcLive span').textContent = d.approximate_member_count + ' members · ' + d.approximate_presence_count + ' online now in Discord';
-    $('#dcLive').classList.add('on');
-  }).catch(() => {});
-
-  // live data from GitHub: version, downloads, changelog, download links
-  fetch('https://api.github.com/repos/rhenoboy/quillion/releases?per_page=100').then((r) => r.ok ? r.json() : []).then((rels) => {
-    if (!rels.length) return;
-    const latest = rels[0], v = latest.tag_name.replace(/^v/i, '');
-    const total = rels.reduce((n, r) => n + r.assets.reduce((m, a) => m + a.download_count, 0), 0);
-    $('#ver').textContent = 'v' + v;
-    $('#vertext').textContent = "Free & open source · see what's new";
-    if (total) { $('#dlcount').textContent = total.toLocaleString('en') + ' downloads'; $('#dlnum').textContent = total.toLocaleString('en'); $('#dllabel').textContent = 'downloads so far'; }
-    const exe = latest.assets.find((a) => /setup\.exe$/i.test(a.name));
-    if (exe) { $('#dl').href = exe.browser_download_url; $('#dl2').href = exe.browser_download_url; }
-    for (const r of rels) { const apk = r.assets.find((a) => /\.apk$/i.test(a.name)); if (apk) { $('#apk').href = apk.browser_download_url; break; } }
-    // changelog: the bullet points of the newest release notes
-    $('#relv').textContent = 'Version ' + v;
-    $('#reld').textContent = new Date(latest.published_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    const items = (latest.body || '').split('\n').map((l) => l.trim()).filter((l) => /^[-*•]\s+/.test(l)).map((l) => l.replace(/^[-*•]\s+/, '').replace(/\*\*|__|`/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')).slice(0, 6);
-    if (items.length) { const ul = $('#rell'); ul.textContent = ''; items.forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }); }
-  }).catch(() => {});
+// ---------- newest version, from GitHub
+releases.then(({ rels, total }) => {
+  const r = rels[0], v = r.tag_name.replace(/^v/i, '');
+  $('#facts').textContent = `version ${v}, under 5\u00a0MB, no account, no ads`;
+  if (total) { $('#dlnum').textContent = total.toLocaleString('en'); $('#dllabel').textContent = 'downloads so far'; }
+  $('#relv').textContent = 'Version ' + v; $('#reld').textContent = day(r.published_at);
+  const apk = rels.flatMap((x) => x.assets).find((a) => /\.apk$/i.test(a.name)); if (apk) $('#apk').href = apk.browser_download_url;
+  const items = (r.body || '').split('\n').map((l) => l.trim()).filter((l) => /^[-*•]\s+/.test(l)).map((l) => l.replace(/^[-*•]\s+/, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*_`]/g, '')).slice(0, 5);
+  if (items.length) $('#rell').replaceChildren(...items.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+}).catch(() => {});
 </script>
 </body>
 </html>
