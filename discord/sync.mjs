@@ -227,6 +227,7 @@ const posts = [
       field('📥  Download', L('downloads'), true), field('📝  What\'s new', L('changelog'), true), field('📜  Rules', L('rules'), true),
       field('❓  Help', L('help'), true), field('🐞  Bugs', L('bug-reports'), true), field('💡  Ideas', L('ideas'), true),
       field('🌐  Website', `${L('website')} · [quillion-optimizer.pages.dev](https://quillion-optimizer.pages.dev)`, false),
+      field('🏷️  Wear our tag', 'Discord settings › **Profiles** › **Server Tag** › Quillion, and ⚡ **QLN** shows next to your name everywhere. Invite friends with **discord.gg/quillion**', false),
     ],
     footer: footer('Have fun!'),
   }, ['# Welcome to Quillion'], [
