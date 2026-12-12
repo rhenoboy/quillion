@@ -115,7 +115,7 @@ namespace Pulse
                 return 0;
             }
             Mutex mutex = null;
-            bool test = args.Length > 0 && (args[0] == "--selftest" || args[0] == "--ramtest");
+            bool test = args.Length > 0 && (args[0] == "--selftest" || args[0] == "--ramtest" || args[0] == "--stresstest");
             if (!test)
             {
                 bool created;
@@ -225,7 +225,12 @@ namespace Pulse
             ApplyBudgetAtStart();
 
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
-            app.DispatcherUnhandledException += (s, e) => { try { Log("Unexpected error: " + e.Exception.Message, "error"); } catch { } e.Handled = true; };
+            app.DispatcherUnhandledException += (s, e) =>
+            {
+                uiErrors++;
+                if (uiErrorList.Count < 50) uiErrorList.Add(e.Exception.GetType().Name + ": " + e.Exception.Message + "\r\n" + e.Exception.StackTrace);
+                try { Log("Unexpected error: " + e.Exception.Message, "error"); } catch { } e.Handled = true;
+            };
 
             foreach (var n in new[] { "row_tweak", "row_clean", "row_startup", "card_tool", "row_reco", "row_proc" })
                 tpl[n] = ReadResourceText(n + ".xaml");
@@ -256,6 +261,7 @@ namespace Pulse
 
             win.ContentRendered += (s, e) => { if (!started) { started = true; Initialize(); } };
             if (args.Length > 1 && args[0] == "--ramtest") RamTest(args[1]);
+            if (args.Length > 1 && args[0] == "--stresstest") StressTest(args[1], args.Length > 2 ? int.Parse(args[2]) : 120);
             app.Run(win);
             return 0;
         }
@@ -1491,6 +1497,65 @@ namespace Pulse
         }
 
         /// --ramtest: the real app (all timers on) runs off-screen, visits every page 3 times and records its RAM.
+        static int uiErrors;
+        static readonly List<string> uiErrorList = new List<string>();
+        bool stress;
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int GetGuiResources(IntPtr h, int flags);
+
+        /// --stresstest file seconds: the real app off-screen, a few hundred random page switches and wheel scrolls.
+        /// Reports UI errors, freezes, and whether memory, handles, GDI objects or threads keep growing (a leak).
+        void StressTest(string outFile, int seconds)
+        {
+            selfTest = true; stress = true; // no Spotify windows touched; motion stays on
+            win.WindowStartupLocation = WindowStartupLocation.Manual;
+            win.Left = -30000; win.Top = -30000; win.ShowActivated = false; win.ShowInTaskbar = false;
+            var rnd = new Random(42);
+            var sb = new StringBuilder();
+            var total = Stopwatch.StartNew(); var gap = Stopwatch.StartNew(); var sample = Stopwatch.StartNew();
+            int actions = 0, freezes = 0; double worst = 0; string at = "start", worstAt = "";
+            var t = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(110) };
+            t.Tick += (s, e) =>
+            {
+                double g = gap.Elapsed.TotalMilliseconds - 110; gap.Restart();
+                if (g > 400) freezes++;
+                if (g > worst) { worst = g; worstAt = at; }
+                if (sample.Elapsed.TotalSeconds >= 5)
+                {
+                    sample.Restart();
+                    using (var p = Process.GetCurrentProcess())
+                        sb.AppendLine(string.Format("{0,5:0}s ws={1} private={2} handles={3} gdi={4} user={5} threads={6}",
+                            total.Elapsed.TotalSeconds, Bytes(p.WorkingSet64), Bytes(p.PrivateMemorySize64), p.HandleCount,
+                            GetGuiResources(p.Handle, 0), GetGuiResources(p.Handle, 1), p.Threads.Count));
+                }
+                if (total.Elapsed.TotalSeconds > seconds)
+                {
+                    t.Stop();
+                    var head = new StringBuilder();
+                    head.AppendLine("actions=" + actions + " uiErrors=" + uiErrors + " freezes(>0.4s)=" + freezes + " worst=" + worst.ToString("0") + "ms at " + worstAt);
+                    foreach (var er in uiErrorList.Distinct().Take(10)) head.AppendLine("ERROR " + er);
+                    File.WriteAllText(outFile, head.ToString() + sb);
+                    win.Close();
+                    return;
+                }
+                actions++;
+                string page = curPage ?? Pages[0];
+                if (rnd.Next(100) < 45)
+                {
+                    page = Pages[rnd.Next(Pages.Length)];
+                    at = "open " + page;
+                    E<RadioButton>("Nav" + page).IsChecked = true;
+                    return;
+                }
+                var sv = E<FrameworkElement>("Page" + page) as ScrollViewer;
+                if (sv == null) return;
+                at = "scroll " + page;
+                var target = sv.Content as UIElement ?? sv;
+                int delta = rnd.Next(2) == 0 ? -360 : rnd.Next(3) == 0 ? 360 : -120;
+                target.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent });
+            };
+            t.Start();
+        }
+
         void RamTest(string outFile)
         {
             selfTest = true; // never touches Spotify windows or settings side effects

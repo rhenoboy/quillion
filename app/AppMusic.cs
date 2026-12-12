@@ -22,7 +22,7 @@ namespace Pulse
     {
         GsmManager musicMgr;
         GsmSession musicSes;
-        bool musicRequesting, musicMediaOk = true, musicRunning, musicSeekDrag, musicVolSync, musicMuted, musicPlaying, musicShuffle;
+        bool musicRequesting, musicMediaOk = Environment.GetEnvironmentVariable("QUILLION_NOMEDIA") == null /* test: act like another account */, musicRunning, musicSeekDrag, musicVolSync, musicMuted, musicPlaying, musicShuffle;
         RepeatMode musicRepeat = RepeatMode.None;
         DispatcherTimer musicTimer, musicHideTimer;
         DateTime musicHideUntil = DateTime.MinValue;
@@ -290,7 +290,8 @@ namespace Pulse
             foreach (var s in musicMgr.GetSessions())
                 if (s.SourceAppUserModelId != null && s.SourceAppUserModelId.IndexOf("Spotify", StringComparison.OrdinalIgnoreCase) >= 0) { found = s; break; }
             musicSes = found;
-            if (found == null) { if (musicTrackKey != "") { musicTrackKey = ""; MusicCover(null); } return; }
+            if (found == null) { if (musicTrackKey != "" && musicTitleSong == null) { musicTrackKey = ""; MusicCover(null); } return; }
+            musicTitleKey = "";
 
             var pb = found.GetPlaybackInfo();
             if (DateTime.Now >= musicTitleHold) musicPlaying = pb.PlaybackStatus == GsmStatus.Playing; // right after a click, trust the click
@@ -384,8 +385,38 @@ namespace Pulse
             string artist = musicTitleSong.Substring(0, i), song = musicTitleSong.Substring(i + 3);
             E<TextBlock>("MiniText").Text = song + "  •  " + artist;
             E<TextBlock>("MusicTitle").Text = song;
-            E<TextBlock>("MusicArtist").Text = artist;
+            E<TextBlock>("MusicArtist").Text = artist + (musicTitleAlbum.Length > 0 ? "  •  " + musicTitleAlbum : "");
             MusicPlayGlyph();
+
+            // Windows gives another account no cover or song time: Deezer knows the cover and the length,
+            // and the time runs from the moment this song started (paused time does not count)
+            string key = song + "\u0001" + artist;
+            var now = DateTime.Now;
+            if (key != musicTitleKey)
+            {
+                musicTitleStartKnown = musicTitleKey != ""; // Quillion just opened: the song was already playing
+                musicTitleKey = musicTrackKey = key;
+                musicTitleStart = now; musicTitlePaused = 0; musicTitleLen = 0; musicTitleAlbum = "";
+                musicTitlePausedAt = musicPlaying ? DateTime.MinValue : now;
+                MusicCover(null);
+                MusicTrackChanged(song, artist, "");
+                MusicTitleDetails(song, artist, key);
+            }
+            if (!musicPlaying && musicTitlePausedAt == DateTime.MinValue) musicTitlePausedAt = now;
+            else if (musicPlaying && musicTitlePausedAt != DateTime.MinValue) { musicTitlePaused += (now - musicTitlePausedAt).TotalSeconds; musicTitlePausedAt = DateTime.MinValue; }
+        }
+
+        string musicTitleKey = "", musicTitleAlbum = "";
+        DateTime musicTitleStart, musicTitlePausedAt = DateTime.MinValue;
+        double musicTitlePaused, musicTitleLen;
+        bool musicTitleStartKnown;
+
+        double MusicTitlePos()
+        {
+            var now = DateTime.Now;
+            double pos = (now - musicTitleStart).TotalSeconds - musicTitlePaused
+                - (musicTitlePausedAt == DateTime.MinValue ? 0 : (now - musicTitlePausedAt).TotalSeconds);
+            return Math.Max(0, musicTitleLen > 0 ? Math.Min(pos, musicTitleLen) : pos);
         }
 
         void MusicPlayGlyph()
@@ -439,8 +470,16 @@ namespace Pulse
             }
             if (!hasSes)
             {
-                E<Slider>("MusicSeek").Value = 0; E<TextBlock>("MusicPos").Text = "0:00"; E<TextBlock>("MusicLen").Text = "0:00";
-                if (musicTitleSong == null) musicPlaying = false;
+                var seek = E<Slider>("MusicSeek");
+                if (musicTitleSong != null)
+                {
+                    double pos = MusicTitlePos();
+                    seek.Maximum = Math.Max(1, musicTitleLen);
+                    seek.Value = musicTitleStartKnown && musicTitleLen > 0 ? pos : 0;
+                    E<TextBlock>("MusicPos").Text = musicTitleStartKnown ? Clock(pos) : "--:--";
+                    E<TextBlock>("MusicLen").Text = musicTitleLen > 0 ? Clock(musicTitleLen) : "--:--";
+                }
+                else { seek.Value = 0; E<TextBlock>("MusicPos").Text = "0:00"; E<TextBlock>("MusicLen").Text = "0:00"; musicPlaying = false; }
                 MusicPlayGlyph();
                 if (musicTrackKey == "") MusicCover(null);
             }

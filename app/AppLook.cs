@@ -199,7 +199,7 @@ namespace Pulse
         }
 
         // ------------------------------------------------------------ page motion
-        bool Motion { get { return !selfTest && S("anim", "1") == "1"; } }
+        bool Motion { get { return (!selfTest || stress) && S("anim", "1") == "1"; } }
 
         /// Page switch: the cards slide in one after another (a short cascade), then the animations let go.
         void AnimatePage(FrameworkElement page)

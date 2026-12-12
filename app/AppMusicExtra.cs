@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -127,6 +128,7 @@ namespace Pulse
         // ------------------------------------------------------------ recently played
         void MusicHistoryAdd(string title, string artist, string album)
         {
+            if (string.Equals(artist, "Spotify", StringComparison.OrdinalIgnoreCase) || title == "Advertisement") return; // Spotify's own ads
             var item = new MusicItem { Title = title, Artist = artist ?? "", Album = album ?? "", When = DateTime.Now };
             if (musicHistory.Count > 0 && musicHistory[0].Key == item.Key) return;
             var old = musicHistory.Find(m => m.Key == item.Key);
@@ -249,6 +251,58 @@ namespace Pulse
             if (d.TotalMinutes < 60) return (int)d.TotalMinutes + " min ago";
             if (d.TotalHours < 24) return (int)d.TotalHours + " h ago";
             return (int)d.TotalDays + " d ago";
+        }
+
+        // ------------------------------------------------------------ cover + length of a song (Deezer public API, no login)
+        /// Used when Quillion runs as another account (administrator on a managed PC) and Windows hides the media session.
+        void MusicTitleDetails(string song, string artist, string key)
+        {
+            string first = (artist ?? "").Split(new[] { ",", "&", " feat", " ft" }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).FirstOrDefault() ?? "";
+            string plain = Regex.Replace(song ?? "", @"\s*[\(\[].*?[\)\]]|\s+-\s.*$", "").Trim(); // "Song (Remastered)" / "Song - Live" -> "Song"
+            if (plain.Length == 0) plain = song ?? "";
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                double len = 0; string album = ""; BitmapImage img = null;
+                try
+                {
+                    ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                    using (var wc = new WebClient())
+                    {
+                        wc.Headers[HttpRequestHeader.UserAgent] = "Quillion/2.6";
+                        wc.Encoding = Encoding.UTF8;
+                        Match hit = null;
+                        foreach (var q in new[] { "artist:\"" + first + "\" track:\"" + plain + "\"", plain + " " + first })
+                        {
+                            string json = wc.DownloadString("https://api.deezer.com/search/track?limit=8&q=" + Uri.EscapeDataString(q));
+                            foreach (Match m in Regex.Matches(json, "\"title\":\"((?:[^\"\\\\]|\\\\.)*)\".*?\"duration\":(\\d+).*?\"artist\":\\{.*?\"name\":\"((?:[^\"\\\\]|\\\\.)*)\".*?\"album\":\\{.*?\"title\":\"((?:[^\"\\\\]|\\\\.)*)\".*?\"cover_medium\":\"((?:[^\"\\\\]|\\\\.)*)\"", RegexOptions.Singleline))
+                            {
+                                string t = Norm(Regex.Unescape(m.Groups[1].Value)), ar = Norm(Regex.Unescape(m.Groups[3].Value));
+                                if (ar != Norm(first) && !(ar.Length > 2 && Norm(artist).Contains(ar))) continue; // never a wrong artist
+                                if (t == Norm(plain)) { hit = m; break; }                       // the exact song
+                                if (hit == null && t.Contains(Norm(plain))) hit = m;           // "Other name (Song)" - keep looking for a better one
+                            }
+                            if (hit != null) break;
+                        }
+                        if (hit != null)
+                        {
+                            len = double.Parse(hit.Groups[2].Value);
+                            album = Regex.Unescape(hit.Groups[4].Value);
+                            byte[] data = wc.DownloadData(Regex.Unescape(hit.Groups[5].Value));
+                            img = new BitmapImage();
+                            img.BeginInit(); img.CacheOption = BitmapCacheOption.OnLoad; img.DecodePixelWidth = 240; img.StreamSource = new MemoryStream(data); img.EndInit(); img.Freeze();
+                        }
+                    }
+                }
+                catch { }
+                win.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (musicTrackKey != key || musicSes != null) return; // the song changed meanwhile
+                    musicTitleLen = len; musicTitleAlbum = album;
+                    if (img != null) MusicCover(img);
+                    MusicPushOverlay();
+                    if (E<FrameworkElement>("PageMusic").Visibility == Visibility.Visible) MusicPageUi();
+                }));
+            });
         }
 
         // ------------------------------------------------------------ artist photo (Deezer public API, no login)

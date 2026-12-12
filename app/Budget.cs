@@ -27,7 +27,8 @@ namespace Pulse
         public static void Load()
         {
             int v;
-            Mb = int.TryParse(Settings.Get("ramBudget"), out v) ? Snap(v) : 75;
+            string test = Environment.GetEnvironmentVariable("QUILLION_BUDGET"); // only for tests
+            Mb = int.TryParse(test ?? Settings.Get("ramBudget"), out v) ? Snap(v) : 75;
             GpuAtStart = Mb >= 150;
             ApplyCap();
         }
