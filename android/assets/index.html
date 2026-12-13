@@ -5,315 +5,244 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Quillion Mobile</title>
 <style>
-  :root { --bg:#0D0E12; --card:#16181F; --card2:#1D2029; --line:#262A35; --text:#F3F3F6; --sub:#9BA1B0; --acc:#FF2E4D; --acc2:#FF5C74; --ok:#3DDC84; --warn:#F5A524; --bad:#FF5C5C; }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  body { padding-bottom:84px; }
-  header { padding:22px 20px 8px; display:flex; align-items:center; gap:12px; }
-  .logo { width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,var(--acc),#B3122E); display:grid; place-items:center; font-weight:800; font-size:20px; }
-  h1 { font-size:22px; margin:0; letter-spacing:.2px; } h1 small { display:block; font-size:12px; color:var(--acc2); font-weight:700; letter-spacing:1.5px; }
-  h2 { font-size:18px; margin:18px 20px 10px; }
-  .sub { color:var(--sub); font-size:13.5px; line-height:1.45; margin:0 20px 14px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; margin:0 16px 12px; padding:16px; }
-  .hero { background:linear-gradient(140deg,#3A0B16,#16181F 70%); border-color:#4A1422; }
-  .row { display:flex; align-items:center; gap:12px; }
-  .grow { flex:1; min-width:0; }
-  .muted { color:var(--sub); font-size:12.5px; }
-  .k { font-size:11px; font-weight:800; letter-spacing:1.4px; color:var(--acc2); }
-  .big { font-size:30px; font-weight:800; }
-  .grid4 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 16px 12px; }
-  .stat { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; }
-  .stat b { font-size:22px; display:block; margin:4px 0 6px; }
-  .bar { height:6px; border-radius:6px; background:var(--card2); overflow:hidden; } .bar i { display:block; height:100%; background:var(--acc); border-radius:6px; }
-  button, .btn { font:inherit; border:0; border-radius:12px; padding:10px 14px; font-weight:700; color:var(--text); background:var(--card2); border:1px solid var(--line); }
-  button.p { background:var(--acc); border-color:var(--acc); }
-  button.sm { padding:7px 11px; font-size:13px; border-radius:10px; }
-  button.on { background:var(--acc); border-color:var(--acc); }
-  button:active { transform:scale(.97); }
-  .tip { display:flex; gap:12px; align-items:center; padding:12px 0; border-top:1px solid var(--line); }
-  .tip:first-child { border-top:0; padding-top:0; }
-  .dot { width:10px; height:10px; border-radius:50%; flex:none; }
-  .chips { display:flex; flex-wrap:wrap; gap:8px; }
-  input[type=range] { width:100%; accent-color:var(--acc); }
-  input[type=text], input[type=search] { width:100%; font:inherit; color:var(--text); background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:11px 13px; outline:none; }
-  .slider { display:grid; grid-template-columns:110px 1fr 46px; gap:10px; align-items:center; margin:10px 0; font-size:14px; }
-  .slider span:last-child { text-align:right; color:var(--sub); font-size:13px; }
-  .switch { width:52px; height:30px; border-radius:30px; background:var(--card2); border:1px solid var(--line); position:relative; flex:none; }
-  .switch::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#8A90A0; transition:.2s; }
-  .switch.on { background:var(--acc); border-color:var(--acc); } .switch.on::after { left:25px; background:#fff; }
-  .apps { display:grid; grid-template-columns:1fr; gap:10px; margin:0 16px; }
-  .app { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px; display:flex; gap:12px; align-items:center; }
-  .app img, .app .ph { width:44px; height:44px; border-radius:12px; background:var(--card2); flex:none; }
-  .app .name { font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  nav { position:fixed; left:0; right:0; bottom:0; display:grid; grid-template-columns:repeat(5,1fr); background:#0F1116EE; border-top:1px solid var(--line); padding:8px 6px calc(8px + env(safe-area-inset-bottom)); backdrop-filter:blur(10px); }
-  nav button { background:none; border:0; color:var(--sub); font-size:11px; font-weight:700; padding:6px 0; display:flex; flex-direction:column; align-items:center; gap:3px; }
-  nav button svg { width:23px; height:23px; }
-  nav button.act { color:var(--text); } nav button.act svg { color:var(--acc); }
-  section { display:none; } section.show { display:block; animation:in .25s ease; }
-  @keyframes in { from { opacity:0; transform:translateY(6px); } }
-  #preview { width:150px; height:150px; border-radius:18px; background:#1B1E26; border:1px solid #3A2230; display:block; margin:0 auto 6px; }
-  .toast { position:fixed; left:16px; right:16px; bottom:92px; background:#22252F; border:1px solid var(--line); border-radius:14px; padding:12px 14px; font-size:14px; opacity:0; transform:translateY(10px); transition:.25s; pointer-events:none; }
-  .toast.show { opacity:1; transform:none; }
-  a { color:var(--acc2); }
-  .center { text-align:center; }
-  .app .size { font-weight:800; font-size:15px; text-align:right; white-space:nowrap; }
-  button.del { background:#3A1219; border-color:#5A1A26; color:#FF8A9B; }
-  .back { background:none; border:0; color:var(--sub); padding:0; margin:18px 20px 0; font-size:14px; }
-  .warnc { border-color:#5A4214; background:linear-gradient(140deg,#2E2410,#16181F 70%); }
+/* Same look as Quillion on Windows: dark ink, one blue, no glow. The live line on Home is the one thing that moves. */
+@font-face { font-family: "Instrument Sans"; src: url(sans.woff2) format("woff2"); font-weight: 400 700; }
+@font-face { font-family: "Geist Mono"; src: url(mono.woff2) format("woff2"); }
+:root { --bg: #101317; --deep: #0c0f12; --card: #161a20; --up: #222932; --line: rgba(233,237,242,.1); --line2: rgba(233,237,242,.18); --text: #e9edf2; --soft: #a3acb8; --mute: #87919e; --blue: #6cb6ff; --ink: #0b1016; --ok: #7fcf9f; --warn: #ffc46b; --bad: #ff7a7a; --mono: "Geist Mono", monospace; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html { background: var(--bg); color-scheme: dark; } body { color: var(--text); font: 400 16px/24px "Instrument Sans", system-ui, Roboto, sans-serif; padding-bottom: calc(96px + env(safe-area-inset-bottom)); overflow-x: hidden; }
+button, input { font: inherit; color: inherit; } [hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+svg.ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+h1 { font-size: 28px; line-height: 36px; font-weight: 500; letter-spacing: -.01em; } h2 { font-size: 16px; line-height: 24px; font-weight: 500; } b, strong { font-weight: 500; }
+header { display: flex; align-items: center; gap: 12px; padding: 20px 16px 0; font-size: 17px; font-weight: 600; } header svg { width: 28px; height: 28px; } header span { margin-left: auto; font: 400 13px/20px var(--mono); color: var(--mute); }
+section { display: none; padding: 20px 16px 0; } section.show { display: block; animation: in .22s cubic-bezier(.22,1,.36,1); } @keyframes in { from { opacity: 0; transform: translateY(8px); } }
+.lead { color: var(--soft); margin-top: 4px; } .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; } .mute { color: var(--mute); font-size: 14px; line-height: 20px; } .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); } .card > .row:first-child, .list > .row:first-child { border-top: 0; } .card > .row:first-child { padding-top: 0; } .card > .row:last-child, .list > .row:last-child { padding-bottom: 0; } .row > div { flex: 1; min-width: 0; } .row strong { display: block; } .row p { color: var(--mute); font-size: 14px; line-height: 20px; } .row > .ic { color: var(--soft); }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--mute); } .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--up); font-weight: 500; white-space: nowrap; transition: background-color .14s, transform .1s; } .btn:active { transform: scale(.97); } .btn.blue { background: var(--blue); color: var(--ink); font-weight: 600; } .btn.red { background: var(--bad); color: #1d0b0b; font-weight: 600; } .btn.wide { width: 100%; } .btn:disabled { opacity: .5; } .btn.on { box-shadow: inset 0 0 0 1px var(--blue); color: var(--blue); }
+.go { display: block; width: 100%; text-align: left; } .go .ic:last-child { width: 18px; color: var(--mute); }
+
+/* home */
+.live { padding: 16px 0 0; overflow: hidden; } .live > div { display: flex; align-items: baseline; gap: 8px; padding: 0 16px; } .live b { font-size: 44px; line-height: 48px; font-variant-numeric: tabular-nums; } .live .mute { margin-left: auto; text-align: right; } .live canvas { display: block; width: 100%; height: 96px; margin-top: 8px; }
+.meter { display: grid; grid-template-columns: 76px 1fr auto; gap: 12px; align-items: center; min-height: 40px; } .meter > span:first-child { color: var(--soft); } .meter .num { font-size: 14px; } .bar { height: 4px; border-radius: 2px; background: var(--up); overflow: hidden; } .bar i { display: block; height: 100%; border-radius: 2px; background: var(--blue); } .bar.warn i { background: var(--warn); } .bar.bad i { background: var(--bad); }
+.head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; } .head span { margin-left: auto; color: var(--mute); font-size: 14px; }
+
+/* tabs inside a page, search, switches */
+.seg { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin-top: 12px; overflow-x: auto; scrollbar-width: none; } .seg button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--mute); white-space: nowrap; } .seg [aria-selected=true] { color: var(--text); font-weight: 500; box-shadow: inset 0 -2px var(--blue); } .stack .seg { margin: 0; }
+input[type=search], input[type=text] { width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 10px; background: var(--deep); outline: none; } input[type=search]:focus, input[type=text]:focus { border-color: var(--blue); } ::placeholder { color: #66707c; }
+.sw { position: relative; width: 52px; height: 32px; border: 0; border-radius: 16px; background: var(--up); flex: none; transition: background-color .16s; } .sw::before { content: ""; position: absolute; inset: -8px; } .sw::after { content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--soft); transition: transform .16s, background-color .16s; } .sw[aria-checked=true] { background: var(--blue); } .sw[aria-checked=true]::after { transform: translateX(20px); background: var(--ink); }
+.app { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; border-top: 1px solid var(--line); } .app:first-child { border-top: 0; } .app img { width: 44px; height: 44px; border-radius: 10px; background: var(--up); flex: none; } .app > div { flex: 1; min-width: 0; } .app strong, .app small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .app small { color: var(--mute); font-size: 14px; line-height: 20px; } .app .num { font-size: 14px; }
+.app input { appearance: none; width: 24px; height: 24px; margin: 0; border: 1.5px solid var(--mute); border-radius: 6px; flex: none; display: grid; place-items: center; } .app input:checked { background: var(--blue); border-color: var(--blue); } .app input:checked::after { content: ""; width: 6px; height: 11px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.none { color: var(--mute); padding: 16px 0; }
+/* appears when you picked apps to remove */
+#pick { position: fixed; left: 0; right: 0; bottom: calc(68px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #1b2129; border-top: 1px solid var(--line2); transition: transform .2s cubic-bezier(.22,1,.36,1), visibility .2s; } #pick.off { transform: translateY(160%); visibility: hidden; } #pick div { flex: 1; line-height: 20px; } #pick strong, #pick small { display: block; } #pick small { color: var(--soft); font-size: 14px; }
+/* crosshair */
+#preview { display: block; width: 160px; height: 160px; margin: 0 auto 8px; } .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .chips .btn { padding: 0 14px; font-size: 15px; } .sws { width: 44px; height: 44px; border: 2px solid transparent; border-radius: 10px; padding: 4px; background: none; } .sws i { display: block; width: 100%; height: 100%; border-radius: 5px; background: var(--c); } .sws[aria-pressed=true] { border-color: var(--text); }
+.own { display: flex; gap: 12px; margin-top: 12px; } .own .btn { min-height: 48px; }
+.slide { display: grid; grid-template-columns: 96px minmax(0, 1fr) 44px; gap: 12px; align-items: center; min-height: 48px; } .slide span:last-child { text-align: right; font: 400 14px/20px var(--mono); color: var(--soft); } input[type=range] { width: 100%; height: 44px; accent-color: var(--blue); background: none; margin: 0; }
+ol { padding: 0; list-style: none; counter-reset: n; } ol li { counter-increment: n; display: flex; gap: 12px; padding: 8px 0; color: var(--soft); } ol li::before { content: counter(n); font: 400 14px/24px var(--mono); color: var(--blue); } ol b { color: var(--text); }
+ul { padding: 0; list-style: none; color: var(--soft); } ul li { padding: 6px 0; }
+nav { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--deep); border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); } nav button { height: 60px; border: 0; background: none; color: var(--mute); font-size: 12px; line-height: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; } nav [aria-current=page] { color: var(--text); font-weight: 500; } nav [aria-current=page] .ic { color: var(--blue); }
+#toast { position: fixed; left: 16px; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); padding: 14px 16px; border-radius: 10px; background: var(--text); color: var(--ink); line-height: 20px; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; } #toast.show { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">⚡</div>
-  <div class="grow"><h1>Quillion<small>MOBILE</small></h1></div>
-  <span class="muted" id="ver"></span>
-</header>
+<header><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#6cb6ff"/><path fill="#0b1016" transform="translate(50 50) scale(1.16) translate(-50.5 -50)" d="M58.6 19.8 31.3 54.3h15.8l-5.8 25.9 28.8-37.4H53.6z"/></svg>Quillion<span id="ver"></span></header>
+<main>
+<section id="home">
+  <h1 id="model"></h1><p class="lead" id="android"></p>
+  <div class="stack">
+    <div class="card live"><div><b id="fps">--</b><span>FPS</span><span class="mute" id="fpsSay"></span></div><canvas id="wave" aria-hidden="true"></canvas></div>
+    <div class="card" id="meters"></div>
+    <div class="card"><div class="head"><h2>What you can do</h2><span id="score"></span></div><div class="list" id="tips"></div></div>
+  </div>
+</section>
 
-<!-- ================= HOME ================= -->
-<section id="home" class="show">
-  <div class="card hero">
-    <div class="k">YOUR PHONE</div>
-    <div class="big" id="model" style="font-size:22px;margin-top:4px">...</div>
-    <div class="muted" id="android"></div>
-    <div class="row" style="margin-top:14px">
-      <div class="grow"><div class="muted">Game readiness</div><div class="big" id="score">--</div></div>
-      <button class="p" onclick="go('boost')">⚡ Boost</button>
+<section id="optimize">
+  <h1>Optimize</h1><p class="lead">Android does not let an app change these for you. Quillion opens the right screen, you flip the switch.</p>
+  <div class="stack">
+    <button class="card go" type="button" data-go="dns"><span class="row" style="padding:0;border:0"><i data-ic="shield"></i><span style="flex:1"><strong>Private DNS</strong><span class="mute" id="dnsShort"></span></span><i data-ic="right"></i></span></button>
+    <div class="card"><h2>Before you play</h2><div class="list" id="play"></div></div>
+    <div class="card"><h2>For a faster phone</h2><div class="list" id="fast"></div></div>
+    <div class="card"><div class="row"><div><strong>Ping test</strong><p>How fast your internet answers. Lower is better in online games</p></div><button class="btn" type="button" id="ping">Start</button></div></div>
+  </div>
+</section>
+
+<section id="dns">
+  <button class="btn" type="button" data-go="optimize"><i data-ic="left"></i>Optimize</button>
+  <h1 style="margin-top:16px">Private DNS</h1><p class="lead">DNS is the phone book of the internet. With Private DNS, the Wi-Fi you are on and your provider can no longer read which sites you look up.</p>
+  <div class="stack">
+    <div class="card"><div class="row"><span class="dot" id="dnsDot"></span><div><strong id="dnsT"></strong><p id="dnsP"></p></div></div></div>
+    <div class="card"><h2>1. Pick one</h2><div class="list" id="dnsList"></div></div>
+    <div class="card"><h2>2. Set it on your phone</h2><ol><li><span>Tap the button. Quillion copies the name <b class="num" id="dnsName"></b></span></li><li><span>Find <b>Private DNS</b>. On Samsung it is under More connection settings</span></li><li><span>Choose <b>Private DNS provider hostname</b>, paste the name and save</span></li></ol><button class="btn blue wide" type="button" id="dnsGo" style="margin-top:8px">Copy and open settings</button></div>
+    <div class="card"><h2>What it does not do</h2><ul><li>It does not hide your IP address. Websites and games still see it. Only a VPN changes that.</li><li>Your provider still sees which servers you connect to.</li><li>A VPN, or an app with its own DNS, goes around it.</li><li>No internet after this? Set Private DNS back to Automatic. Some school and hotel networks block it.</li></ul></div>
+  </div>
+</section>
+
+<section id="gaming">
+  <h1>Gaming</h1>
+  <div class="seg" role="tablist"><button type="button" role="tab" id="t-games">Games</button><button type="button" role="tab" id="t-cross">Crosshair</button></div>
+  <div id="g-games">
+    <div class="stack"><input type="search" id="search" placeholder="Search" aria-label="Search your games and apps"><div class="chips" style="margin:0"><button class="btn" type="button" id="f-games">Only games</button><button class="btn" type="button" id="f-all">All apps</button></div><div class="list" id="appList"></div><p class="mute">Boost closes apps that rest in the background and then starts the game. That is all Android allows.</p></div>
+  </div>
+  <div id="g-cross">
+    <div class="stack">
+      <div class="card"><canvas id="preview" width="320" height="320"></canvas><div class="row"><div><strong id="xhState"></strong><p>A see-through layer on top. Your taps go to the game</p></div><button class="sw" type="button" role="switch" id="xhSwitch" aria-label="Crosshair"></button></div></div>
+      <div class="card"><h2>Style</h2><div class="chips" id="styles"></div></div>
+      <div class="card"><h2>Colour</h2><div class="chips" id="colors"></div><div class="own"><input type="text" id="hex" placeholder="#FF8800" aria-label="Own colour" maxlength="7" autocomplete="off"><button class="btn" type="button" id="hexGo">Use</button></div></div>
+      <div class="card"><h2>Shape</h2><div id="shape"></div><div class="row"><div><strong>Black outline</strong></div><button class="sw" type="button" role="switch" id="outline" aria-label="Black outline"></button></div></div>
+      <div class="card"><h2>Position</h2><div id="place"></div><button class="btn wide" type="button" id="middle">Back to the middle</button></div>
     </div>
   </div>
-  <div class="grid4">
-    <div class="stat"><span class="muted">RAM used</span><b id="ram">--</b><div class="bar"><i id="ramBar"></i></div></div>
-    <div class="stat"><span class="muted">Storage used</span><b id="disk">--</b><div class="bar"><i id="diskBar"></i></div></div>
-    <div class="stat"><span class="muted">Battery</span><b id="bat">--</b><div class="bar"><i id="batBar"></i></div></div>
-    <div class="stat"><span class="muted">Screen</span><b id="hz">--</b><div class="muted" id="hzSub"></div></div>
-  </div>
-  <h2>Recommendations</h2>
-  <div class="card" id="tips"></div>
 </section>
 
-<!-- ================= BOOST ================= -->
-<section id="boost">
-  <h2>Game mode</h2>
-  <div class="card" onclick="openSpace()" style="cursor:pointer">
-    <div class="row"><div class="grow"><b>🗑️ Free up space</b><div class="muted" id="spaceHint">See which apps and games take the most space - and remove the ones you don't play.</div></div><button class="sm p">Open</button></div>
-  </div>
-  <p class="sub">Phones don't let any app change system settings or "clean RAM" for you - apps that promise that only pretend. Quillion takes you straight to the right setting instead, so you set it in one tap.</p>
-  <div class="card" id="checklist"></div>
-  <h2>Tests</h2>
-  <div class="card">
-    <div class="row"><div class="grow"><b>Screen FPS test</b><div class="muted">How smooth your screen really runs right now.</div></div><button class="sm" onclick="fpsTest()">Start</button></div>
-    <div class="big center" id="fpsOut" style="margin-top:10px">--</div>
-  </div>
-  <div class="card">
-    <div class="row"><div class="grow"><b>Ping test</b><div class="muted">How fast your internet answers - lower is better for online games.</div></div><button class="sm" onclick="pingTest()">Start</button></div>
-    <div class="big center" id="pingOut" style="margin-top:10px">--</div>
+<section id="apps">
+  <h1>Apps</h1><p class="lead">Pick what you do not use any more. Android asks you to confirm every app.</p>
+  <div class="stack">
+    <div class="card"><div class="head" style="margin:0 0 12px"><h2 id="spFree"></h2><span id="spTotal"></span></div><div class="bar" id="spBar"><i></i></div></div>
+    <div class="card" id="spUsage"><strong>See the real sizes</strong><p class="mute" style="margin:4px 0 12px">Without Usage access Quillion only sees the app itself, not the downloads inside a game or when you last opened it. This stays on your phone.</p><button class="btn" type="button" id="askUsage">Turn on Usage access</button></div>
+    <input type="search" id="spSearch" placeholder="Search" aria-label="Search your apps">
+    <div class="seg" role="tablist"><button type="button" role="tab" id="s-big">Biggest</button><button type="button" role="tab" id="s-old">Not used lately</button><button type="button" role="tab" id="s-games">Games</button></div>
+    <p class="mute" id="spSum"></p><div class="list" id="spList"></div>
+    <p class="mute">Apps that came with your phone are not in this list. Android does not let you remove them.</p>
   </div>
 </section>
 
-<!-- ================= CROSSHAIR ================= -->
-<section id="cross">
-  <h2>Crosshair</h2>
-  <p class="sub">A crosshair over any game. It's only a see-through layer on top - Quillion never touches the game, and your taps go straight through.</p>
-  <div class="card hero">
-    <canvas id="preview" width="300" height="300"></canvas>
-    <div class="row" style="margin-top:8px">
-      <div class="grow"><b id="xhState">Crosshair is off</b><div class="muted">A notification with Stop shows while it's on.</div></div>
-      <div class="switch" id="xhSwitch" onclick="toggleXh()"></div>
-    </div>
-  </div>
-  <div class="card"><b>Style</b><div class="chips" id="styles" style="margin-top:10px"></div></div>
-  <div class="card">
-    <b>Shape</b>
-    <div class="slider"><span>Size</span><input type="range" id="size" min="2" max="40"><span id="sizeV"></span></div>
-    <div class="slider"><span>Thickness</span><input type="range" id="thick" min="1" max="8"><span id="thickV"></span></div>
-    <div class="slider"><span>Gap</span><input type="range" id="gap" min="0" max="16"><span id="gapV"></span></div>
-    <div class="slider"><span>Rotation</span><input type="range" id="rotation" min="0" max="90"><span id="rotationV"></span></div>
-    <div class="slider"><span>Opacity</span><input type="range" id="opacity" min="10" max="100"><span id="opacityV"></span></div>
-    <div class="row" style="margin-top:6px"><div class="grow">Black outline</div><div class="switch" id="outline" onclick="xh.outline=!xh.outline;saveXh()"></div></div>
-  </div>
-  <div class="card">
-    <b>Colour</b><div class="chips" id="colors" style="margin:10px 0"></div>
-    <div class="row"><input type="text" id="hex" placeholder="#FF8800"><button class="sm" onclick="useHex()">Use</button></div>
-  </div>
-  <div class="card">
-    <div class="row"><b class="grow">Position</b><button class="sm" onclick="xh.offX=0;xh.offY=0;loadXh();saveXh()">Middle</button></div>
-    <div class="slider"><span>Left / right</span><input type="range" id="offX" min="-150" max="150"><span id="offXV"></span></div>
-    <div class="slider"><span>Up / down</span><input type="range" id="offY" min="-300" max="300"><span id="offYV"></span></div>
-  </div>
-</section>
-
-<!-- ================= GAMES (launcher) ================= -->
-<section id="games">
-  <h2>Launcher</h2>
-  <p class="sub">Your games and apps. ⚡ Boost &amp; play first closes apps that rest in the background (the only thing Android allows), then starts the game.</p>
-  <div style="margin:0 16px 12px" class="row">
-    <input type="search" id="search" placeholder="Search" oninput="renderApps()">
-  </div>
-  <div class="chips" style="margin:0 16px 12px"><button class="sm on" id="f_games" onclick="setFilter('games')">Games</button><button class="sm" id="f_all" onclick="setFilter('all')">All apps</button><button class="sm" onclick="openSpace()">🗑️ Free up space</button></div>
-  <div class="apps" id="appList"></div>
-  <p class="sub center" id="appEmpty" style="display:none;margin-top:14px">No games found - Android only marks apps as a game when the maker says so. Try "All apps".</p>
-</section>
-
-<!-- ================= FREE UP SPACE ================= -->
-<section id="space">
-  <button class="back" onclick="go(spaceFrom)">‹ Back</button>
-  <h2 style="margin-top:8px">Free up space</h2>
-  <p class="sub">Your apps and games, biggest first. Tap <b>Remove</b> and Android asks you to confirm - nothing is removed without your OK. Apps that came with your phone are not listed (Android does not allow removing them).</p>
-  <div class="card">
-    <div class="row"><div class="grow"><b id="spFree">--</b><div class="muted" id="spTotal">free</div></div><div class="big" id="spPct" style="font-size:22px">--</div></div>
-    <div class="bar" style="margin-top:10px"><i id="spBar" style="width:0"></i></div>
-  </div>
-  <div class="card warnc" id="spUsage" style="display:none">
-    <b>See the real sizes</b>
-    <div class="muted" style="margin:4px 0 10px">Without <b>Usage access</b> Quillion only sees the size of the app itself - not the downloads inside games (often many GB) or when you last played. Turn it on for Quillion, then come back.</div>
-    <button class="sm p" onclick="Q.askUsage()">Turn on Usage access</button>
-  </div>
-  <div class="chips" style="margin:0 16px 12px">
-    <button class="sm on" id="s_big" onclick="setSpaceSort('big')">Biggest</button>
-    <button class="sm" id="s_old" onclick="setSpaceSort('old')">Not played lately</button>
-    <button class="sm" id="s_games" onclick="setSpaceSort('games')">Games only</button>
-  </div>
-  <p class="sub" id="spSum" style="margin-top:0"></p>
-  <div class="apps" id="spList"><p class="sub center">Loading your apps...</p></div>
-</section>
-
-<!-- ================= MORE ================= -->
 <section id="more">
-  <h2>Quillion</h2>
-  <div class="card hero">
-    <div class="k">COMMUNITY</div>
-    <b style="font-size:18px;display:block;margin:4px 0">Join the Discord server</b>
-    <div class="muted" style="margin-bottom:12px">Help, bug reports, ideas and the newest versions - for PC and phone.</div>
-    <button class="p" onclick="Q.open('https://discord.gg/sq8KaxEPZu')">Join the server</button>
-  </div>
-  <div class="card">
-    <div class="row"><div class="grow"><b>Updates</b><div class="muted" id="upd">Checking...</div></div><button class="sm" id="updBtn" onclick="checkUpdate(true)">Check</button></div>
-  </div>
-  <div class="card">
-    <b>Quillion for PC</b>
-    <div class="muted" style="margin:4px 0 10px">The full optimizer for your Windows laptop or PC: FPS overlay, Game Boost, crosshair, launcher and more.</div>
-    <button class="sm" onclick="Q.open('https://github.com/rhenoboy/quillion/releases/latest')">Get it for PC</button>
-  </div>
-  <div class="card">
-    <b>Open source &amp; private</b>
-    <div class="muted" style="margin-top:4px;line-height:1.5">Every line of Quillion is public on GitHub. This app has no accounts, no ads and no tracking - it only goes online for the ping test and to check for updates.</div>
-    <button class="sm" style="margin-top:10px" onclick="Q.open('https://github.com/rhenoboy/quillion')">View the code</button>
+  <h1>More</h1>
+  <div class="stack">
+    <div class="card"><div class="row"><div><strong>Updates</strong><p id="upd"></p></div><button class="btn" type="button" id="updBtn">Check</button></div></div>
+    <div class="card"><div class="row"><div><strong>Our Discord</strong><p>Help, bug reports and ideas</p></div><button class="btn" type="button" data-open="https://discord.gg/sq8KaxEPZu">Join</button></div><div class="row"><div><strong>Quillion for Windows</strong><p>FPS overlay, Game Boost and more</p></div><button class="btn" type="button" data-open="https://quillion-optimizer.pages.dev">Open</button></div></div>
+    <div class="card"><h2>Open source and private</h2><p class="mute" style="margin:4px 0 12px">Every line is public on GitHub. This app has no account, no ads and no tracking. It goes online for the ping test and to look for updates.</p><button class="btn" type="button" data-open="https://github.com/rhenoboy/quillion">View the code</button> <button class="btn" type="button" data-open="https://quillion-optimizer.pages.dev/privacy">Privacy</button></div>
   </div>
 </section>
-
-<nav>
-  <button class="act" data-p="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
-  <button data-p="boost" onclick="go('boost')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Boost</button>
-  <button data-p="cross" onclick="go('cross')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Crosshair</button>
-  <button data-p="games" onclick="go('games')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13h.01"/></svg>Games</button>
-  <button data-p="more" onclick="go('more')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
-</nav>
-<div class="toast" id="toast"></div>
+</main>
+<div id="pick" class="off"><div><strong id="pickN"></strong><small id="pickS"></small></div><button class="btn" type="button" id="pickNo">Cancel</button><button class="btn red" type="button" id="pickGo">Remove</button></div>
+<nav id="nav" aria-label="Main"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
+'use strict';
 // When opened in a normal browser (for testing), a pretend phone answers instead of Android.
-if (!window.Q) window.Q = {
-  version: () => "2.5.0", device: () => JSON.stringify({ model: "Test Phone", android: "14", ramTotal: 8e9, ramFree: 3e9, diskTotal: 128e9, diskFree: 20e9, battery: 64, charging: false, powerSave: true, hz: 60, hzMax: 120, thermal: 0, overlay: false, crosshair: false }),
-  apps: () => JSON.stringify([{ name: "Roblox", pkg: "com.roblox.client", game: true }, { name: "Brawl Stars", pkg: "com.supercell.brawlstars", game: true }, { name: "Chrome", pkg: "com.android.chrome", game: false }]),
-  icon: () => "", launch: () => true, boostAndLaunch: () => '{"apps":12,"freed":350000000}', settings: () => true, appInfo: () => {},
-  canOverlay: () => false, askOverlay: () => alert("asks for 'Display over other apps'"), crosshair: () => true, crosshairOff: () => {}, crosshairOn: () => false, open: u => window.open(u),
-  canUsage: () => false, askUsage: () => alert("opens Usage access"), installed: p => !(window._gone || []).includes(p),
-  uninstall: p => { if (confirm("Uninstall " + p + "?")) (window._gone = window._gone || []).push(p); setTimeout(() => window.qResume(), 50); },
-  storage: () => JSON.stringify({ usage: false, apps: [
-    { name: "Call of Duty", pkg: "com.activision.callofduty.shooter", game: true, size: 9.4e9, data: 8.6e9, used: Date.now() - 40 * 864e5, installed: Date.now() - 200 * 864e5 },
-    { name: "Roblox", pkg: "com.roblox.client", game: true, size: 1.3e9, data: 0.9e9, used: Date.now() - 3600e3, installed: Date.now() - 400 * 864e5 },
-    { name: "Brawl Stars", pkg: "com.supercell.brawlstars", game: true, size: 820e6, data: 500e6, used: 0, installed: Date.now() - 90 * 864e5 },
-    { name: "TikTok", pkg: "com.zhiliaoapp.musically", game: false, size: 2.1e9, data: 1.7e9, used: Date.now() - 864e5, installed: Date.now() - 300 * 864e5 },
-  ] }),
-};
-
-const $ = id => document.getElementById(id);
-const GB = b => (b / 1073741824).toFixed(b >= 10737418240 ? 0 : 1) + " GB";
-function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("show"), 2600); }
-
-// ---------------------------------------------------------------- navigation
-let page = "home";
-function go(p) {
-  page = p;
-  document.querySelectorAll("section").forEach(s => s.classList.toggle("show", s.id === p));
-  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("act", b.dataset.p === p));
-  window.scrollTo(0, 0);
-  if (p === "home" || p === "boost") refresh();
-  if (p === "games") loadApps();
-  if (p === "cross") syncXhState();
-  if (p === "more") checkUpdate(false);
-  if (p === "space") loadSpace();
+if (!window.Q) {
+  const gone = [], day = 864e5, test = window.TEST = { dns: { known: true, on: false, host: '', vpn: false }, usage: true, say: true, log: [], device: {} };
+  const list = [['Call of Duty', 'com.activision.callofduty.shooter', 1, 9.4e9, 40], ['Roblox', 'com.roblox.client', 1, 1.3e9, 0], ['Brawl Stars', 'com.supercell.brawlstars', 1, 82e7, null], ['TikTok', 'com.zhiliaoapp.musically', 0, 2.1e9, 1], ['Old Scanner <b>Pro</b>', 'com.example.scanner', 0, 34e7, 190], ['Chrome', 'com.android.chrome', 0, 6e8, 0]];
+  const left = () => list.filter((a) => !gone.includes(a[1]));
+  window.Q = {
+    version: () => '3.3.0', device: () => JSON.stringify({ model: 'Test Phone', android: '14', cores: 8, ramTotal: 8e9, ramFree: 3e9, diskTotal: 128e9, diskFree: 12e9, battery: 64, charging: false, powerSave: true, hz: 60, hzMax: 120, thermal: 0, uptime: 12 * day, anim: 1, ...test.device }), dns: () => JSON.stringify(test.dns),
+    apps: () => JSON.stringify(left().map((a) => ({ name: a[0], pkg: a[1], game: !!a[2] }))), icon: () => '', launch: (p) => test.log.push('launch ' + p), boostAndLaunch: () => '{"apps":12,"freed":350000000}', settings: (w) => test.log.push('settings ' + w),
+    canOverlay: () => false, askOverlay: () => test.log.push('overlay'), crosshair: () => true, crosshairOff: () => { }, crosshairOn: () => false, open: (u) => test.log.push('open ' + u), copy: (t) => { test.log.push('copy ' + t); return true; },
+    askUsage: () => test.log.push('usage'), installed: (p) => !gone.includes(p), uninstall: (p) => { test.log.push('uninstall ' + p); setTimeout(() => { const yes = test.say === true || test.say === p; if (yes) gone.push(p); if (!test.quiet) window.qRemoved(yes); window.qResume(); }, 60); },
+    storage: () => JSON.stringify({ usage: test.usage, apps: left().map((a) => ({ name: a[0], pkg: a[1], game: !!a[2], size: a[3], used: a[4] === null ? 0 : Date.now() - a[4] * day, installed: Date.now() - 200 * day })) }),
+  };
 }
-window.qBack = () => { if (page === "space") { go(spaceFrom); return true; } if (page !== "home") { go("home"); return true; } return false; };
-window.qResume = () => { refresh(); syncXhState(); if (page === "space") spaceResume(); };
+// names of apps come from other people, so everything goes in the page as plain text
+const $ = (id) => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (k in n) n[k] = v; else n.setAttribute(k, v); } n.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false)); return n; };
+const ICON = { home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', bolt: 'M13 2.5 4.5 13.5H11l-1 8 9-11.5h-6.5z', pad: 'M7 7h10a5 5 0 0 1 5 5 5 5 0 0 1-8.5 3.5h-3A5 5 0 0 1 2 12a5 5 0 0 1 5-5z M7 10.5v3 M5.5 12h3 M15.500 12h.01 M18 12h.01', grid: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z', more: 'M5 12h.01 M12 12h.01 M19 12h.01', shield: 'M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.800-1.2-8-4.5-8-9V6z M9 12l2 2 4-4', right: 'M9 6l6 6-6 6', left: 'M15 6l-6 6 6 6' };
+const ic = (name) => { const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICON[name]); if (name === 'more') p.setAttribute('stroke-width', '3'); s.append(p); return s; };
+for (const i of document.querySelectorAll('[data-ic]')) i.replaceWith(ic(i.dataset.ic));
+const ask = (what, or) => { try { return JSON.parse(Q[what]()); } catch { return or; } };
+const GB = (b) => (b / 1073741824).toFixed(b >= 10737418240 ? 0 : 1) + ' GB', SZ = (b) => b >= 1e9 ? (b / 1073741824).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1048576)) + ' MB', many = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+let toastT = 0; function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 3200); }
+const btn = (text, run, kind = '') => el('button', { class: 'btn ' + kind, type: 'button', onclick: run }, text);
+const row = (dot, title, text, act) => el('div', { class: 'row' }, el('span', { class: 'dot ' + dot }), el('div', {}, el('strong', {}, title), text && el('p', {}, text)), act);
+const pickTab = (ids, on) => ids.forEach((id) => $(id).setAttribute('aria-selected', String(id === on)));
 
-// ---------------------------------------------------------------- home + boost
-let dev = {};
+// ---------------------------------------------------------------- pages
+const NAV = [['home', 'Home', 'home'], ['optimize', 'Optimize', 'bolt'], ['gaming', 'Gaming', 'pad'], ['apps', 'Apps', 'grid'], ['more', 'More', 'more']];
+let page = '', dev = {}; const picked = new Map();
+function go(p) {
+  page = p; const main = p === 'dns' ? 'optimize' : p;
+  for (const s of document.querySelectorAll('section')) s.classList.toggle('show', s.id === p);
+  $('nav').replaceChildren(...NAV.map(([id, name, icon]) => el('button', { type: 'button', ...(id === main ? { 'aria-current': 'page' } : {}), onclick: () => go(id) }, ic(icon), name)));
+  scrollTo(0, 0); if (p !== 'apps' && !queue) picked.clear(); drawPick(); wave(p === 'home');
+  if (p === 'home' || p === 'optimize') refresh(); if (p === 'dns') dns(); if (p === 'gaming') gaming('games'); if (p === 'apps') loadSpace(); if (p === 'more') checkUpdate(false);
+}
+window.qBack = () => { if (picked.size && !queue) { picked.clear(); renderSpace(); return true; } if (page === 'dns') { go('optimize'); return true; } if (page !== 'home') { go('home'); return true; } return false; };
+window.qResume = () => { if (page === 'home' || page === 'optimize') refresh(); if (page === 'dns') dns(); if (page === 'home') wave(true); if (page === 'gaming') syncXh(); if (page === 'apps') spaceResume(); };
+for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => go(b.dataset.go)); for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => Q.open(b.dataset.open));
+
+// ---------------------------------------------------------------- home: the live line is the real time between two frames of this screen
+let waveOn = 0; const wv = $('wave'), g = wv.getContext('2d');
+function wave(on) {
+  const me = ++waveOn; if (!on) return; const t0 = performance.now(), times = []; let last = 0, said = 0;
+  const step = (now) => {
+    if (me !== waveOn) return; const hidden = document.hidden;
+    if (last && !hidden) times.push(now - last); last = hidden ? 0 : now; if (times.length > 240) times.shift();
+    if (times.length > 20 && now - said > 400) { said = now; const a = times.slice(-60); $('fps').textContent = Math.round(1000 * a.length / a.reduce((x, y) => x + y, 0)); }
+    drawWave(times); if (now - t0 < 20000) requestAnimationFrame(step); else $('fpsSay').textContent = dev.hz ? `Your screen is set to ${dev.hz} Hz` : ''; // then it rests, to save your battery
+  };
+  $('fpsSay').textContent = 'Your screen, live'; requestAnimationFrame(step);
+}
+function drawWave(times) {
+  const r = Math.min(devicePixelRatio || 1, 2), w = wv.clientWidth, h = wv.clientHeight; if (!w) return; if (wv.width !== Math.round(w * r)) { wv.width = Math.round(w * r); wv.height = Math.round(h * r); }
+  const show = times.slice(-120), base = Math.min(...show, 17); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); g.beginPath();
+  show.forEach((ms, i) => { const x = w - (show.length - 1 - i) * w / 119, y = h - 20 - Math.min(h - 32, Math.max(0, ms - base) * 2.2); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.strokeStyle = '#6cb6ff'; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
+}
+const FIX = (where, name = 'Open') => btn(name, () => Q.settings(where));
 function refresh() {
-  try { dev = JSON.parse(Q.device()); } catch (e) { dev = {}; }
-  $("ver").textContent = "v" + Q.version();
-  $("model").textContent = dev.model || "Your phone";
-  $("android").textContent = "Android " + (dev.android || "?") + " · " + (dev.cores || "?") + " cores";
-  const ramUsed = dev.ramTotal ? 1 - dev.ramFree / dev.ramTotal : 0, diskUsed = dev.diskTotal ? 1 - dev.diskFree / dev.diskTotal : 0;
-  $("ram").textContent = Math.round(ramUsed * 100) + "%"; $("ramBar").style.width = ramUsed * 100 + "%";
-  $("disk").textContent = Math.round(diskUsed * 100) + "%"; $("diskBar").style.width = diskUsed * 100 + "%";
-  $("bat").textContent = (dev.battery >= 0 ? dev.battery + "%" : "--") + (dev.charging ? " ⚡" : ""); $("batBar").style.width = Math.max(0, dev.battery) + "%";
-  $("hz").textContent = (dev.hz || "--") + " Hz"; $("hzSub").textContent = dev.hzMax > dev.hz ? "can do " + dev.hzMax + " Hz" : "max";
-  $("ramBar").style.background = ramUsed > .85 ? "var(--warn)" : "var(--acc)";
-  $("diskBar").style.background = diskUsed > .9 ? "var(--bad)" : diskUsed > .8 ? "var(--warn)" : "var(--acc)";
+  dev = ask('device', {}); const ram = dev.ramTotal ? 1 - dev.ramFree / dev.ramTotal : 0, disk = dev.diskTotal ? 1 - dev.diskFree / dev.diskTotal : 0, up = Math.floor((dev.uptime || 0) / 864e5);
+  $('ver').textContent = Q.version(); $('model').textContent = dev.model || 'Your phone'; $('android').textContent = `Android ${dev.android || '?'}${dev.cores ? `, ${dev.cores} cores` : ''}`;
+  const meter = (name, part, text, bad) => el('div', { class: 'meter' }, el('span', {}, name), el('div', { class: 'bar ' + bad }, el('i', { style: `width:${Math.max(0, Math.min(100, part * 100))}%` })), el('span', { class: 'num' }, text));
+  $('meters').replaceChildren(meter('Memory', ram, Math.round(ram * 100) + '%', ram > .85 ? 'warn' : ''), meter('Storage', disk, GB(dev.diskFree || 0) + ' free', disk > .9 ? 'bad' : disk > .8 ? 'warn' : ''), meter('Battery', (dev.battery || 0) / 100, (dev.battery >= 0 ? dev.battery + '%' : '--') + (dev.charging ? ', charging' : ''), dev.battery < 20 && !dev.charging ? 'warn' : ''));
 
   const tips = [];
-  if (dev.powerSave) tips.push(["warn", "Battery saver is on", "It slows your phone down in games. Turn it off while you play.", "battery"]);
-  if (dev.hzMax > dev.hz) tips.push(["warn", "Your screen can run smoother", `It runs at ${dev.hz} Hz but can do ${dev.hzMax} Hz. Pick the highest refresh rate in Display settings.`, "display"]);
-  else if (dev.hz && dev.hz <= 60 && dev.hzMax <= 60) tips.push(["warn", "Check for a smoother screen", "Many phones can do 90 or 120 Hz but only show it when it is switched on: Display › Motion smoothness (Samsung) or Refresh rate - pick the highest.", "display"]);
-  if (diskUsed > .85) tips.push(["bad", "Storage is almost full", `Only ${GB(dev.diskFree)} left - a full phone gets slow. Remove apps or photos you don't need.`, "storage"]);
-  if (dev.thermal >= 3) tips.push(["bad", "Your phone is hot", "It slows itself down to cool off. Take off the case, stop charging and let it cool before playing."]);
-  else if (dev.batteryTemp >= 40) tips.push(["warn", "Battery is warm (" + dev.batteryTemp + "°C)", "Games run worse when the phone is hot. Avoid playing while charging."]);
-  if (ramUsed > .85 || dev.ramLow) tips.push(["warn", "RAM is almost full", "Use ⚡ Boost & play in Games - it closes background apps first."]);
-  if (dev.battery >= 0 && dev.battery < 20 && !dev.charging) tips.push(["warn", "Battery is low", "Many phones slow down below 20%. Charge it before a long game."]);
-  let score = 100;
-  tips.forEach(t => score -= t[0] === "bad" ? 20 : 10);
-  $("score").textContent = Math.max(30, score);
-  $("score").style.color = score >= 80 ? "var(--ok)" : score >= 60 ? "var(--warn)" : "var(--bad)";
-  $("tips").innerHTML = tips.length ? tips.map(t => tipRow(t)).join("") : '<div class="tip"><span class="dot" style="background:var(--ok)"></span><div class="grow"><b>All good</b><div class="muted">Your phone is ready to play.</div></div></div>';
+  if (dev.thermal >= 3) tips.push(['bad', 'Your phone is hot', 'It slows itself down to cool off. Stop charging, take off the case and wait a bit']); else if (dev.batteryTemp >= 40) tips.push(['warn', `Battery is warm, ${dev.batteryTemp}°C`, 'Games run worse on a hot phone. Do not charge while you play']);
+  if (disk > .85) tips.push(['bad', 'Storage is almost full', `${GB(dev.diskFree)} left. A full phone gets slow`, btn('Clean up', () => go('apps'))]);
+  if (dev.powerSave) tips.push(['warn', 'Battery saver is on', 'It makes games slower. Turn it off while you play', FIX('battery', 'Fix')]);
+  if (dev.hzMax > dev.hz) tips.push(['warn', 'Your screen can be smoother', `It runs at ${dev.hz} Hz and can do ${dev.hzMax} Hz`, FIX('display', 'Fix')]);
+  if (up >= 7) tips.push(['warn', `On for ${up} days`, 'Restart your phone now and then. Apps then give back the memory they forgot']);
+  if (ram > .85 || dev.ramLow) tips.push(['warn', 'Memory is almost full', 'Start your game with Boost. It closes apps in the background first', btn('Games', () => go('gaming'))]);
+  if (dev.battery >= 0 && dev.battery < 20 && !dev.charging) tips.push(['warn', 'Battery is low', 'Many phones slow down below 20%. Charge it before a long game']);
+  $('score').textContent = tips.length ? many(tips.length, 'tip', 'tips') : ''; $('tips').replaceChildren(...(tips.length ? tips.map((t) => row(...t)) : [row('ok', 'Everything looks good', 'Your phone is ready to play')]));
 
-  const list = [
-    ["Do Not Disturb", "No pop-ups or calls in the middle of a match.", "dnd"],
-    [dev.powerSave ? "Battery saver: ON - turn it off" : "Battery saver is off ✓", "Battery saver lowers speed and screen smoothness.", "battery"],
-    ["Highest refresh rate", dev.hzMax > dev.hz ? `Now ${dev.hz} Hz - you can pick ${dev.hzMax} Hz.` : `Already at ${dev.hz || "?"} Hz ✓`, "display"],
-    ["Free up storage", `${GB(dev.diskFree || 0)} free of ${GB(dev.diskTotal || 0)}.`, "storage"],
-    ["Let games run in the background", "Stops Android from closing your game when you switch apps (battery optimization).", "batteryopt"],
-    ["Update your phone", "System updates often fix speed and battery problems.", "update"],
-  ];
-  $("checklist").innerHTML = list.map(l => `<div class="tip"><span class="dot" style="background:var(--acc)"></span><div class="grow"><b>${l[0]}</b><div class="muted">${l[1]}</div></div><button class="sm" onclick="Q.settings('${l[2]}')">Open</button></div>`).join("");
+  const better = dev.hzMax > dev.hz;
+  $('play').replaceChildren(row(dev.powerSave ? 'warn' : 'ok', 'Battery saver', dev.powerSave ? 'On. Turn it off while you play' : 'Off, good', FIX('battery')), row(better ? 'warn' : 'ok', 'Smooth screen', better ? `Now ${dev.hz} Hz, your screen can do ${dev.hzMax} Hz` : dev.hz <= 60 ? '60 Hz. Can your phone do more? Look for Motion smoothness or Refresh rate' : `${dev.hz} Hz, the highest`, FIX('display')), row('', 'Do not disturb', 'No pop-ups or calls in the middle of a match', FIX('dnd')), row('', 'Keep your game open', 'Android then does not close it when you switch apps', FIX('batteryopt')));
+  const slow = dev.anim > .5;
+  $('fast').replaceChildren(row(disk > .85 ? 'bad' : 'ok', 'Storage', `${GB(dev.diskFree || 0)} free of ${GB(dev.diskTotal || 0)}`, btn('Clean up', () => go('apps'))), row(up >= 7 ? 'warn' : 'ok', 'Restart', up < 1 ? 'Started in the last day' : `On for ${many(up, 'day', 'days')}. Once a week is fine`),
+    ...(dev.anim === undefined ? [] : [row(slow ? '' : 'ok', 'Shorter animations', slow ? 'Set the three animation scales to 0.5x and your phone feels quicker. They are in Developer options: tap Build number 7 times in About phone to see those' : dev.anim === 0 ? 'Animations are off' : `Set to ${dev.anim}x`, FIX('developer'))]), row('', 'Update your phone', 'Updates often fix speed and battery problems', FIX('update')));
+  $('dnsShort').textContent = dnsText(ask('dns', {}))[1];
 }
-function tipRow(t) {
-  const c = t[0] === "bad" ? "var(--bad)" : "var(--warn)";
-  return `<div class="tip"><span class="dot" style="background:${c}"></span><div class="grow"><b>${t[1]}</b><div class="muted">${t[2]}</div></div>${t[3] ? `<button class="sm" onclick="Q.settings('${t[3]}')">Fix</button>` : ""}</div>`;
-}
+$('ping').addEventListener('click', async (e) => {
+  const b = e.currentTarget; b.disabled = true; b.textContent = 'Testing'; const times = [];
+  for (let i = 0; i < 6; i++) { const t = performance.now(); try { await fetch('https://www.google.com/generate_204?' + Math.random(), { mode: 'no-cors', cache: 'no-store' }); if (i) times.push(performance.now() - t); } catch { /* no answer */ } } // the first one also has to open the line, so it does not count
+  times.sort((a, c) => a - c); b.disabled = false; b.textContent = times.length ? Math.round(times[Math.floor(times.length / 2)]) + ' ms' : 'No internet';
+});
 
-function fpsTest() {
-  $("fpsOut").textContent = "Measuring...";
-  let frames = 0, start = performance.now();
-  (function tick(now) {
-    frames++;
-    if (now - start < 3000) requestAnimationFrame(tick);
-    else { const fps = Math.round(frames * 1000 / (now - start)); $("fpsOut").textContent = fps + " FPS"; $("fpsOut").style.color = fps >= 85 ? "var(--ok)" : fps >= 55 ? "var(--warn)" : "var(--bad)"; }
-  })(start);
+// ---------------------------------------------------------------- Private DNS
+const DNS = [['Cloudflare', 'one.one.one.one', 'Fast. The normal choice'], ['Quad9', 'dns.quad9.net', 'Also blocks known dangerous sites'], ['Cloudflare Security', 'security.cloudflare-dns.com', 'Cloudflare, and blocks sites with malware'], ['AdGuard', 'dns.adguard-dns.com', 'Also blocks many ads and trackers']];
+let dnsPick = DNS[0][1];
+function dnsText(d) {
+  const mine = DNS.find((x) => x[1] === d.host); if (!d.known) return ['', 'Not on this phone', 'Private DNS needs Android 9 or newer, and an internet connection']; if (d.vpn) return ['ok', 'You are on a VPN', 'The VPN decides which DNS is used'];
+  if (d.host) return d.on ? ['ok', 'On: ' + (mine ? mine[0] : d.host), 'What you look up is encrypted'] : ['warn', 'Set, but not connected', `${d.host} does not answer on this network`];
+  return d.on ? ['ok', 'Automatic, and encrypted', 'This network supports it. Another network may not'] : ['warn', 'Not encrypted', 'This network can read which sites you look up'];
 }
-async function pingTest() {
-  $("pingOut").textContent = "Testing...";
-  const times = [];
-  for (let i = 0; i < 5; i++) {
-    const t = performance.now();
-    try { await fetch("https://www.google.com/generate_204?" + Math.random(), { mode: "no-cors", cache: "no-store" }); times.push(performance.now() - t); } catch (e) { }
-  }
-  if (!times.length) { $("pingOut").textContent = "No internet"; return; }
-  times.sort((a, b) => a - b);
-  const ms = Math.round(times[Math.floor(times.length / 2)]);
-  $("pingOut").textContent = ms + " ms"; $("pingOut").style.color = ms < 60 ? "var(--ok)" : ms < 120 ? "var(--warn)" : "var(--bad)";
+function dns() {
+  const [dot, t, p] = dnsText(ask('dns', {})); $('dnsDot').className = 'dot ' + dot; $('dnsT').textContent = t; $('dnsP').textContent = p; $('dnsName').textContent = dnsPick;
+  $('dnsList').replaceChildren(...DNS.map(([name, host, text]) => el('div', { class: 'row' }, el('div', {}, el('strong', {}, name), el('p', {}, text)), el('button', { class: 'btn' + (host === dnsPick ? ' on' : ''), type: 'button', 'aria-pressed': String(host === dnsPick), 'aria-label': 'Pick ' + name, onclick: () => { dnsPick = host; dns(); } }, host === dnsPick ? 'Picked' : 'Pick'))));
 }
+$('dnsGo').addEventListener('click', () => { toast(Q.copy(dnsPick) ? 'Copied. Now find Private DNS' : 'Type this name: ' + dnsPick); setTimeout(() => Q.settings('network'), 900); });
 
-// ---------------------------------------------------------------- crosshair (same styles as on PC)
+// ---------------------------------------------------------------- gaming: games
+let games = [], filter = 'games';
+function gaming(tab) { pickTab(['t-games', 't-cross'], 't-' + tab); $('g-games').hidden = tab !== 'games'; $('g-cross').hidden = tab !== 'cross'; if (tab === 'games') { games = ask('apps', []).sort((a, b) => a.name.localeCompare(b.name)); drawGames(); } else { loadXh(); syncXh(); } }
+$('t-games').addEventListener('click', () => gaming('games')); $('t-cross').addEventListener('click', () => gaming('cross'));
+for (const f of ['games', 'all']) $('f-' + f).addEventListener('click', () => { filter = f; drawGames(); }); $('search').addEventListener('input', drawGames);
+const icons = {}, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const watch = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; const i = e.target, p = i.dataset.pkg; watch.unobserve(i); setTimeout(() => { if (!(p in icons)) icons[p] = Q.icon(p); if (icons[p]) i.src = icons[p]; }, 0); }), { rootMargin: '200px' });
+const face = (pkg) => { const i = el('img', { alt: '', src: icons[pkg] || BLANK }); i.dataset.pkg = pkg; if (!icons[pkg]) watch.observe(i); return i; };
+function drawGames() {
+  for (const f of ['games', 'all']) { $('f-' + f).classList.toggle('on', f === filter); $('f-' + f).setAttribute('aria-pressed', String(f === filter)); }
+  const q = $('search').value.trim().toLowerCase(), list = games.filter((a) => (q || filter === 'all' || a.game) && a.name.toLowerCase().includes(q)); // searching looks through everything
+  $('appList').replaceChildren(...(list.length ? list.map((a) => el('div', { class: 'app' }, face(a.pkg), el('div', {}, el('strong', {}, a.name), el('small', {}, a.game ? 'Game' : 'App')), a.game && btn('Boost', () => boost(a)), btn(a.game ? 'Play' : 'Open', () => Q.launch(a.pkg), a.game ? 'blue' : ''))) : [el('p', { class: 'none' }, q ? 'Nothing with that name' : 'No games found. Not every maker tells Android that it is a game, so look under All apps')]));
+}
+function boost(a) { try { const r = JSON.parse(Q.boostAndLaunch(a.pkg)); toast(r.freed > 5e7 ? `${SZ(r.freed)} freed. Starting ${a.name}` : `Starting ${a.name}`); } catch { Q.launch(a.pkg); } }
+
+// ---------------------------------------------------------------- gaming: crosshair (same styles as on Windows)
 const STYLES = [["cross", "Cross"], ["crossdot", "Cross + dot"], ["dot", "Dot"], ["circle", "Circle"], ["ring", "Ring"], ["t", "T-shape"], ["x", "X"], ["square", "Square"], ["chevron", "Chevron"]];
 const COLORS = ["#3DDC84", "#FF2E4D", "#22D3EE", "#FACC15", "#FF4FD8", "#FFFFFF", "#8B7CFF"];
 let xh = Object.assign({ style: "cross", color: "#3DDC84", size: 12, thick: 2, gap: 4, outline: true, opacity: 100, rotation: 0, offX: 0, offY: 0 }, (() => { try { return JSON.parse(localStorage.getItem("xh") || "{}"); } catch (e) { return {}; } })());
@@ -340,142 +269,67 @@ function drawXh(cv, look, scale) {
   }
   c.restore();
 }
+const SHAPE = [['size', 'Size', 2, 40, ''], ['thick', 'Thickness', 1, 8, ''], ['gap', 'Gap', 0, 16, ''], ['rotation', 'Rotation', 0, 90, '°'], ['opacity', 'Opacity', 10, 100, '%']], PLACE = [['offX', 'Left, right', -150, 150, ''], ['offY', 'Up, down', -300, 300, '']];
+const slide = ([k, name, min, max]) => el('label', { class: 'slide' }, el('span', {}, name), el('input', { type: 'range', id: k, min, max, oninput: (e) => { xh[k] = Number(e.target.value); saveXh(); } }), el('span', { id: k + 'V' }));
+$('shape').append(...SHAPE.map(slide)); $('place').append(...PLACE.map(slide));
 function loadXh() {
-  ["size", "thick", "gap", "rotation", "opacity", "offX", "offY"].forEach(k => {
-    const el = $(k); el.value = xh[k];
-    $(k + "V").textContent = xh[k] + (k === "rotation" ? "°" : k === "opacity" ? "%" : "");
-  });
-  $("outline").classList.toggle("on", xh.outline);
-  $("hex").value = xh.color;
-  $("styles").innerHTML = STYLES.map(s => `<button class="sm ${xh.style === s[0] ? "on" : ""}" onclick="xh.style='${s[0]}';saveXh()">${s[1]}</button>`).join("");
-  $("colors").innerHTML = COLORS.map(c => `<button class="sm ${xh.color.toUpperCase() === c ? "on" : ""}" onclick="xh.color='${c}';saveXh()"><span class="dot" style="display:inline-block;background:${c};margin-right:6px;border:1px solid #000"></span>${c === "#FFFFFF" ? "White" : ""}</button>`).join("");
-  drawXh($("preview"), xh, 2);
+  for (const [k, , , , unit] of [...SHAPE, ...PLACE]) { $(k).value = xh[k]; $(k + 'V').textContent = xh[k] + unit; } $('outline').setAttribute('aria-checked', String(xh.outline)); if (document.activeElement !== $('hex')) $('hex').value = xh.color;
+  $('styles').replaceChildren(...STYLES.map(([id, name]) => el('button', { class: 'btn' + (xh.style === id ? ' on' : ''), type: 'button', 'aria-pressed': String(xh.style === id), onclick: () => { xh.style = id; saveXh(); } }, name)));
+  $('colors').replaceChildren(...COLORS.map((c) => el('button', { class: 'sws', type: 'button', style: '--c:' + c, 'aria-label': 'Colour ' + c, 'aria-pressed': String(xh.color.toUpperCase() === c), onclick: () => { xh.color = c; saveXh(); } }, el('i')))); drawXh($('preview'), xh, 3);
 }
-function saveXh() {
-  try { localStorage.setItem("xh", JSON.stringify(xh)); } catch (e) { }
-  loadXh();
-  if (Q.crosshairOn()) Q.crosshair(JSON.stringify(xh), xh.offX | 0, xh.offY | 0);
-}
-["size", "thick", "gap", "rotation", "opacity", "offX", "offY"].forEach(k => $(k).addEventListener("input", e => { xh[k] = +e.target.value; saveXh(); }));
-function useHex() {
-  let v = $("hex").value.trim(); if (!v.startsWith("#")) v = "#" + v;
-  if (/^#[0-9a-f]{6}$/i.test(v)) { xh.color = v.toUpperCase(); saveXh(); } else toast("That is not a colour code - try #FF8800");
-}
-function syncXhState() {
-  const on = Q.crosshairOn();
-  $("xhSwitch").classList.toggle("on", on);
-  $("xhState").textContent = on ? "Crosshair is on" : "Crosshair is off";
-}
-function toggleXh() {
-  if (Q.crosshairOn()) { Q.crosshairOff(); setTimeout(syncXhState, 300); return; }
-  if (!Q.canOverlay()) { toast('Allow "Display over other apps" for Quillion, then come back.'); setTimeout(() => Q.askOverlay(), 900); return; }
-  Q.crosshair(JSON.stringify(xh), xh.offX | 0, xh.offY | 0);
-  setTimeout(syncXhState, 400);
-  toast("Crosshair on - open your game!");
-}
+function saveXh() { try { localStorage.setItem('xh', JSON.stringify(xh)); } catch { /* only for now then */ } loadXh(); if (Q.crosshairOn()) Q.crosshair(JSON.stringify(xh), xh.offX | 0, xh.offY | 0); }
+$('outline').addEventListener('click', () => { xh.outline = !xh.outline; saveXh(); }); $('middle').addEventListener('click', () => { xh.offX = xh.offY = 0; saveXh(); });
+$('hexGo').addEventListener('click', () => { const v = '#' + $('hex').value.trim().replace(/^#/, ''); if (/^#[0-9a-f]{6}$/i.test(v)) { xh.color = v.toUpperCase(); $('hex').blur(); saveXh(); } else toast('That is not a colour code. Try #FF8800'); });
+function syncXh() { const on = Q.crosshairOn(); $('xhSwitch').setAttribute('aria-checked', String(on)); $('xhState').textContent = on ? 'Crosshair is on' : 'Crosshair is off'; }
+$('xhSwitch').addEventListener('click', () => {
+  if (Q.crosshairOn()) { Q.crosshairOff(); setTimeout(syncXh, 300); return; }
+  if (!Q.canOverlay()) { toast('Allow Quillion to display over other apps, then come back'); setTimeout(() => Q.askOverlay(), 900); return; }
+  Q.crosshair(JSON.stringify(xh), xh.offX | 0, xh.offY | 0); setTimeout(syncXh, 400); toast('Crosshair is on. Open your game');
+});
 
-// ---------------------------------------------------------------- launcher
-let apps = null, filter = "games";
-function loadApps() {
-  if (!apps) { try { apps = JSON.parse(Q.apps()).sort((a, b) => a.name.localeCompare(b.name)); } catch (e) { apps = []; } }
-  renderApps();
-}
-function setFilter(f) { filter = f; $("f_games").classList.toggle("on", f === "games"); $("f_all").classList.toggle("on", f === "all"); renderApps(); }
-const iconCache = {};
-const io = new IntersectionObserver(es => es.forEach(e => {
-  if (!e.isIntersecting) return;
-  const img = e.target, pkg = img.dataset.pkg;
-  io.unobserve(img);
-  setTimeout(() => { if (!(pkg in iconCache)) iconCache[pkg] = Q.icon(pkg); if (iconCache[pkg]) img.src = iconCache[pkg]; }, 0);
-}));
-function renderApps() {
-  const q = $("search").value.trim().toLowerCase();
-  const list = (apps || []).filter(a => (filter === "all" || a.game) && (!q || a.name.toLowerCase().includes(q)));
-  $("appEmpty").style.display = list.length ? "none" : "block";
-  $("appList").innerHTML = list.map((a, i) => `<div class="app"><img data-pkg="${a.pkg}" alt=""><div class="grow"><div class="name">${a.name.replace(/</g, "&lt;")}</div><div class="muted">${a.game ? "Game" : "App"}</div></div>
-    <button class="sm p" onclick="play(${i},false)">Play</button>${a.game ? `<button class="sm" onclick="play(${i},true)">⚡</button>` : ""}</div>`).join("");
-  $("appList").querySelectorAll("img").forEach(img => io.observe(img));
-  renderApps.list = list;
-}
-function play(i, boost) {
-  const a = renderApps.list[i];
-  if (!boost) { Q.launch(a.pkg); return; }
-  try { const r = JSON.parse(Q.boostAndLaunch(a.pkg)); toast(`⚡ Closed ${r.apps} background apps${r.freed > 50e6 ? ", " + Math.round(r.freed / 1048576) + " MB freed" : ""} - starting ${a.name}`); }
-  catch (e) { Q.launch(a.pkg); }
-}
-
-// ---------------------------------------------------------------- free up space
-let spaceFrom = "boost", spaceApps = [], spaceSort = "big", spaceUsage = false, removing = null;
-const SZ = b => b >= 1e9 ? (b / 1073741824).toFixed(1) + " GB" : Math.max(1, Math.round(b / 1048576)) + " MB";
-const ago = t => { if (!t) return "never opened"; const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? "played today" : d === 1 ? "yesterday" : d < 60 ? d + " days ago" : Math.round(d / 30) + " months ago"; };
-function openSpace() { if (page !== "space") spaceFrom = page; go("space"); }
-function setSpaceSort(s) { spaceSort = s; ["big", "old", "games"].forEach(k => $("s_" + k).classList.toggle("on", k === s)); renderSpace(); }
-function spaceDisk() {
-  try { dev = JSON.parse(Q.device()); } catch (e) { }
-  if (!dev.diskTotal) return;
-  const used = 1 - dev.diskFree / dev.diskTotal;
-  $("spFree").textContent = GB(dev.diskFree) + " free";
-  $("spTotal").textContent = "of " + GB(dev.diskTotal) + " storage";
-  $("spPct").textContent = Math.round(used * 100) + "%";
-  $("spBar").style.width = Math.round(used * 100) + "%";
-  $("spBar").style.background = used > .9 ? "var(--bad)" : used > .75 ? "var(--warn)" : "var(--acc)";
-}
+// ---------------------------------------------------------------- apps: pick, and Android asks about every one of them
+let space = [], sort = 'big', usage = false, queue = null;
+const used = (t) => { if (!t) return 'not opened in a year'; const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? 'used today' : d === 1 ? 'used yesterday' : d < 60 ? `used ${d} days ago` : `used ${Math.round(d / 30)} months ago`; };
+function disk() { dev = ask('device', dev); const u = dev.diskTotal ? 1 - dev.diskFree / dev.diskTotal : 0; $('spFree').textContent = GB(dev.diskFree || 0) + ' free'; $('spTotal').textContent = 'of ' + GB(dev.diskTotal || 0); $('spBar').className = 'bar ' + (u > .9 ? 'bad' : u > .8 ? 'warn' : ''); $('spBar').firstChild.style.width = u * 100 + '%'; }
 function loadSpace() {
-  spaceDisk();
-  $("spList").innerHTML = '<p class="sub center">Loading your apps...</p>';
-  setTimeout(() => {   // reading every app's size can take a second
-    try { const r = JSON.parse(Q.storage()); spaceApps = r.apps; spaceUsage = r.usage; } catch (e) { spaceApps = []; }
-    $("spUsage").style.display = spaceUsage ? "none" : "block";
-    renderSpace();
-  }, 30);
+  disk(); if (!space.length) $('spList').replaceChildren(el('p', { class: 'none' }, 'Looking at your apps'));
+  setTimeout(() => { const r = ask('storage', { usage: false, apps: [] }); space = r.apps; usage = r.usage; for (const p of [...picked.keys()]) if (!space.some((a) => a.pkg === p)) picked.delete(p); $('spUsage').hidden = usage; renderSpace(); }, 30); // reading every size can take a second
 }
 function renderSpace() {
-  let list = spaceApps.slice();
-  if (spaceSort === "games") list = list.filter(a => a.game);
-  if (spaceSort === "old" && spaceUsage) list.sort((a, b) => (a.used || 0) - (b.used || 0) || b.size - a.size);
-  else list.sort((a, b) => b.size - a.size);
-  const total = list.reduce((n, a) => n + a.size, 0);
-  $("spSum").textContent = list.length ? list.length + (spaceSort === "games" ? " games" : " apps") + " · " + SZ(total) + " together" : "";
-  if (spaceSort === "old" && !spaceUsage) $("spSum").textContent = "Turn on Usage access above to see when you last played each app.";
-  $("spList").innerHTML = list.length ? list.map((a, i) => `<div class="app"><img data-pkg="${a.pkg}" alt=""><div class="grow"><div class="name">${a.name.replace(/</g, "&lt;")}</div>
-      <div class="muted">${a.game ? "Game" : "App"}${spaceUsage ? " · " + ago(a.used) : ""}${a.data > 2e8 ? " · " + SZ(a.data) + " downloads" : ""}</div></div>
-      <div><div class="size">${SZ(a.size)}</div><button class="sm del" style="margin-top:6px" onclick="removeApp(${i})">Remove</button></div></div>`).join("")
-    : '<p class="sub center">No apps found.</p>';
-  $("spList").querySelectorAll("img").forEach(img => io.observe(img));
-  renderSpace.list = list;
+  pickTab(['s-big', 's-old', 's-games'], 's-' + sort); const q = $('spSearch').value.trim().toLowerCase(); let list = space.filter((a) => a.name.toLowerCase().includes(q) && (sort !== 'games' || a.game));
+  if (sort === 'old') list = usage ? list.filter((a) => Date.now() - Math.max(a.used, a.installed) > 30 * 864e5).sort((a, b) => a.used - b.used || b.size - a.size) : []; else list.sort((a, b) => b.size - a.size);
+  const none = sort === 'old' && !usage ? 'Turn on Usage access to see what you have not used lately' : q ? 'Nothing with that name' : sort === 'old' ? 'You used everything in the last 30 days' : 'No apps found';
+  $('spSum').textContent = list.length ? `${many(list.length, 'app', 'apps')}, ${SZ(list.reduce((n, a) => n + a.size, 0))} together` : ''; $('spSum').hidden = !list.length;
+  $('spList').replaceChildren(...(list.length ? list.map((a) => el('label', { class: 'app' }, face(a.pkg), el('div', {}, el('strong', {}, a.name), el('small', {}, usage ? used(a.used) : a.game ? 'Game' : 'App')), el('span', { class: 'num' }, SZ(a.size)), el('input', { type: 'checkbox', checked: picked.has(a.pkg), disabled: Boolean(queue), 'aria-label': 'Pick ' + a.name, onchange: (e) => { if (e.target.checked) picked.set(a.pkg, a); else picked.delete(a.pkg); drawPick(); } }))) : [el('p', { class: 'none' }, none)])); drawPick();
 }
-function removeApp(i) { removing = renderSpace.list[i]; Q.uninstall(removing.pkg); }
+function drawPick() { const n = picked.size; $('pick').classList.toggle('off', !n); document.body.style.paddingBottom = n ? '176px' : ''; if (!n) return; $('pickN').textContent = many(n, 'app', 'apps'); $('pickS').textContent = SZ([...picked.values()].reduce((s, a) => s + a.size, 0)); $('pickGo').disabled = $('pickNo').disabled = Boolean(queue); }
+for (const s of ['big', 'old', 'games']) $('s-' + s).addEventListener('click', () => { sort = s; renderSpace(); }); $('spSearch').addEventListener('input', renderSpace); $('askUsage').addEventListener('click', () => Q.askUsage());
+$('pickNo').addEventListener('click', () => { picked.clear(); renderSpace(); });
+$('pickGo').addEventListener('click', () => { if (queue || !picked.size) return; queue = { left: [...picked.values()], now: null, done: [], timer: 0 }; renderSpace(); nextApp(); });
+// one after another: ask for the first, wait for the answer, then the next one
+function nextApp() {
+  clearTimeout(queue.timer); queue.now = queue.left.shift() || null; if (queue.now) { Q.uninstall(queue.now.pkg); return; }
+  const { done } = queue; queue = null; picked.clear(); if (done.length) { const gone = new Set(done.map((a) => a.pkg)); space = space.filter((a) => !gone.has(a.pkg)); toast(`${done.length === 1 ? done[0].name : done.length + ' apps'} removed, ${SZ(done.reduce((n, a) => n + a.size, 0))} freed`); } disk(); renderSpace();
+}
+window.qRemoved = (ok) => { if (!queue || !queue.now) return; if (ok || !Q.installed(queue.now.pkg)) queue.done.push(queue.now); queue.now = null; clearTimeout(queue.timer); queue.timer = setTimeout(nextApp, 350); };
 function spaceResume() {
-  // back from Android's question: was it removed?
-  if (removing && !Q.installed(removing.pkg)) {
-    toast("🗑️ " + removing.name + " removed - " + SZ(removing.size) + " freed");
-    spaceApps = spaceApps.filter(a => a.pkg !== removing.pkg);
-    apps = null;           // the launcher list reloads too
-    spaceDisk(); renderSpace();
-  } else if (!spaceUsage && Q.canUsage()) loadSpace();   // usage access was just turned on
-  removing = null;
+  if (!queue) { loadSpace(); return; } // Usage access was turned on, or an app was removed somewhere else
+  if (queue.now) { clearTimeout(queue.timer); queue.timer = setTimeout(() => window.qRemoved(false), 1500); } // a phone that does not tell the answer: look for ourselves
 }
 
 // ---------------------------------------------------------------- updates (newest Android version on GitHub)
-let updChecked = 0;
+let updAt = 0, updUrl = '';
 async function checkUpdate(manual) {
-  if (!manual && Date.now() - updChecked < 3600e3) return;
-  updChecked = Date.now();
-  $("upd").textContent = "Checking...";
+  if (!manual && Date.now() - updAt < 36e5) return; updAt = Date.now(); $('upd').textContent = 'Checking'; const isApk = (x) => /\.apk$/i.test(x.name);
   try {
-    const r = await fetch("https://api.github.com/repos/rhenoboy/quillion/releases/latest", { headers: { Accept: "application/vnd.github+json" } });
-    const j = await r.json(), tag = (j.tag_name || "").replace(/^v/i, ""), apk = (j.assets || []).find(x => /\.apk$/i.test(x.name));
-    const newer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
-    if (apk && newer(tag, Q.version())) {
-      $("upd").textContent = "Quillion Mobile v" + tag + " is out!";
-      $("updBtn").textContent = "Update"; $("updBtn").className = "sm p";
-      $("updBtn").onclick = () => Q.open(apk.browser_download_url);
-      if (!manual) toast("A new version of Quillion is out - see More");
-    } else $("upd").textContent = "You have the newest version (v" + Q.version() + ").";
-  } catch (e) { $("upd").textContent = "Could not reach GitHub."; }
+    const all = await (await fetch('https://api.github.com/repos/rhenoboy/quillion/releases?per_page=30', { headers: { Accept: 'application/vnd.github+json' } })).json(), rel = all.find((r) => !r.draft && !r.prerelease && r.assets.some(isApk)); // not every release has a phone app
+    const n = (v) => v.replace(/^v/i, '').split('.').map(Number), a = rel ? n(rel.tag_name) : [0], b = n(Q.version()), i = [0, 1, 2].find((k) => (a[k] || 0) !== (b[k] || 0)), newer = i !== undefined && (a[i] || 0) > (b[i] || 0);
+    updUrl = newer ? rel.assets.find(isApk).browser_download_url : ''; $('upd').textContent = newer ? `Version ${rel.tag_name.replace(/^v/i, '')} is out` : 'You have the newest version'; $('updBtn').textContent = newer ? 'Download' : 'Check'; $('updBtn').classList.toggle('blue', newer); if (newer && page !== 'more') toast('A new version is out. See More');
+  } catch { $('upd').textContent = 'GitHub does not answer. Try it later'; }
 }
+$('updBtn').addEventListener('click', () => { if (updUrl) Q.open(updUrl); else checkUpdate(true); });
 
-loadXh(); refresh(); syncXhState(); setTimeout(() => checkUpdate(false), 1500);
+go('home'); setTimeout(() => checkUpdate(false), 1500);
 </script>
 </body>
 </html>

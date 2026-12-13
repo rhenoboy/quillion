@@ -9,6 +9,8 @@ import android.app.usage.StorageStatsManager;
 import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
 import android.os.storage.StorageManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -19,6 +21,10 @@ import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
@@ -26,6 +32,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.PowerManager;
 import android.os.StatFs;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Base64;
 import android.view.Display;
@@ -47,14 +54,15 @@ import java.util.Map;
 
 /** Quillion Mobile: the screens are a web page (assets/index.html); this class gives that page the phone's tools. */
 public class MainActivity extends Activity {
+    static final int UNINSTALL = 7;
     private WebView web;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().setStatusBarColor(0xFF0D0E12);
-        getWindow().setNavigationBarColor(0xFF0D0E12);
+        getWindow().setStatusBarColor(0xFF101317);
+        getWindow().setNavigationBarColor(0xFF0C0F12);
         web = new WebView(this);
-        web.setBackgroundColor(0xFF0D0E12);
+        web.setBackgroundColor(0xFF101317);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -78,6 +86,12 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (web != null) web.evaluateJavascript("window.qResume && qResume()", null);
+    }
+
+    /** The answer to "Uninstall this app?", so the page can go on with the next one. */
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == UNINSTALL && web != null) web.evaluateJavascript("window.qRemoved && qRemoved(" + (result == RESULT_OK) + ")", null);
     }
 
     @Override public void onBackPressed() {
@@ -125,10 +139,37 @@ public class MainActivity extends Activity {
                 float max = 0;
                 for (Display.Mode m : d.getSupportedModes()) max = Math.max(max, m.getRefreshRate());
                 o.put("hzMax", Math.round(max));
+                o.put("uptime", SystemClock.elapsedRealtime());
+                o.put("anim", Math.round(Settings.Global.getFloat(getContentResolver(), Settings.Global.WINDOW_ANIMATION_SCALE, 1f) * 100) / 100.0);
                 o.put("overlay", Settings.canDrawOverlays(MainActivity.this));
                 o.put("crosshair", CrosshairService.running);
             } catch (Exception ignored) { }
             return o.toString();
+        }
+
+        /** Is Private DNS on right now? Read only: Android lets nobody but you change it. Nothing leaves the phone. */
+        @JavascriptInterface public String dns() {
+            JSONObject o = new JSONObject();
+            try {
+                ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+                Network n = cm.getActiveNetwork();
+                LinkProperties lp = n == null ? null : cm.getLinkProperties(n);
+                NetworkCapabilities nc = n == null ? null : cm.getNetworkCapabilities(n);
+                boolean known = Build.VERSION.SDK_INT >= 28 && lp != null;
+                o.put("known", known);
+                o.put("vpn", nc != null && nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN));
+                if (known) {
+                    String host = lp.getPrivateDnsServerName();
+                    o.put("on", lp.isPrivateDnsActive());
+                    o.put("host", host == null ? "" : host);
+                }
+            } catch (Exception ignored) { }
+            return o.toString();
+        }
+
+        @JavascriptInterface public boolean copy(String text) {
+            try { ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Quillion", text)); return true; }
+            catch (Exception e) { return false; }
         }
 
         /** Apps with a home-screen icon; games first. */
@@ -203,7 +244,7 @@ public class MainActivity extends Activity {
                 case "developer": action = Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS; break;
                 case "dnd": action = "android.settings.ZEN_MODE_SETTINGS"; break;
                 case "apps": action = Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS; break;
-                case "wifi": action = Settings.ACTION_WIFI_SETTINGS; break;
+                case "network": action = Settings.ACTION_WIRELESS_SETTINGS; break; // Private DNS is in here
                 case "update": action = "android.settings.SYSTEM_UPDATE_SETTINGS"; break;
                 default: action = Settings.ACTION_SETTINGS;
             }
@@ -313,7 +354,7 @@ public class MainActivity extends Activity {
 
         /** Opens Android's own "Uninstall this app?" question - you always confirm it yourself. */
         @JavascriptInterface public void uninstall(String pkg) {
-            try { startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg))); }
+            try { startActivityForResult(new Intent(Intent.ACTION_UNINSTALL_PACKAGE, Uri.parse("package:" + pkg)).putExtra(Intent.EXTRA_RETURN_RESULT, true), UNINSTALL); }
             catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg))); } catch (Exception ignored) { } }
         }
     }
