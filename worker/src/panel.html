@@ -27,6 +27,10 @@ header .wrap { display: flex; align-items: baseline; gap: 16px; padding: 28px 0 
 #line { display: block; width: 100%; height: 56px; margin-top: 12px; }
 .main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 56px; padding: 28px 0 80px; align-items: start; }
 
+/* who: the four numbers, click one and the list shows who they are */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-bottom: 12px; } .tabs button { min-height: 44px; border: 0; background: none; padding: 0; color: var(--mute); } .tabs button:hover { color: var(--text); } .tabs b { font-weight: 600; margin-left: 6px; color: var(--soft); font-variant-numeric: tabular-nums; } .tabs [aria-selected=true] { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px var(--blue); } .tabs [aria-selected=true] b { color: var(--text); }
+.about { color: var(--mute); font-size: 14px; padding: 12px 0; max-width: 62ch; } .about a { color: var(--blue); } .ver { border-bottom: 1px solid var(--line); padding: 12px 0; } .ver div { display: flex; justify-content: space-between; gap: 16px; } .ver strong { font-weight: 500; } .ver .f { color: var(--mute); font-size: 14px; } .ver .f span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ver b, .ver .f span { font-variant-numeric: tabular-nums; }
+
 /* members */
 .find { display: flex; align-items: center; gap: 12px; border-bottom: 2px solid var(--line2); } .find input[type=text] { flex: 1; min-width: 0; min-height: 48px; border: 0; border-radius: 0; background: none; outline: none; font-size: 20px; line-height: 32px; padding: 6px 0; } .find:focus-within { border-color: var(--blue); } .find .num { color: var(--mute); }
 .mem { border-bottom: 1px solid var(--line); } .mem > button { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 14px; align-items: center; width: 100%; min-height: 56px; padding: 8px 0; border: 0; background: none; text-align: left; } .mem > button:hover strong { text-decoration: underline; text-underline-offset: 4px; }
@@ -70,7 +74,7 @@ input[type=text], textarea { width: 100%; border: 1px solid var(--line2); border
 #toast { position: fixed; inset: auto 0 28px; margin: 0 auto; width: min(560px, 100% - 32px); pointer-events: none; border: 0; background: none; padding: 0; overflow: visible; } .toast { pointer-events: auto; padding: 14px 18px; border-radius: 10px; background: #e9edf2; color: var(--ink); box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: up .18s var(--ease); } .toast b { display: block; } .toast.bad { background: #ffc9c9; }
 #gate { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 24px; } #gate h1 { font-size: 34px; line-height: 42px; margin: 20px 0 10px; } #gate p { color: var(--soft); max-width: 440px; } #gate img { width: 150px; height: 150px; }
 @media (max-width: 980px) { .main { grid-template-columns: minmax(0, 1fr); gap: 28px; } .side { display: contents; } .keys, .raid { order: -1; margin: 0; } .sec { margin: 0; } }
-@media (max-width: 560px) { .wrap { width: calc(100% - 32px); } .two { grid-template-columns: minmax(0, 1fr); } .mem .at { display: none; } .mem .do { padding-left: 0; } dialog { margin: auto auto 0; width: 100%; max-width: 100%; border-radius: 14px 14px 0 0; } .sf .btn { flex: 1; } .sh, .sb { padding: 16px; } }
+@media (max-width: 560px) { .tabs { flex-wrap: nowrap; justify-content: space-between; gap: 0; font-size: 15px; } .tabs b { margin-left: 4px; } .wrap { width: calc(100% - 32px); } .two { grid-template-columns: minmax(0, 1fr); } .mem .at { display: none; } .mem .do { padding-left: 0; } dialog { margin: auto auto 0; width: 100%; max-width: 100%; border-radius: 14px 14px 0 0; } .sf .btn { flex: 1; } .sh, .sb { padding: 16px; } }
 </style>
 </head>
 <body>
@@ -79,7 +83,7 @@ input[type=text], textarea { width: 100%; border: 1px solid var(--line2); border
   <header><div class="wrap"><h1>Quillion admin</h1><p id="read"></p><span class="left" id="left"></span></div></header>
   <canvas id="line" aria-hidden="true" hidden></canvas>
   <div class="wrap main">
-    <section aria-label="Members"><div class="find"><input id="q" type="text" placeholder="Find a member" aria-label="Find a member" autocomplete="off" maxlength="60"><span class="num" id="qn"></span></div><div id="mem"></div></section>
+    <section aria-label="People"><div class="tabs" id="tabs" role="tablist" aria-label="Show"></div><div class="find" id="find"><input id="q" type="text" placeholder="Find a member" aria-label="Find a member" autocomplete="off" maxlength="60"><span class="num" id="qn"></span></div><div id="mem"></div></section>
     <div class="side">
       <div class="keys" id="deck"></div>
       <div class="raid" id="raid"><div><strong id="raidT"></strong><small id="raidP"></small></div><button class="sw" id="raidB" role="switch" aria-label="Raid mode"></button></div>
@@ -152,13 +156,38 @@ function dial(label, start) { // a slider with a thumb you can grab, also works 
   return { box: el('div', { class: 'dial' }, el('span', { class: 'lab' }, label), out, tr), get v() { return STOPS[n][0]; } };
 }
 // the member list: click someone and the choices open right there
-let open = null;
+let open = null, view = 'members', online = null, why = '';
+const VIEWS = { members: ['Members', () => S.members], online: ['Online', () => online ? onlinePeople().length : S.online], boosts: ['Boosts', () => S.boosts], downloads: ['Downloads', () => S.downloads] };
+const onlinePeople = () => S.people.filter((p) => online.has(p.id));
+function tabs() {
+  const box = $('#tabs'), num = (x) => Number(x).toLocaleString('en');
+  if (!box.children.length) box.append(...Object.entries(VIEWS).map(([id, [name]]) => el('button', { type: 'button', role: 'tab', id: 'v-' + id, onclick: () => show(id) }, name, el('b'))));
+  for (const [id, [, count]] of Object.entries(VIEWS)) { const b = $('#v-' + id); b.setAttribute('aria-selected', String(id === view)); b.lastChild.textContent = num(count()); }
+}
+function show(id) { view = id; open = null; $('#q').value = ''; people(); if (id === 'online') whoOnline(); }
+async function whoOnline() { // asked only when you look at it
+  why = ''; try { const d = await call({ op: 'online' }); if (d.intent) why = 'intent'; else online = new Map(d.online.map((x) => [x.id, x])); } catch (e) { why = e.message; }
+  if (view === 'online' && !open && !$('#app').hidden) people();
+}
+const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 function people() {
-  const s = $('#q').value.trim().toLowerCase(), hit = S.people.filter((p) => (p.name + ' ' + p.user).toLowerCase().includes(s)); $('#qn').textContent = hit.length === S.people.length ? '' : hit.length + ' found';
-  $('#mem').replaceChildren(...(hit.length ? hit.slice(0, 120).map((p) => {
-    const on = open === p.id, st = p.muted ? 'muted, ' + left(p.muted) + ' left' : p.hidden ? 'hidden' : p.team ? 'team' : 'joined ' + ago(p.joined);
-    return el('div', { class: 'mem' }, el('button', { type: 'button', 'aria-expanded': String(on), onclick: () => { open = on ? null : p.id; people(); const b = $('#mem [aria-expanded=true]'); if (b) b.focus(); } }, el('img', { src: p.face, alt: '', loading: 'lazy' }), el('span', { class: 'name' }, el('strong', {}, p.name), el('span', { class: 'at' }, '@' + p.user)), el('span', { class: 'st' + (p.muted || p.hidden ? ' bad' : '') }, st)), on && choices(p));
-  }) : [el('p', { class: 'none' }, 'Nobody with that name')]));
+  tabs(); $('#find').hidden = view === 'downloads'; const box = $('#mem'), about = (...t) => el('p', { class: 'about' }, ...t);
+  if (view === 'downloads') return box.replaceChildren(about('GitHub only counts downloads. It never tells who they were.'), ...S.releases.map((r) => el('div', { class: 'ver' }, el('div', {}, el('strong', {}, r.name), el('b', {}, r.count.toLocaleString('en'))), ...r.files.map((f) => el('div', { class: 'f' }, el('span', {}, f.name), el('span', {}, f.count.toLocaleString('en')))), el('div', { class: 'f' }, el('span', {}, day(r.at))))));
+  const s = $('#q').value.trim().toLowerCase(); let list = S.people, top = null;
+  // searching always looks through everyone
+  if (!s && view === 'members') list = list.filter((p) => !p.boost || p.owner);
+  if (!s && view === 'boosts') { list = list.filter((p) => p.boost).sort((a, b) => a.boost - b.boost); top = about(`${S.boosts} boosts from ${list.length} ${list.length === 1 ? 'person' : 'people'}. Discord does not tell how many each of them gives.`); }
+  if (!s && view === 'online') {
+    if (why === 'intent') return box.replaceChildren(about('Discord keeps this hidden until you allow it for the bot. Open the ', el('a', { href: 'https://discord.com/developers/applications', target: '_blank', rel: 'noopener noreferrer' }, 'Developer Portal'), ', pick the bot, go to Bot and turn on Presence Intent. Then click Online again.'));
+    if (why) return box.replaceChildren(about(why)); if (!online) return box.replaceChildren(about('Asking Discord who is online.'));
+    list = onlinePeople(); top = about('People who are set to invisible are not in this list.');
+  }
+  const hit = list.filter((p) => (p.name + ' ' + p.user).toLowerCase().includes(s)); $('#qn').textContent = s ? hit.length + ' found' : '';
+  const note = (p) => { if (p.muted) return 'muted, ' + left(p.muted) + ' left'; if (p.hidden) return 'hidden'; if (!s && view === 'boosts') return 'since ' + day(p.boost); if (!s && view === 'online') { const o = online.get(p.id); return o.doing || { dnd: 'do not disturb', idle: 'away' }[o.status] || 'online'; } return p.team ? 'team' : 'joined ' + ago(p.joined); };
+  box.replaceChildren(...(top ? [top] : []), ...(hit.length ? hit.slice(0, 120).map((p) => {
+    const on = open === p.id;
+    return el('div', { class: 'mem' }, el('button', { type: 'button', 'aria-expanded': String(on), onclick: () => { open = on ? null : p.id; people(); const b = $('#mem [aria-expanded=true]'); if (b) b.focus(); } }, el('img', { src: p.face, alt: '', loading: 'lazy' }), el('span', { class: 'name' }, el('strong', {}, p.name), el('span', { class: 'at' }, '@' + p.user)), el('span', { class: 'st' + (p.muted || p.hidden ? ' bad' : '') }, note(p))), on && choices(p));
+  }) : [el('p', { class: 'none' }, s ? 'Nobody with that name' : 'Nobody right now')]));
 }
 function choices(p) {
   if (p.team) return el('div', { class: 'do' }, el('p', { class: 'hint' }, 'This person is on the team. Change their roles in Discord first.'));
@@ -210,9 +239,9 @@ const sure = (k, icon, title, text, label, run) => sheet(k, icon, title, text, [
 // ---------- the page
 function sec(id, title, kids, empty) { $('#s-' + id).replaceChildren(el('h2', {}, title), ...(kids.length ? kids : [el('p', { class: 'none' }, empty)])); }
 function draw() {
-  const n = (x) => Number(x).toLocaleString('en'); $('#read').textContent = `${n(S.members)} members, ${n(S.online)} online. Version ${S.version || 'none'} is out, ${n(S.downloads)} downloads in total.`;
+  $('#read').textContent = S.version ? `Quillion ${S.version} is out.` : '';
   $('#raid').classList.toggle('on', S.raid); $('#line').hidden = !S.raid; $('#raidB').setAttribute('aria-checked', String(S.raid)); $('#raidT').textContent = S.raid ? 'Raid mode is on' : 'Raid mode'; $('#raidP').textContent = S.raid ? 'New members need a verified phone number' : 'For when fake accounts pour in';
-  if (!open) people();
+  if (!open) people(); else tabs();
   const run = S.giveaways.filter((g) => g.running), old = S.giveaways.filter((g) => !g.running).slice(0, 3);
   sec('giveaways', 'Giveaways', [...run, ...old].map((g) => el('div', { class: 'item' }, el('div', {}, el('strong', {}, g.prize), el('small', {}, g.running ? `${g.joined} joined, ${left(g.end)} left` : 'Won by ' + (plain(g.winners) || 'nobody')), g.running && el('div', { class: 'bar' }, el('i', { style: `width:${Math.max(2, Math.min(100, (Date.now() - g.start) / (g.end - g.start) * 100))}%` }))), btn(g.running ? 'End' : 'Redraw', '', (b) => g.running ? sure(b, 'giveaways', 'End it now?', g.prize, 'Hold to pick the winner', (x) => act('giveaway-end', { id: g.id }, x)) : sure(b, 'giveaways', 'Pick a new winner?', g.prize, 'Hold to pick again', (x) => act('giveaway-reroll', { id: g.id }, x)), 'mini'))), 'Nothing running');
   sec('partners', 'Partners', S.partners.map((p) => el('div', { class: 'item' }, p.icon && el('img', { src: p.icon, alt: '' }), el('div', {}, el('strong', {}, p.name)), btn('Remove', '', (b) => sure(b, 'partners', 'Remove this partner?', p.name, 'Hold to remove', (x) => act('partner-remove', { id: p.id }, x)), 'mini'))), 'None yet');

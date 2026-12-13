@@ -1148,6 +1148,7 @@ async function panelApi(request, env) {
     if (login) return answerPanel({ session: await makeToken(env, kind, t.u, time), seconds: time, state: await panelState(env, cfg, staff) });
     if (q.op === 'state') return answerPanel({ state: await panelState(env, cfg, staff) });
     if (q.op === 'act') return answerPanel(await panelAct(env, cfg, staff, q));
+    if (q.op === 'online') return answerPanel(await panelOnline(env, cfg));
     if (q.op === 'write') return answerPanel(await panelWrite(env, q));
     return answerPanel({ error: 'Unknown request.' }, 400);
   } catch (e) { return answerPanel({ error: e.message || 'Something went wrong.' }, 500); }
@@ -1224,6 +1225,32 @@ async function panelAct(env, cfg, staff, q) {
   return { ok: e.color !== ORANGE, title: String(e.title || 'Done').replace(/^[^\p{L}\p{N}]+/u, ''), text: e.description || '' };
 }
 
+/** Who is online right now. Discord only tells that over a live connection, so the bot connects, reads the list once
+ *  and hangs up. It needs "Presence Intent" to be on for the bot. Nothing is stored, the list is kept for 30 seconds. */
+let onlineNow = { at: 0, list: null };
+async function panelOnline(env, cfg) {
+  if (Date.now() - onlineNow.at < 30000) return { online: onlineNow.list };
+  const r = await fetch('https://gateway.discord.gg/?v=10&encoding=json', { headers: { Upgrade: 'websocket' } }), ws = r.webSocket;
+  if (!ws) throw new Error('Discord did not answer. Try it again.');
+  const got = await new Promise((done) => {
+    const stop = setTimeout(() => done('slow'), 8000), end = (x) => { clearTimeout(stop); done(x); };
+    ws.addEventListener('close', (e) => end(e.code === 4014 ? 'intent' : 'closed')); ws.addEventListener('error', () => end('closed'));
+    ws.addEventListener('message', (e) => {
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.op === 10) ws.send(JSON.stringify({ op: 2, d: { token: env.DISCORD_TOKEN, intents: 1 | 256, properties: { os: 'linux', browser: 'quillion', device: 'quillion' } } }));
+      else if (m.op === 9) end('closed');
+      else if (m.t === 'GUILD_CREATE' && m.d.id === cfg.guild) end(m.d.presences || []);
+    });
+    ws.accept();
+  });
+  try { ws.close(1000); } catch { /* already closed */ }
+  if (got === 'intent') return { online: null, intent: true };
+  if (!Array.isArray(got)) throw new Error('Discord did not answer. Try it again.');
+  const what = (p) => { const a = (p.activities || []).find((x) => x.type === 0) || (p.activities || []).find((x) => x.type !== 4); return a ? `${['Playing', 'Streaming', 'Listening to', 'Watching', '', 'Competing in'][a.type] || ''} ${a.name}`.trim().slice(0, 80) : ''; };
+  onlineNow = { at: Date.now(), list: got.filter((p) => p.status !== 'offline').map((p) => ({ id: p.user.id, status: p.status, doing: what(p) })) };
+  return { online: onlineNow.list };
+}
+
 /** Everything the page shows. Parts that fail are left out, the rest still works. */
 async function panelState(env, cfg, { guild, member }) {
   const g = cfg.guild, ch = cfg.channels, safe = (pr, or) => pr.catch(() => or);
@@ -1245,9 +1272,10 @@ async function panelState(env, cfg, { guild, member }) {
     guild: g, channels: ch, me: { id: member.user.id, name: member.nick || member.user.global_name || member.user.username, face: face(member.user, member) },
     members: all.filter((m) => !m.user.bot && (!m.premium_since || m.user.id === guild.owner_id)).length, online: guild.approximate_presence_count || 0, boosts: guild.premium_subscription_count || 0, raid: guild.verification_level >= 4,
     version: list[0] ? list[0].tag_name.replace(/^v/i, '') : null, downloads: list.reduce((n, x) => n + dl(x), 0), latest: list[0] ? dl(list[0]) : 0,
+    releases: list.map((x) => ({ name: x.tag_name.replace(/^v/i, 'Quillion '), at: Date.parse(x.published_at) || 0, count: dl(x), files: (x.assets || []).map((a) => ({ name: a.name, count: a.download_count })) })),
     people: all.filter((m) => !m.user.bot).map((m) => {
       const p = permsOf(guild, m), until = Date.parse(m.communication_disabled_until || 0);
-      return { id: m.user.id, name: m.nick || m.user.global_name || m.user.username, user: m.user.username, face: face(m.user, m), team: m.user.id === guild.owner_id || (p & (ADMINISTRATOR | MANAGE_MESSAGES)) !== 0n, muted: until > Date.now() ? until : 0, hidden: m.roles.some((x) => hidden.includes(x)), joined: Date.parse(m.joined_at) || 0 };
+      return { id: m.user.id, name: m.nick || m.user.global_name || m.user.username, user: m.user.username, face: face(m.user, m), team: m.user.id === guild.owner_id || (p & (ADMINISTRATOR | MANAGE_MESSAGES)) !== 0n, muted: until > Date.now() ? until : 0, hidden: m.roles.some((x) => hidden.includes(x)), joined: Date.parse(m.joined_at) || 0, boost: m.premium_since ? Date.parse(m.premium_since) || 0 : 0, owner: m.user.id === guild.owner_id };
     }).sort((a, b) => b.joined - a.joined),
     bugs: bugs.map((t) => ({ id: t.id, name: t.name, tags: (t.applied_tags || []).map((x) => tags[x]).filter(Boolean) })), ideas: ideas.sort((a, b) => b.votes - a.votes),
     partners: partners.map((m) => ({ id: m.id, name: partnerName(m), icon: (m.embeds[0].thumbnail || {}).url || '' })),
