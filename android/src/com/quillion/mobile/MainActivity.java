@@ -303,6 +303,7 @@ public class MainActivity extends Activity {
         /** Shows (or updates) the crosshair over other apps. look = JSON, offsets in dp. */
         @JavascriptInterface public boolean crosshair(String look, int offX, int offY) {
             if (!Settings.canDrawOverlays(MainActivity.this)) return false;
+            if (DarkService.running && darkPlay()) stopService(new Intent(MainActivity.this, DarkService.class)); // together they are too dark to touch through
             Intent i = new Intent(MainActivity.this, CrosshairService.class).putExtra("look", look).putExtra("offX", offX).putExtra("offY", offY);
             startForegroundService(i);
             return true;
@@ -322,6 +323,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public int darkTime() { return DarkService.set(MainActivity.this).getInt("minutes", 0); }
+        @JavascriptInterface public boolean darkPlay() { return DarkService.set(MainActivity.this).getBoolean("play", false); }
+        @JavascriptInterface public void darkPlaySet(boolean on) { DarkService.set(MainActivity.this).edit().putBoolean("play", on).apply(); }
         @JavascriptInterface public boolean darkVolume() { return DarkService.set(MainActivity.this).getBoolean("volume", false); }
         @JavascriptInterface public void darkVolumeSet(boolean on) { DarkService.set(MainActivity.this).edit().putBoolean("volume", on).apply(); }
         @JavascriptInterface public void darkTimeSet(int minutes) { DarkService.set(MainActivity.this).edit().putInt("minutes", Math.max(0, Math.min(720, minutes))).apply(); }

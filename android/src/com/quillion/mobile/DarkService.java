@@ -34,7 +34,9 @@ import android.widget.Toast;
  * Black screen: a black window over everything, as dark as the phone can go, while your game or download just goes on.
  * Black pixels of an OLED screen are off. It catches every touch, so nothing can be pressed by accident, and it never sends a
  * touch to another app: it does not play for you. Tap twice and it is gone, or press
- * a volume button twice if you chose that (then touching the screen does nothing at all, handy in a pocket).
+ * Or "almost black": then you can still play. Android lets touches through a window of another app only when it is at most 80%
+ * dark, so that is how dark it gets. Those touches go straight to the game, Quillion does not see them.
+ * Going back: press a volume button twice if you chose that (then touching the screen does nothing at all, handy in a pocket).
  */
 public class DarkService extends Service {
     static boolean running;
@@ -44,7 +46,7 @@ public class DarkService extends Service {
     private TextView words;
     private long started, lastTap;
     private int minutes, loud = -1;
-    private boolean byVolume;
+    private boolean byVolume, play;
     private long lastVolume;
 
     /** Android tells every app that the volume changed, so no extra right is needed for the buttons. */
@@ -82,7 +84,9 @@ public class DarkService extends Service {
         if (intent == null || "stop".equals(intent.getAction())) { stopSelf(); return START_NOT_STICKY; }
         if (black != null) return START_NOT_STICKY;
         minutes = set(this).getInt("minutes", 0);
-        byVolume = set(this).getBoolean("volume", false);
+        play = set(this).getBoolean("play", false);
+        byVolume = play || set(this).getBoolean("volume", false); // while playing every tap is for the game
+        if (play) stopService(new Intent(this, CrosshairService.class)); // two windows of one app together would be too dark, and Android would stop your touches
         started = SystemClock.elapsedRealtime();
         try { cover(); } catch (Exception e) { stopSelf(); return START_NOT_STICKY; } // "Display over other apps" is off
         running = true; tile(this);
@@ -114,6 +118,7 @@ public class DarkService extends Service {
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.OPAQUE);
         lp.screenBrightness = 0.01f;
+        if (play) { lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; lp.format = PixelFormat.TRANSLUCENT; lp.alpha = 0.8f; }
         if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         wm.addView(black, lp);
         say();
@@ -126,7 +131,7 @@ public class DarkService extends Service {
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm.getNotificationChannel("dark") == null) nm.createNotificationChannel(new NotificationChannel("dark", "Black screen", NotificationManager.IMPORTANCE_LOW));
         PendingIntent stop = PendingIntent.getService(this, 8, new Intent(this, DarkService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new Notification.Builder(this, "dark").setSmallIcon(R.drawable.moon).setColor(0xFF6CB6FF).setContentTitle("Black screen is on").setContentText(set(this).getBoolean("volume", false) ? "Press a volume button twice to go back" : "Tap twice on the screen to go back")
+        Notification n = new Notification.Builder(this, "dark").setSmallIcon(R.drawable.moon).setColor(0xFF6CB6FF).setContentTitle("Black screen is on").setContentText(set(this).getBoolean("play", false) || set(this).getBoolean("volume", false) ? "Press a volume button twice to go back" : "Tap twice on the screen to go back")
                 .setOngoing(true).setContentIntent(stop).addAction(new Notification.Action.Builder(null, "Turn off", stop).build()).build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(9, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(9, n);
     }
