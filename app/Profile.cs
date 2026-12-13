@@ -119,6 +119,8 @@ namespace Pulse
             count();
             who.Children.Add(left);
 
+            PresenceCard(to);
+
             var look = PfSection(to, "Colour and banner");
             var colors = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
             var hex = new TextBox { Style = (Style)win.FindResource("Input"), MaxLength = 7, Width = 96, Text = PfColor, VerticalAlignment = VerticalAlignment.Center };
@@ -532,6 +534,7 @@ namespace Pulse
                 box("Name").Text = "Milo"; box("Bio").Text = "Laptop player from the couch. Looking for a calm squad in the evening.";
                 click("None"); ok("None only removes the picture", avatarImg == null && says("Milo"));
                 if (File.Exists(pic)) { Avatar.SetCustom(pic); Settings.SetMem("avatarSrc", "Custom"); LoadAvatarUi(); }
+                { var ps = Below(page).OfType<ToggleButton>().First(b => AutomationProperties.GetName(b) == "Show Quillion on your Discord profile"); ps.IsChecked = true; ps.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); ok("Discord switch works on both pages", Settings.Get("presence") == "1" && E<ToggleButton>("PresenceToggle").IsChecked == true); ps.BringIntoView(); wait(0.3); Shot("pf_presence"); ps.IsChecked = false; ps.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); ok("and off again", Settings.Get("presence") == null && Presence.State == ""); }
                 go("Dashboard"); ok("Home shows your card, and no chat when you are not in it", homeCard != null && homeChat.Children.Count == 0); ok("nothing stays after leaving", pfCard == null && E<StackPanel>("PfLeft").Children.Count == 0); Shot("pf_dashboard");
                 go("Settings"); Shot("pf_settings"); go("Profile"); ok("everything is still there", says("Milo") && says("RTX"));
                 foreach (var vr in new[] { new[] { "Top", "Pop", "Ocean" }, new[] { "Compact", "Terminal", "Toxic" } })

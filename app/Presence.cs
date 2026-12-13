@@ -167,15 +167,34 @@ namespace Pulse
         {
             var t = E<ToggleButton>("PresenceToggle");
             t.IsChecked = Settings.Get("presence") == "1";
-            t.Click += (s, e) =>
-            {
-                bool on = t.IsChecked == true;
-                Settings.Set("presence", on ? "1" : null);
-                if (!selfTest) Presence.Set(on);
-                Log(on ? "Your Discord profile shows that Quillion is open." : "Your Discord profile does not show Quillion any more.", "ok");
-                PresenceUi();
-            };
+            t.Click += (s, e) => PresenceSwitch(t.IsChecked == true);
             if (!selfTest && t.IsChecked == true) Presence.Set(true);
+        }
+
+        /// The same switch is on the Discord page and on your Profile page.
+        void PresenceSwitch(bool on)
+        {
+            Settings.Set("presence", on ? "1" : null);
+            if (!selfTest) Presence.Set(on);
+            E<ToggleButton>("PresenceToggle").IsChecked = on;
+            Log(on ? "Your Discord profile shows that Quillion is open." : "Your Discord profile does not show Quillion any more.", "ok");
+            PresenceUi();
+        }
+
+        /// A card on the Profile page, with what Discord says about it.
+        void PresenceCard(Panel to)
+        {
+            var box = PfSection(to, null); var words = new StackPanel();
+            words.Children.Add(TeamLine("Show Quillion on your Discord profile", true));
+            words.Children.Add(TeamText("Next to your game and your music, as Playing Quillion. Off unless you want it.", "Small", 2));
+            var state = TeamText("", "Small", 4); Themed(state, TextBlock.ForegroundProperty, "Muted"); words.Children.Add(state);
+            var sw = new ToggleButton { Style = (Style)win.FindResource("Switch"), IsChecked = Settings.Get("presence") == "1" };
+            System.Windows.Automation.AutomationProperties.SetName(sw, "Show Quillion on your Discord profile");
+            Action say = () => { PresenceUi(); state.Text = E<TextBlock>("PresenceState").Text; };
+            var look = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; int left = 0;
+            look.Tick += (s, e) => { say(); if (--left <= 0 || !sw.IsVisible) look.Stop(); }; // Discord needs a moment to answer
+            sw.Click += (s, e) => { PresenceSwitch(sw.IsChecked == true); say(); left = 25; look.Start(); };
+            say(); box.Children.Add(TwoSides(words, sw));
         }
 
         void PresenceUi()
