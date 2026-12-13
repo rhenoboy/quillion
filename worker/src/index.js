@@ -56,6 +56,7 @@ export default {
       if (!isStaff(i)) return json({ type: 4, data: { content: '🔒 Only the Quillion team can use this panel.', flags: 64 } });
       if (i.data.custom_id === 'ap:open') return panelLink(i, env, new URL(request.url).origin);
       if (i.data.custom_id === 'ap:app') return appCode(i, env);
+      if (i.data.custom_id === 'ap:chat') return chatCode(i, env);
       if (i.data.custom_id === 'ap:announce') return json({ type: 9, data: announceForm() });
       if (i.data.custom_id === 'ap:partner') return json({ type: 9, data: partnerForm() });
       if (i.data.custom_id === 'ap:giveaway') return json({ type: 9, data: giveawayForm() });
@@ -1103,11 +1104,19 @@ async function readToken(env, kind, token) {
 async function panelLink(i, env, origin) {
   const token = await makeToken(env, 'link', i.member.user.id, LINK_TIME);
   return json({ type: 4, data: { flags: 64, embeds: [{ title: '🔑 Your panel is ready', color: BRAND, description: `This link is only for you and works for **3 minutes**.\nDo not share it with anyone.` }],
-    components: [row({ type: 2, style: 5, label: 'Go to the panel', url: `${origin}/panel#${token}` }, { type: 2, style: 2, label: 'Use it in the Quillion app', custom_id: 'ap:app' })] } });
+    components: [row({ type: 2, style: 5, label: 'Go to the panel', url: `${origin}/panel#${token}` }, { type: 2, style: 2, label: 'Use it in the Quillion app', custom_id: 'ap:app' }, { type: 2, style: 2, label: 'Chat test', custom_id: 'ap:chat' })] } });
 }
 async function appCode(i, env) {
   const code = await makeToken(env, 'applink', i.member.user.id, LINK_TIME);
   return json({ type: 4, data: { flags: 64, embeds: [{ title: '💻 Your code for the app', color: BRAND, description: `**1.** Copy this code\n\`\`\`\n${code}\n\`\`\`\n**2.** In Quillion: **Settings › Support › Team panel**\n**3.** Paste it and click **Sign in**\n\nIt works for **3 minutes** and only for you. Do not share it with anyone.` }] } });
+}
+/** A sign-in code for the chat in the Quillion app. While the chat is a closed test only the team gets one (checked above).
+ *  It is signed with a key that the chat server also has (.github/workflows/chat.yml), so the chat never needs the bot token. */
+async function chatCode(i, env) {
+  const enc = new TextEncoder(), hmac = async (key, text) => b64(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), enc.encode(text)));
+  const u = i.member.user, body = b64(enc.encode(JSON.stringify({ k: 'chat', u: u.id, n: (u.global_name || u.username).slice(0, 32), e: Math.floor(Date.now() / 1000) + LINK_TIME, r: b64(crypto.getRandomValues(new Uint8Array(16))) })));
+  const code = `${body}.${await hmac(await hmac(env.DISCORD_TOKEN.trim(), 'quillion chat v1'), body)}`;
+  return json({ type: 4, data: { flags: 64, embeds: [{ title: '💬 Your code for the chat', color: BRAND, description: `**1.** Copy this code\n\`\`\`\n${code}\n\`\`\`\n**2.** In Quillion: **Profile › Friends and chat**\n**3.** Paste it and click **Sign in**\n\nIt works **once**, for **3 minutes**, and only for you. Do not share it with anyone.\nThe chat is a closed test for the team.` }] } });
 }
 function panelPage() {
   const nonce = b64(crypto.getRandomValues(new Uint8Array(16))), site = 'https://quillion-optimizer.pages.dev';
