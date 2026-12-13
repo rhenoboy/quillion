@@ -1084,7 +1084,7 @@ const b64 = (u) => btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g
 const unb64 = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 async function panelKey(env) {
   if (!env.DISCORD_TOKEN) throw new Error('the bot token is missing on Cloudflare');
-  const enc = new TextEncoder(), base = await crypto.subtle.importKey('raw', enc.encode(env.DISCORD_TOKEN), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const enc = new TextEncoder(), base = await crypto.subtle.importKey('raw', enc.encode(env.DISCORD_TOKEN.trim()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const bits = await crypto.subtle.sign('HMAC', base, enc.encode('quillion admin panel v1'));
   return crypto.subtle.importKey('raw', bits, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }

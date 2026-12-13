@@ -1,7 +1,7 @@
 // After a deploy: asks the live bot to improve one example text, to see that the AI still answers.
 // The pass it makes is of the kind 'check'. It works for one minute and only for this, never for the admin panel.
 import { createHmac } from 'node:crypto';
-const url = process.argv[2], key = createHmac('sha256', process.env.DISCORD_TOKEN).update('quillion admin panel v1').digest();
+const url = process.argv[2], key = createHmac('sha256', process.env.DISCORD_TOKEN.trim()).update('quillion admin panel v1').digest();
 const body = Buffer.from(JSON.stringify({ k: 'check', u: '000000000000000000', e: Math.floor(Date.now() / 1000) + 60 })).toString('base64url');
 const pass = `${body}.${createHmac('sha256', key).update(body).digest('base64url')}`, line = (x) => String(x).replace(/%/g, '%25').replace(/\r?\n/g, '%0A');
 const samples = [
