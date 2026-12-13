@@ -94,7 +94,7 @@ body.talking { padding-bottom: 84px; } body.talking > header, body.talking nav {
 
 <section id="gaming">
   <h1>Gaming</h1>
-  <div class="seg" role="tablist"><button type="button" role="tab" id="t-games">Games</button><button type="button" role="tab" id="t-cross">Crosshair</button></div>
+  <div class="seg" role="tablist"><button type="button" role="tab" id="t-games">Games</button><button type="button" role="tab" id="t-cross">Crosshair</button><button type="button" role="tab" id="t-dark">Black screen</button></div>
   <div id="g-games">
     <div class="stack"><input type="search" id="search" placeholder="Search" aria-label="Search your games and apps"><div class="chips" style="margin:0"><button class="btn" type="button" id="f-games">Only games</button><button class="btn" type="button" id="f-all">All apps</button></div><div class="list" id="appList"></div><p class="mute">Boost closes apps that rest in the background and then starts the game. That is all Android allows.</p></div>
   </div>
@@ -105,6 +105,15 @@ body.talking { padding-bottom: 84px; } body.talking > header, body.talking nav {
       <div class="card"><h2>Colour</h2><div class="chips" id="colors"></div><div class="own"><input type="text" id="hex" placeholder="#FF8800" aria-label="Own colour" maxlength="7" autocomplete="off"><button class="btn" type="button" id="hexGo">Use</button></div></div>
       <div class="card"><h2>Shape</h2><div id="shape"></div><div class="row"><div><strong>Black outline</strong></div><button class="sw" type="button" role="switch" id="outline" aria-label="Black outline"></button></div></div>
       <div class="card"><h2>Position</h2><div id="place"></div><button class="btn wide" type="button" id="middle">Back to the middle</button></div>
+    </div>
+  </div>
+  <div id="g-dark" hidden>
+    <div class="stack">
+      <div class="card"><h2>Black screen</h2><p class="mute" style="margin:4px 0 12px">Your screen goes black and your game or download just goes on. It saves battery on phones with an OLED screen, and nothing can be pressed by accident.</p><button class="btn blue wide" type="button" id="darkGo">Make it black</button></div>
+      <div class="card"><h2>Go back with</h2><div class="chips" id="darkBack"></div><p class="mute" style="margin-top:12px" id="darkBackP"></p></div>
+      <div class="card"><h2>Stop by itself after</h2><div class="chips" id="darkTime"></div><p class="mute" style="margin-top:12px">It also stops when your battery is under 20%.</p></div>
+      <div class="card"><div class="row"><div><strong>Fast button</strong><p>Swipe down in your game and tap Black screen</p></div><button class="btn" type="button" id="darkAdd">Add</button></div></div>
+      <p class="mute">It does not play for you. If a game sends you away when you do nothing, that still happens.</p>
     </div>
   </div>
 </section>
@@ -151,7 +160,7 @@ if (!window.Q) {
   window.Q = {
     version: () => '3.3.0', device: () => JSON.stringify({ model: 'Test Phone', android: '14', cores: 8, ramTotal: 8e9, ramFree: 3e9, diskTotal: 128e9, diskFree: 12e9, battery: 64, charging: false, powerSave: true, hz: 60, hzMax: 120, thermal: 0, uptime: 12 * day, anim: 1, ...test.device }), dns: () => JSON.stringify(test.dns),
     apps: () => JSON.stringify(left().map((a) => ({ name: a[0], pkg: a[1], game: !!a[2] }))), icon: () => '', launch: (p) => test.log.push('launch ' + p), boostAndLaunch: () => '{"apps":12,"freed":350000000}', settings: (w) => test.log.push('settings ' + w),
-    canOverlay: () => false, askOverlay: () => test.log.push('overlay'), crosshair: () => true, crosshairOff: () => { }, crosshairOn: () => false, open: (u) => test.log.push('open ' + u), copy: (t) => { test.log.push('copy ' + t); return true; },
+    dark: () => { test.log.push('dark'); return test.overlay === true; }, darkTime: () => test.darkTime || 0, darkTimeSet: (m) => { test.darkTime = m; }, darkVolume: () => test.darkVolume === true, darkVolumeSet: (on) => { test.darkVolume = on; }, darkTile: () => { test.log.push('tile'); return test.tile === true; }, canOverlay: () => false, askOverlay: () => test.log.push('overlay'), crosshair: () => true, crosshairOff: () => { }, crosshairOn: () => false, open: (u) => test.log.push('open ' + u), copy: (t) => { test.log.push('copy ' + t); return true; },
     askUsage: () => test.log.push('usage'), installed: (p) => !gone.includes(p), uninstall: (p) => { test.log.push('uninstall ' + p); setTimeout(() => { const yes = test.say === true || test.say === p; if (yes) gone.push(p); if (!test.quiet) window.qRemoved(yes); window.qResume(); }, 60); },
     storage: () => JSON.stringify({ usage: test.usage, apps: left().map((a) => ({ name: a[0], pkg: a[1], game: !!a[2], size: a[3], used: a[4] === null ? 0 : Date.now() - a[4] * day, installed: Date.now() - 200 * day })) }),
   };
@@ -249,8 +258,8 @@ $('dnsGo').addEventListener('click', () => { toast(Q.copy(dnsPick) ? 'Copied. No
 
 // ---------------------------------------------------------------- gaming: games
 let games = [], filter = 'games';
-function gaming(tab) { pickTab(['t-games', 't-cross'], 't-' + tab); $('g-games').hidden = tab !== 'games'; $('g-cross').hidden = tab !== 'cross'; if (tab === 'games') { games = ask('apps', []).sort((a, b) => a.name.localeCompare(b.name)); drawGames(); } else { loadXh(); syncXh(); } }
-$('t-games').addEventListener('click', () => gaming('games')); $('t-cross').addEventListener('click', () => gaming('cross'));
+function gaming(tab) { pickTab(['t-games', 't-cross', 't-dark'], 't-' + tab); $('g-games').hidden = tab !== 'games'; $('g-cross').hidden = tab !== 'cross'; $('g-dark').hidden = tab !== 'dark'; if (tab === 'dark') dark(); if (tab === 'games') { games = ask('apps', []).sort((a, b) => a.name.localeCompare(b.name)); drawGames(); } else if (tab === 'cross') { loadXh(); syncXh(); } }
+$('t-games').addEventListener('click', () => gaming('games')); $('t-cross').addEventListener('click', () => gaming('cross')); $('t-dark').addEventListener('click', () => gaming('dark'));
 for (const f of ['games', 'all']) $('f-' + f).addEventListener('click', () => { filter = f; drawGames(); }); $('search').addEventListener('input', drawGames);
 const icons = {}, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const watch = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; const i = e.target, p = i.dataset.pkg; watch.unobserve(i); setTimeout(() => { if (!(p in icons)) icons[p] = Q.icon(p); if (icons[p]) i.src = icons[p]; }, 0); }), { rootMargin: '200px' });
@@ -261,6 +270,13 @@ function drawGames() {
   $('appList').replaceChildren(...(list.length ? list.map((a) => el('div', { class: 'app' }, face(a.pkg), el('div', {}, el('strong', {}, a.name), el('small', {}, a.game ? 'Game' : 'App')), a.game && btn('Boost', () => boost(a)), btn(a.game ? 'Play' : 'Open', () => Q.launch(a.pkg), a.game ? 'blue' : ''))) : [el('p', { class: 'none' }, q ? 'Nothing with that name' : 'No games found. Not every maker tells Android that it is a game, so look under All apps')]));
 }
 function boost(a) { try { const r = JSON.parse(Q.boostAndLaunch(a.pkg)); toast(r.freed > 5e7 ? `${SZ(r.freed)} freed. Starting ${a.name}` : `Starting ${a.name}`); } catch { Q.launch(a.pkg); } }
+
+// ---------------------------------------------------------------- gaming: black screen
+function dark() {
+  const v = Q.darkVolume(); $('darkBack').replaceChildren(...[[false, 'Tap twice'], [true, 'Volume button twice']].map(([on, name]) => el('button', { class: 'btn' + (v === on ? ' on' : ''), type: 'button', 'aria-pressed': String(v === on), onclick: () => { Q.darkVolumeSet(on); dark(); } }, name))); $('darkBackP').textContent = v ? 'Touching the screen then does nothing. Is your volume all the way up? Then press volume down twice.' : 'Two quick taps anywhere on the screen.';
+  const t = Q.darkTime(); $('darkTime').replaceChildren(...[[0, 'No limit'], [30, '30 min'], [60, '1 hour'], [120, '2 hours'], [240, '4 hours']].map(([m, name]) => el('button', { class: 'btn' + (t === m ? ' on' : ''), type: 'button', 'aria-pressed': String(t === m), onclick: () => { Q.darkTimeSet(m); dark(); } }, name))); }
+$('darkGo').addEventListener('click', () => { if (Q.dark()) return; toast('Allow Quillion to display over other apps, then come back'); setTimeout(() => Q.askOverlay(), 900); });
+$('darkAdd').addEventListener('click', () => { if (!Q.darkTile()) toast('Swipe down twice, tap the pencil and drag Black screen to your buttons'); });
 
 // ---------------------------------------------------------------- gaming: crosshair (same styles as on Windows)
 const STYLES = [["cross", "Cross"], ["crossdot", "Cross + dot"], ["dot", "Dot"], ["circle", "Circle"], ["ring", "Ring"], ["t", "T-shape"], ["x", "X"], ["square", "Square"], ["chevron", "Chevron"]];

@@ -314,6 +314,32 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void open(String url) { openUrl(url); }
 
+        // ------------------------------------------------------------ black screen
+        @JavascriptInterface public boolean dark() {
+            if (!Settings.canDrawOverlays(MainActivity.this)) return false;
+            DarkService.start(MainActivity.this);
+            return true;
+        }
+
+        @JavascriptInterface public int darkTime() { return DarkService.set(MainActivity.this).getInt("minutes", 0); }
+        @JavascriptInterface public boolean darkVolume() { return DarkService.set(MainActivity.this).getBoolean("volume", false); }
+        @JavascriptInterface public void darkVolumeSet(boolean on) { DarkService.set(MainActivity.this).edit().putBoolean("volume", on).apply(); }
+        @JavascriptInterface public void darkTimeSet(int minutes) { DarkService.set(MainActivity.this).edit().putInt("minutes", Math.max(0, Math.min(720, minutes))).apply(); }
+
+        /** Android 13 and newer can ask "Add this button?". false = you add it yourself. */
+        @JavascriptInterface public boolean darkTile() {
+            if (Build.VERSION.SDK_INT < 33) return false;
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        ((android.app.StatusBarManager) getSystemService(android.app.StatusBarManager.class)).requestAddTileService(new android.content.ComponentName(MainActivity.this, DarkTile.class), "Black screen",
+                            android.graphics.drawable.Icon.createWithResource(MainActivity.this, R.drawable.moon), getMainExecutor(), new java.util.function.Consumer<Integer>() { @Override public void accept(Integer r) { } });
+                    } catch (Exception ignored) { }
+                }
+            });
+            return true;
+        }
+
         // ------------------------------------------------------------ chat (assets/chat.js). The page never gets the sign-in itself
         @JavascriptInterface public boolean chatOn() { return chatPass.get() != null; }
 
