@@ -2,6 +2,8 @@
 // Discord sends every /command here as an HTTP request; we check its signature and reply with an embed.
 // The newest version comes straight from the GitHub releases of this repository.
 
+import PANEL_HTML from './panel.html'; // the admin panel: our own page, see "web panel" below
+
 const BRAND = 0x6cb6ff, art = (name) => ({ url: `https://quillion-optimizer.pages.dev/dc/${name}.gif?v=1` }); // the moving logo of each channel
 const RED = 0xff2e4d, GREEN = 0x3ddc84, BLUE = 0x4f9bff, ORANGE = 0xf5a524;
 
@@ -24,6 +26,9 @@ export default {
   },
 
   async fetch(request, env, ctx) {
+    const path = new URL(request.url).pathname;
+    if (path === '/panel' && request.method === 'GET') return panelPage();
+    if (path === '/panel/api' && request.method === 'POST') return panelApi(request, env);
     if (request.method === 'GET') return new Response('Quillion bot is running.');
     if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
 
@@ -49,6 +54,7 @@ export default {
     // admin panel: buttons (type 3) and the announcement form (type 5) - only for Owner / Moderators
     if (i.type === 3 || i.type === 5) {
       if (!isStaff(i)) return json({ type: 4, data: { content: '🔒 Only the Quillion team can use this panel.', flags: 64 } });
+      if (i.data.custom_id === 'ap:open') return panelLink(i, env, new URL(request.url).origin);
       if (i.data.custom_id === 'ap:announce') return json({ type: 9, data: announceForm() });
       if (i.data.custom_id === 'ap:partner') return json({ type: 9, data: partnerForm() });
       if (i.data.custom_id === 'ap:giveaway') return json({ type: 9, data: giveawayForm() });
@@ -85,9 +91,9 @@ async function dapi(env, method, path, body, reason) {
     return r.status === 204 ? null : r.json();
   }
 }
-const edit = (i, data) => fetch(`https://discord.com/api/v10/webhooks/${i.application_id}/${i.token}/messages/@original`, {
+const edit = (i, data) => (i.reply ? i.reply(data) : fetch(`https://discord.com/api/v10/webhooks/${i.application_id}/${i.token}/messages/@original`, {
   method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allowed_mentions: { parse: [] }, ...data }),
-});
+}));
 const when = (iso) => `<t:${Math.floor(Date.parse(iso) / 1000)}:R>`;
 const snowDate = (id) => Number((BigInt(id) >> 22n) + 1420070400000n);
 
@@ -1063,6 +1069,132 @@ async function panel(i, env) {
       embed = { title: 'Unknown button', color: ORANGE, footer };
   }
   await edit(i, { embeds: [embed], components });
+}
+
+// ------------------------------------------------------------ web panel
+// "Open panel" in #admin-panel gives the person who clicked a private link to our own page (panel.html).
+// - The link is signed with a key made from the bot token, belongs to that one person and works for 3 minutes.
+// - The page swaps it for a session of 45 minutes. There is no password and nothing is stored.
+// - Every single request checks again that this person is still Owner or Moderator.
+// - The page does nothing itself: it asks for the same actions the old buttons used (doModeration and panel).
+const LINK_TIME = 180, SESSION_TIME = 2700;
+const b64 = (u) => btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64 = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+async function panelKey(env) {
+  if (!env.DISCORD_TOKEN) throw new Error('the bot token is missing on Cloudflare');
+  const enc = new TextEncoder(), base = await crypto.subtle.importKey('raw', enc.encode(env.DISCORD_TOKEN), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const bits = await crypto.subtle.sign('HMAC', base, enc.encode('quillion admin panel v1'));
+  return crypto.subtle.importKey('raw', bits, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+async function makeToken(env, kind, user, seconds) {
+  const body = b64(new TextEncoder().encode(JSON.stringify({ k: kind, u: user, e: Math.floor(Date.now() / 1000) + seconds })));
+  return `${body}.${b64(await crypto.subtle.sign('HMAC', await panelKey(env), new TextEncoder().encode(body)))}`;
+}
+async function readToken(env, kind, token) {
+  try {
+    const [body, sig] = String(token || '').split('.');
+    if (!body || !sig || !(await crypto.subtle.verify('HMAC', await panelKey(env), unb64(sig), new TextEncoder().encode(body)))) return null;
+    const t = JSON.parse(new TextDecoder().decode(unb64(body)));
+    return t.k === kind && t.e > Date.now() / 1000 && /^\d{15,22}$/.test(t.u) ? t : null;
+  } catch { return null; }
+}
+async function panelLink(i, env, origin) {
+  const token = await makeToken(env, 'link', i.member.user.id, LINK_TIME);
+  return json({ type: 4, data: { flags: 64, embeds: [{ title: '🔑 Your panel is ready', color: BRAND, description: `This link is only for you and works for **3 minutes**.\nDo not share it with anyone.` }],
+    components: [row({ type: 2, style: 5, label: 'Go to the panel', url: `${origin}/panel#${token}` })] } });
+}
+function panelPage() {
+  const nonce = b64(crypto.getRandomValues(new Uint8Array(16))), site = 'https://quillion-optimizer.pages.dev';
+  return new Response(PANEL_HTML.replaceAll('__NONCE__', nonce), { headers: {
+    'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex', 'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src ${site} https://cdn.discordapp.com data:; font-src ${site}; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+  } });
+}
+/** Who is this, and are they (still) on the team? Asked from Discord on every request. */
+async function panelStaff(env, g, uid) {
+  const [guild, member] = await Promise.all([dapi(env, 'GET', `/guilds/${g}?with_counts=true`), dapi(env, 'GET', `/guilds/${g}/members/${uid}`).catch(() => null)]);
+  if (!member || member.user.bot) return null;
+  const perms = uid === guild.owner_id ? ADMINISTRATOR : permsOf(guild, member);
+  return isStaff({ member: { permissions: String(perms) } }) ? { guild, member, perms } : null;
+}
+const permsOf = (guild, m) => guild.roles.filter((r) => m.roles.includes(r.id) || r.id === guild.id).reduce((p, r) => p | BigInt(r.permissions), 0n);
+const answerPanel = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+
+async function panelApi(request, env) {
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== new URL(request.url).origin) return answerPanel({ error: 'Wrong website.' }, 403);
+  try {
+    const raw = await request.text();
+    if (raw.length > 12000) return answerPanel({ error: 'That is too much text.' }, 413);
+    const q = JSON.parse(raw), login = q.op === 'login';
+    const t = await readToken(env, login ? 'link' : 'session', login ? q.token : (request.headers.get('Authorization') || '').replace(/^Bearer /, ''));
+    if (!t) return answerPanel({ error: login ? 'This link is too old.' : 'Your session is over.', login: true }, 401);
+    const cfg = await channels(env.REPO);
+    if (!cfg || !cfg.guild) throw new Error('the channel list could not be loaded');
+    const staff = await panelStaff(env, cfg.guild, t.u);
+    if (!staff) return answerPanel({ error: 'Only the Quillion team can use this panel.', login: true }, 403);
+    if (login) return answerPanel({ session: await makeToken(env, 'session', t.u, SESSION_TIME), seconds: SESSION_TIME, state: await panelState(env, cfg, staff) });
+    if (q.op === 'state') return answerPanel({ state: await panelState(env, cfg, staff) });
+    if (q.op === 'act') return answerPanel(await panelAct(env, cfg, staff, q));
+    return answerPanel({ error: 'Unknown request.' }, 400);
+  } catch (e) { return answerPanel({ error: e.message || 'Something went wrong.' }, 500); }
+}
+
+/** Runs one of the existing actions and gives its answer back to the page. */
+async function panelAct(env, cfg, staff, q) {
+  const text = (k, max) => String((q.v || {})[k] ?? '').trim().slice(0, max), id = (k) => { const x = text(k, 30); if (!/^\d{15,22}$/.test(x)) throw new Error('Pick someone or something from the list first.'); return x; };
+  const must = (k, max, name) => { const x = text(k, max); if (!x) throw new Error(`Fill in: ${name}.`); return x; };
+  const form = (custom_id, values) => ({ custom_id, components: [{ components: Object.entries(values).map(([k, value]) => ({ custom_id: k, value })) }] });
+  let data, run = panel;
+  switch (q.act) {
+    case 'mute': { const min = Math.round(Number(text('minutes', 6))); if (!(min >= 1 && min <= 40320)) throw new Error('Pick a time between 1 minute and 4 weeks.'); data = { custom_id: `ap:do:mute:${id('user')}:${min}` }; run = doModeration; break; }
+    case 'unmute': case 'ban': case 'hide': case 'show': data = { custom_id: `ap:do:${q.act}:${id('user')}` }; run = doModeration; break;
+    case 'announce': data = form('ap:announce-form', { title: must('title', 200, 'title'), text: must('text', 3500, 'message') }); break;
+    case 'tiktok': data = form('ap:tiktok-form', { url: must('url', 300, 'link'), text: text('text', 300) }); break;
+    case 'giveaway': data = form('ap:giveaway-form', { prize: must('prize', 100, 'prize'), time: must('time', 20, 'time'), winners: text('winners', 2) || '1', text: text('text', 800), with: text('with', 80) }); break;
+    case 'giveaway-end': data = { custom_id: 'ap:giveaway-act', values: [`end:${id('id')}`] }; break;
+    case 'giveaway-reroll': data = { custom_id: 'ap:giveaway-act', values: [`reroll:${id('id')}`] }; break;
+    case 'partner': data = form('ap:partner-form', { name: must('name', 80, 'name'), invite: must('invite', 200, 'link'), text: must('text', 600, 'description'), contact: text('contact', 40) }); break;
+    case 'partner-remove': data = { custom_id: 'ap:partner-rm', values: [id('id')] }; break;
+    case 'raid': if ((staff.guild.verification_level >= 4) === Boolean((q.v || {}).on)) return { ok: true, title: 'Nothing changed', text: `Raid mode was already ${(q.v || {}).on ? 'on' : 'off'}.` }; data = { custom_id: 'ap:raid' }; break;
+    default: throw new Error('Unknown action.');
+  }
+  let out = null;
+  await run({ guild_id: cfg.guild, data, member: { user: staff.member.user, permissions: String(staff.perms) }, reply: (d) => { out = d; } }, env);
+  const e = (out && out.embeds && out.embeds[0]) || {};
+  return { ok: e.color !== ORANGE, title: String(e.title || 'Done').replace(/^[^\p{L}\p{N}]+/u, ''), text: e.description || '' };
+}
+
+/** Everything the page shows. Parts that fail are left out, the rest still works. */
+async function panelState(env, cfg, { guild, member }) {
+  const g = cfg.guild, ch = cfg.channels, safe = (pr, or) => pr.catch(() => or);
+  const [all, active, forum, partners, gives, log, rels] = await Promise.all([
+    safe(dapi(env, 'GET', `/guilds/${g}/members?limit=1000`), []), safe(dapi(env, 'GET', `/guilds/${g}/threads/active`), { threads: [] }),
+    ch['bug-reports'] ? safe(dapi(env, 'GET', `/channels/${ch['bug-reports']}`), null) : null, safe(partnerPosts(env, cfg), []), safe(giveawayPosts(env, cfg), []),
+    ch.staff ? safe(dapi(env, 'GET', `/channels/${ch.staff}/messages?limit=30`), []) : [], getJson(`https://api.github.com/repos/${env.REPO}/releases?per_page=100`, 120),
+  ]);
+  const tags = Object.fromEntries(((forum && forum.available_tags) || []).map((t) => [t.id, t.name]));
+  const bugs = active.threads.filter((t) => t.parent_id === ch['bug-reports'] && !(t.applied_tags || []).some((x) => /fixed/i.test(tags[x] || '')));
+  const ideas = await Promise.all(active.threads.filter((t) => t.parent_id === ch.ideas).slice(0, 12).map(async (t) => {
+    const m = await safe(dapi(env, 'GET', `/channels/${t.id}/messages/${t.id}`), null);
+    return { id: t.id, name: t.name, votes: m ? ((m.reactions || []).find((x) => x.emoji.name === '👍') || { count: 0 }).count : 0 };
+  }));
+  const dl = (x) => (x.assets || []).reduce((n, a) => n + a.download_count, 0), list = Array.isArray(rels) ? rels : [];
+  const face = (u, m) => (m && m.avatar ? `https://cdn.discordapp.com/guilds/${g}/users/${u.id}/avatars/${m.avatar}.png?size=128` : u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=128` : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(u.id) >> 22n) % 6n)}.png`);
+  const hidden = guild.roles.filter((x) => x.name === INVISIBLE || x.name === QUARANTINE).map((x) => x.id);
+  return {
+    guild: g, channels: ch, me: { id: member.user.id, name: member.nick || member.user.global_name || member.user.username, face: face(member.user, member) },
+    members: all.filter((m) => !m.user.bot && (!m.premium_since || m.user.id === guild.owner_id)).length, online: guild.approximate_presence_count || 0, boosts: guild.premium_subscription_count || 0, raid: guild.verification_level >= 4,
+    version: list[0] ? list[0].tag_name.replace(/^v/i, '') : null, downloads: list.reduce((n, x) => n + dl(x), 0), latest: list[0] ? dl(list[0]) : 0,
+    people: all.filter((m) => !m.user.bot).map((m) => {
+      const p = permsOf(guild, m), until = Date.parse(m.communication_disabled_until || 0);
+      return { id: m.user.id, name: m.nick || m.user.global_name || m.user.username, user: m.user.username, face: face(m.user, m), team: m.user.id === guild.owner_id || (p & (ADMINISTRATOR | MANAGE_MESSAGES)) !== 0n, muted: until > Date.now() ? until : 0, hidden: m.roles.some((x) => hidden.includes(x)), joined: Date.parse(m.joined_at) || 0 };
+    }).sort((a, b) => b.joined - a.joined),
+    bugs: bugs.map((t) => ({ id: t.id, name: t.name, tags: (t.applied_tags || []).map((x) => tags[x]).filter(Boolean) })), ideas: ideas.sort((a, b) => b.votes - a.votes),
+    partners: partners.map((m) => ({ id: m.id, name: partnerName(m), icon: (m.embeds[0].thumbnail || {}).url || '' })),
+    giveaways: gives.slice(0, 12).map((m) => ({ id: m.id, prize: m.embeds[0].title.replace(/^🎉\s*/, ''), start: Date.parse(m.timestamp), end: Date.parse(m.embeds[0].timestamp) || 0, running: m.embeds[0].footer.text === GW_RUNNING, joined: Math.max(0, ((m.reactions || []).find((x) => x.emoji.name === GW_EMOJI) || { count: 1 }).count - 1), winners: gwField(m.embeds[0], /winner/i) })),
+    log: log.filter((m) => m.author.bot && m.content).slice(0, 8).map((m) => ({ at: Date.parse(m.timestamp), text: m.content.slice(0, 220) })),
+  };
 }
 
 const json = (o) => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } });

@@ -276,34 +276,13 @@ console.log('Slash commands registered.');
 const posts = infoPosts({ L, REPO, REPO_URL });
 
 await allowBotToPost(ctx, posts.map((p) => p[0]).filter((k) => !ctx.forum[k]).concat(['downloads', 'changelog', 'announcements']));
-// the admin panel (private channel for Owner + Moderators); the buttons are answered by the Cloudflare Worker
-const button = (custom_id, label, emoji, style = 2) => ({ type: 2, style, custom_id, label, emoji: { name: emoji } });
-posts.push(['admin-panel', {
-  title: '🛠️ Admin panel', color: BRAND, image: art('admin'),
-  description: 'Your control room for the server and the app. Only the Owner and Moderators can use these buttons - and what a button shows is only visible to whoever clicked it.\n​',
-  fields: [
-    field('📊  Server stats', 'Members, who is online, boosts, channels and open forum posts.', true),
-    field('📦  App stats', 'Newest Quillion version and how often it was downloaded.', true),
-    field('​', '​', true),
-    field('🐞  Open bugs', `Every post in ${L('bug-reports')} that isn't fixed yet.`, true),
-    field('💡  Top ideas', `The ideas in ${L('ideas')} with the most 👍.`, true),
-    field('📢  Announce', `Write a message - the bot posts it as an embed in ${L('announcements')}.`, true),
-    field('🔇  Mute', 'Pick someone and how long - they can read but not type or talk.', true),
-    field('🔨  Ban', 'Pick someone - they are removed and cannot come back.', true),
-    field('👻  Invisible', 'Pick someone - they stay in the server but see no channel at all.', true),
-    field('🛡️  Raid mode', 'Turn on during a raid: new members need a verified phone number. Click again to turn it off.', false),
-    field('🤝  Add partner', `Fill in the server, invite and contact - the bot posts it in ${L('partners')} and gives the contact the Partner role.`, true),
-    field('📋  Partners', 'All partners at a glance - and remove one (post + role).', true),
-    field('🎉  Giveaway', `Prize, how long and how many winners - posted in ${L('giveaways')} with a ping. Winners are drawn automatically.`, true),
-    field('🎁  Giveaways', 'See running and ended giveaways - end one early or reroll a winner.', true),
-    field('📱  TikTok', `Paste the link of a new TikTok - the bot posts it in ${L('tiktok')}.`, true),
-  ],
-  footer: footer('Admin only'),
-}, [], [
-  { type: 1, components: [button('ap:stats', 'Server stats', '📊'), button('ap:app', 'App stats', '📦'), button('ap:bugs', 'Open bugs', '🐞'), button('ap:ideas', 'Top ideas', '💡')] },
-  { type: 1, components: [button('ap:announce', 'Announce', '📢', 1), button('ap:mute', 'Mute', '🔇'), button('ap:ban', 'Ban', '🔨', 4), button('ap:invis', 'Invisible', '👻'), button('ap:raid', 'Raid mode', '🛡️')] },
-  { type: 1, components: [button('ap:partner', 'Add partner', '🤝', 3), button('ap:partners', 'Partners', '📋'), button('ap:giveaway', 'Giveaway', '🎉', 1), button('ap:giveaways', 'Giveaways', '🎁'), button('ap:tiktok', 'TikTok', '📱')] },
-]]);
+// the admin panel (private channel for Owner + Moderators): one button that opens our own page, see "web panel" in worker/src/index.js
+posts.push(['admin-panel', card('admin', '🛠️ Admin panel', [
+  'Everything for the team in one place, on our own page.', '',
+  '**Members:** mute, ban or hide someone', '**Posts:** news, giveaways, partners and TikToks', '**Server:** raid mode, numbers, open bugs and top ideas',
+  '### 🔑 How it works', '**1.** Click **Open panel**', '**2.** You get a link that only works for you, for 3 minutes', '**3.** Need it again later? Just click again', '',
+  'Only the Owner and Moderators can get in.',
+]), [], [{ type: 1, components: [{ type: 2, style: 1, custom_id: 'ap:open', label: 'Open panel', emoji: { name: '🔑' } }] }]]);
 
 for (const [key, embed, oldHeaders, components] of posts) {
   if (!ctx.ch[key]) { console.log(`No ${key} channel - skipped`); continue; }
