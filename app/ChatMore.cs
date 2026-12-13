@@ -171,6 +171,7 @@ namespace Pulse
                 if (file == null)
                 {
                     var dlg = new Microsoft.Win32.SaveFileDialog { Title = "Save your chat data", Filter = "Data|*.json", FileName = "Quillion chat.json" };
+                    StartIn(dlg, "Documents");
                     if (dlg.ShowDialog(win) != true) return; file = dlg.FileName;
                 }
                 try { File.WriteAllText(file, new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = 20000000 }.Serialize(d)); ChatSay("Saved your data.", false); } catch (Exception ex) { ChatSay("Could not save it: " + ex.Message, true); }

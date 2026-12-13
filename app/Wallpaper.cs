@@ -61,8 +61,7 @@ namespace Pulse
                 Title = movie ? "Choose a video or GIF" : "Choose a picture",
                 Filter = movie ? "Videos and GIFs|*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.gif|All files|*.*" : "Pictures|*.png;*.jpg;*.jpeg;*.bmp;*.webp|All files|*.*"
             };
-            string start = Path.Combine(DeskUser.Profile, movie ? "Videos" : "Pictures");
-            if (Directory.Exists(start)) dlg.InitialDirectory = start;
+            StartIn(dlg, movie ? "Videos" : "Pictures");
             if (dlg.ShowDialog(win) == true) SetWallpaper(dlg.FileName);
         }
 

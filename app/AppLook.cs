@@ -700,6 +700,7 @@ namespace Pulse
             if (src == "Custom")
             {
                 var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Choose your avatar picture", Filter = "Pictures|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp|All files|*.*" };
+                StartIn(dlg, "Pictures");
                 if (dlg.ShowDialog(win) != true) return;
                 string file = dlg.FileName;
                 RunAvatarJob(() => { Avatar.SetCustom(file); return null; }, null);

@@ -191,7 +191,8 @@ namespace Pulse
             string file = Environment.GetEnvironmentVariable("QUILLION_BANNERFILE"); // tests can't use the Windows file window
             if (file == null)
             {
-                var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Choose a banner", Filter = "Pictures|*.png;*.jpg;*.jpeg;*.bmp;*.webp|All files|*.*" };
+                var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Choose a banner", Filter = "Pictures|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp|All files|*.*" };
+                StartIn(dlg, "Pictures");
                 if (dlg.ShowDialog(win) != true) return false;
                 file = dlg.FileName;
             }
@@ -209,6 +210,19 @@ namespace Pulse
                 return pfBannerImg != null;
             }
             catch (Exception ex) { PfTell("This picture can't be used: " + ex.Message, true); return false; }
+        }
+
+        /// Opens a file window in the folder of the person at the desk. Quillion can run as another (administrator) account,
+        /// and then Windows would show the empty folders of that account, with your own files nowhere to be seen.
+        static void StartIn(Microsoft.Win32.FileDialog dlg, string folder)
+        {
+            string mine = System.IO.Path.Combine(DeskUser.Profile, folder);
+            if (Directory.Exists(mine)) dlg.InitialDirectory = mine;
+            foreach (var f in new[] { "Desktop", "Downloads", "Pictures", "Documents" })
+            {
+                string p = System.IO.Path.Combine(DeskUser.Profile, f);
+                if (DeskUser.IsOther && Directory.Exists(p)) dlg.CustomPlaces.Add(new Microsoft.Win32.FileDialogCustomPlace(p)); // on the left side of the window
+            }
         }
 
         static ImageSource PfLoadBanner()
@@ -339,8 +353,7 @@ namespace Pulse
             if (file == null)
             {
                 var dlg = new Microsoft.Win32.SaveFileDialog { Title = "Save your card", Filter = "Picture|*.png", FileName = "Quillion profile.png" };
-                string start = System.IO.Path.Combine(DeskUser.Profile, "Pictures");
-                if (Directory.Exists(start)) dlg.InitialDirectory = start;
+                StartIn(dlg, "Pictures");
                 if (dlg.ShowDialog(win) != true) return;
                 file = dlg.FileName;
             }
