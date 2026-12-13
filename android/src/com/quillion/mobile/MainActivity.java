@@ -54,7 +54,8 @@ import java.util.Map;
 
 /** Quillion Mobile: the screens are a web page (assets/index.html); this class gives that page the phone's tools. */
 public class MainActivity extends Activity {
-    static final int UNINSTALL = 7;
+    static final int UNINSTALL = 7, PICTURE = 8;
+    private android.webkit.ValueCallback<Uri[]> filePick;
     private WebView web;
     private ChatPass chatPass;
     private String chatFrom = ""; // the friend of the notification you tapped
@@ -71,6 +72,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
+        s.setAllowContentAccess(true); // only for the one picture you pick yourself
         web.setWebViewClient(new WebViewClient() {
             // links to the web open in the browser, not inside the app
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
@@ -79,7 +81,15 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            /** "Add your own sticker": Android's own window to pick one picture. Quillion only gets that one. */
+            @Override public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (filePick != null) filePick.onReceiveValue(null);
+                filePick = cb;
+                try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), PICTURE); return true; }
+                catch (Exception e) { filePick = null; return false; }
+            }
+        });
         web.addJavascriptInterface(new Bridge(), "Q");
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
@@ -118,6 +128,7 @@ public class MainActivity extends Activity {
     /** The answer to "Uninstall this app?", so the page can go on with the next one. */
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == PICTURE && filePick != null) { Uri u = result == RESULT_OK && data != null ? data.getData() : null; filePick.onReceiveValue(u == null ? null : new Uri[] { u }); filePick = null; }
         if (request == UNINSTALL && web != null) web.evaluateJavascript("window.qRemoved && qRemoved(" + (result == RESULT_OK) + ")", null);
     }
 

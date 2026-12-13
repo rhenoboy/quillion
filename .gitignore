@@ -10,3 +10,6 @@ discord/bot.json
 *.jks
 android/out/
 .wrangler/
+# 3D library and font for drawing the stickers
+stickers/three/
+stickers/look.png

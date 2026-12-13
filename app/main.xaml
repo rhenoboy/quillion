@@ -1812,7 +1812,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,12,0">
                       <TextBlock Text="Show Quillion on my Discord profile" FontSize="14" FontWeight="SemiBold"/>
-                      <TextBlock Text="Others see Playing Quillion under your name while Quillion is open, with a button to the website." Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                      <TextBlock Text="Others see Playing Quillion under your name while Quillion is open, with a button to the website. Write your own text on your Profile page." Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                       <TextBlock x:Name="PresenceState" Text="" Style="{StaticResource Small}" Foreground="{DynamicResource AccentText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                     <ToggleButton Grid.Column="1" x:Name="PresenceToggle" Style="{StaticResource Switch}" VerticalAlignment="Center"/>

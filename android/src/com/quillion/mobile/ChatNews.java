@@ -71,7 +71,7 @@ final class ChatNews {
         if (!away) return;
         List<String> l = lines.get(id);
         if (l == null) lines.put(id, l = new ArrayList<String>());
-        l.add(text.length() > 200 ? text.substring(0, 200) : text);
+        l.add(text.matches(":c-[\\w-]{16}:") ? "Sticker" : text.matches(":q-[a-z]{2,8}:") ? "Sticker: " + text.substring(3, text.length() - 1) : text.length() > 200 ? text.substring(0, 200) : text);
         if (l.size() > 5) l.remove(0);
         String name = names.get(id);
         out.show(id, name == null || name.isEmpty() ? "Quillion" : name, new ArrayList<String>(l));

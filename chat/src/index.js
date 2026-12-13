@@ -6,11 +6,12 @@
 // - A session is a random key. Only its hash is stored, so a copy of the database cannot be used to sign in.
 // - Every single request is checked here. The app is never trusted: anyone can change it.
 // - Only friends can write to each other. Blocking goes above everything.
-// What is stored: your profile, your friends and your messages. No IP addresses, no list of what you do on your PC.
+// - A sticker of your own is made again on your own device, as one JPEG. Only friends can see it, and it can be reported.
+// What is stored: your profile, your own stickers, your friends and your messages. No IP addresses, no list of what you do on your PC.
 // Who is online only lives in the open connections, never in the database.
 import { DurableObject } from 'cloudflare:workers';
 
-const DAY = 86400000, SESSION = 30 * DAY, MAX_TEXT = 2000, MAX_FRIENDS = 200, PAGE = 50;
+const DAY = 86400000, SESSION = 30 * DAY, MAX_TEXT = 2000, MAX_FRIENDS = 200, PAGE = 50, MAX_STICKERS = 20, STICKER = 700000; // letters of base64, about 500 KB
 const answer = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 const b64 = (u) => btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64 = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -67,6 +68,8 @@ export class Hub extends DurableObject {
       CREATE TABLE IF NOT EXISTS seen (user_id TEXT NOT NULL, friend TEXT NOT NULL, upto INTEGER NOT NULL, PRIMARY KEY (user_id, friend));
       CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, by TEXT NOT NULL, about TEXT NOT NULL, message_id INTEGER, text TEXT NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL);
     `);
+    // own stickers: one JPEG with all pictures next to each other, and below them what is see-through. n = how many, ms = how long one stays
+    this.sql.exec('CREATE TABLE IF NOT EXISTS stickers (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, n INTEGER NOT NULL, ms INTEGER NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, gone INTEGER NOT NULL DEFAULT 0); CREATE INDEX IF NOT EXISTS stickers_user ON stickers (user_id);');
     // later additions to a table that already exists
     const has = new Set(this.sql.exec("SELECT name FROM pragma_table_info('users')").toArray().map((x) => x.name));
     if (!has.has('look')) this.sql.exec("ALTER TABLE users ADD COLUMN look TEXT NOT NULL DEFAULT ''");
@@ -167,8 +170,9 @@ export class Hub extends DurableObject {
   async webSocketMessage(ws, raw) {
     let q = {}; const at = ws.deserializeAttachment() || {}, me = at.u;
     try {
-      need(typeof raw === 'string' && raw.length < 90000, 'That is too big.');
+      need(typeof raw === 'string' && raw.length < STICKER + 1000, 'That is too big.');
       try { q = JSON.parse(raw) || {}; } catch { throw new Say('That did not work.'); }
+      need(raw.length < 90000 || q.op === 'sticker-add', 'That is too big.');
       const s = this.one('SELECT ends FROM sessions WHERE hash = ? AND user_id = ?', at.hash || '', me || ''); // signed out somewhere else?
       if (!s || s.ends < Date.now()) { ws.send('{"ev":"out"}'); ws.close(4001, 'Signed out'); return; }
       this.calm(me, 'all', 120, 10000);
@@ -183,6 +187,8 @@ export class Hub extends DurableObject {
   webSocketError(ws) { this.left(ws); }
   left(ws) { const at = ws.deserializeAttachment() || {}; if (at.u && !at.rest && !this.state(at.u, ws).open) this.tellFriends(at.u, ws); }
 }
+
+const OWN = /^:c-([\w-]{16}):$/; // a message that is an own sticker
 
 // h = the hub, me = who asks (from the session, never from the request), q = what they sent
 const ops = {
@@ -255,10 +261,25 @@ const ops = {
   send(h, me, q, ws) {
     const id = h.friend(me, q.id), cid = String(q.cid || ''), text = String(q.text || '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f‪-‮⁦-⁩]/g, ' ').replace(/\n{4,}/g, '\n\n\n').trim();
     need(/^[\w-]{8,40}$/.test(cid), 'That did not work.'); need(text, 'Type something first.'); need(text.length <= MAX_TEXT, `A message can be ${MAX_TEXT} characters long.`);
+    const own = text.match(OWN); if (own) need(h.one('SELECT 1 AS n FROM stickers WHERE id = ? AND user_id = ? AND gone = 0', own[1], me), 'You can only send your own stickers.');
     const old = h.one('SELECT * FROM messages WHERE author = ? AND cid = ?', me, cid); if (old) return { m: h.out(old) }; // sent twice after a lost connection
     h.calm(me, 'send', 12, 10000); h.calm(me, 'send hour', 400, 3600000);
     const [a, b] = h.pair(me, id), m = h.out(h.one('INSERT INTO messages (a, b, author, cid, text, at) VALUES (?, ?, ?, ?, ?, ?) RETURNING *', a, b, me, cid, text, Date.now()));
     h.push(id, { ev: 'message', with: me, m }); h.push(me, { ev: 'message', with: id, m }, ws); return { m };
+  },
+  // own stickers
+  stickers: (h, me) => ({ list: h.all('SELECT id FROM stickers WHERE user_id = ? AND gone = 0 ORDER BY created', me).map((x) => x.id) }),
+  'sticker-add'(h, me, q) {
+    h.calm(me, 'sticker', 10, 600000); const data = String(q.data || ''), n = q.count, ms = q.ms; // `n` is already the number of the question
+    need(data.length <= STICKER && data.startsWith('/9j/') && /^[A-Za-z0-9+/]+=*$/.test(data) && Number.isInteger(n) && n >= 1 && n <= 30 && Number.isInteger(ms) && ms >= 20 && ms <= 1000, 'This picture can not be used.');
+    need(h.one('SELECT COUNT(*) AS n FROM stickers WHERE user_id = ? AND gone = 0', me).n < MAX_STICKERS, `You can have ${MAX_STICKERS} stickers. Remove one first.`);
+    const id = b64(crypto.getRandomValues(new Uint8Array(12))); h.sql.exec('INSERT INTO stickers (id, user_id, n, ms, data, created) VALUES (?, ?, ?, ?, ?, ?)', id, me, n, ms, data, Date.now()); return { id };
+  },
+  /** A reported one stays for the team to look at. Nobody else can see it any more. */
+  'sticker-del'(h, me, q) { const id = String(q.id); if (h.one('SELECT 1 AS n FROM reports WHERE about = ? AND text = ?', me, `:c-${id}:`)) h.sql.exec('UPDATE stickers SET gone = 1 WHERE id = ? AND user_id = ?', id, me); else h.sql.exec('DELETE FROM stickers WHERE id = ? AND user_id = ?', id, me); return {}; },
+  sticker(h, me, q) {
+    const x = h.one('SELECT user_id, n, ms, data FROM stickers WHERE id = ? AND gone = 0', String(q.id)), l = x && x.user_id !== me && h.link(me, x.user_id);
+    need(x && (x.user_id === me || (l && l.state === 'yes' && !h.blocked(me, x.user_id))), 'This sticker is gone.'); return { data: x.data, n: x.n, ms: x.ms };
   },
   seen(h, me, q) { const id = h.friend(me, q.id), up = Number.isSafeInteger(q.upto) ? q.upto : 0; h.sql.exec('INSERT INTO seen VALUES (?, ?, ?) ON CONFLICT (user_id, friend) DO UPDATE SET upto = MAX(upto, excluded.upto)', me, id, up); h.push(id, { ev: 'seen', id: me, upto: up }); h.push(me, { ev: 'read', id, upto: up }); return {}; },
   typing(h, me, q) { const id = h.friend(me, q.id); if (h.visible(me).state !== 'off') h.push(id, { ev: 'typing', id: me }); return {}; },
@@ -276,7 +297,7 @@ const ops = {
   forget(h, me, q, ws) {
     need(q.sure === true, 'Say that you are sure.'); const fr = h.friendsOf(me);
     for (const [t, x, y] of [['messages', 'a', 'b'], ['friends', 'a', 'b'], ['blocks', 'user_id', 'blocked'], ['seen', 'user_id', 'friend']]) h.sql.exec(`DELETE FROM ${t} WHERE ${x} = ? OR ${y} = ?`, me, me);
-    for (const [t, x] of [['pictures', 'user_id'], ['sessions', 'user_id'], ['reports', 'by'], ['users', 'id']]) h.sql.exec(`DELETE FROM ${t} WHERE ${x} = ?`, me);
+    for (const [t, x] of [['pictures', 'user_id'], ['stickers', 'user_id'], ['sessions', 'user_id'], ['reports', 'by'], ['users', 'id']]) h.sql.exec(`DELETE FROM ${t} WHERE ${x} = ?`, me);
     h.refresh(...fr); h.push(me, { ev: 'out' }, ws); return {};
   },
 };

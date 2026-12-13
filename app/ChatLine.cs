@@ -151,7 +151,7 @@ namespace Pulse
             if (!Open || s == null) { if (done != null) done(J.New("error", "There is no connection right now.", "lost", true)); return; }
             int n = ++nr; var q = v ?? new Dictionary<string, object>(); q["op"] = op; q["n"] = n;
             waiting[n] = done ?? (d => { });
-            string t = new JavaScriptSerializer { MaxJsonLength = 200000 }.Serialize(q);
+            string t = new JavaScriptSerializer { MaxJsonLength = 800000 }.Serialize(q);
             Task.Run(async () =>
             {
                 try

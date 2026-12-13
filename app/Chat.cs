@@ -149,7 +149,7 @@ namespace Pulse
             {
                 if (chatTyping == with) { chatTyping = null; ChatNote(); }
                 bool looking = chatWith == with && chatSide == "" && ChatPageOpen && win.IsActive || ChatPopLooking(with);
-                if (looking) ChatRead(with); else { f["unread"] = J.Num(f, "unread") + 1; ChatToast(f, J.Str(m, "text")); }
+                if (looking) ChatRead(with); else { f["unread"] = J.Num(f, "unread") + 1; ChatToast(f, Stickers.Plain(J.Str(m, "text"))); }
             }
             ChatDrawList(); ChatNav(); ChatPopDraw();
         }
@@ -360,7 +360,7 @@ namespace Pulse
         void ChatLeave()
         {
             ChatKeepDraft();
-            chatList = chatBox = null; chatScroll = null; chatRight = null; chatInput = null; chatNote = chatHeadSub = null; chatDot = null;
+            chatList = chatBox = null; chatScroll = null; chatRight = null; chatInput = null; chatNote = chatHeadSub = null; chatDot = null; chatPick = null; Stickers.Forget();
             var root = E<Grid>("PageChat");
             root.Children.Clear(); root.ColumnDefinitions.Clear();
         }
@@ -406,7 +406,7 @@ namespace Pulse
             var words = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             var fl = PfStyle.Parse(J.Str(f, "look")); Color fc; if (!Theme.TryParse(J.Str(f, "color"), out fc)) fc = Theme.C(PfColors[0]); var plate = PfPlate(fl.Plate, fc, PfSecond(fl, fc));
             var nl = TeamLine(J.Str(f, "name"), true); PfDressName(nl, fl, fc); if (plate != null && nl.ReadLocalValue(TextBlock.FontFamilyProperty) == DependencyProperty.UnsetValue) nl.Foreground = Brushes.White; words.Children.Add(nl);
-            string sub = !(n > 0 && last != null) && J.Str(f, "state") != "off" && J.Str(f, "doing") != "" ? J.Str(f, "doing") : last == null ? ChatStateWord(f) : J.Yes(last, "gone") ? "Message deleted" : (J.Yes(last, "mine") ? "You: " : "") + J.Str(last, "text").Replace("\n", " ");
+            string sub = !(n > 0 && last != null) && J.Str(f, "state") != "off" && J.Str(f, "doing") != "" ? J.Str(f, "doing") : last == null ? ChatStateWord(f) : J.Yes(last, "gone") ? "Message deleted" : (J.Yes(last, "mine") ? "You: " : "") + Stickers.Plain(J.Str(last, "text")).Replace("\n", " ");
             var line = TeamLine(sub, false); if (n > 0) Themed(line, TextBlock.ForegroundProperty, "Text"); if (plate != null) { line.Foreground = Brush("#D6DBE2"); if (fl.Plate != "duo") line.Margin = new Thickness(line.Margin.Left, line.Margin.Top, n > 0 ? 34 : 62, 0); } words.Children.Add(line); // the drawing on the right stays free
             var dock = new DockPanel(); var av = ChatAvatar(f, 36, J.Str(f, "state")); DockPanel.SetDock(av, Dock.Left); dock.Children.Add(av);
             if (n > 0)
@@ -474,7 +474,7 @@ namespace Pulse
             };
             var hint = TeamText("Message " + J.Str(f, "name"), "Small"); hint.IsHitTestVisible = false; hint.Margin = new Thickness(19, 16, 0, 0); Themed(hint, TextBlock.ForegroundProperty, "Muted");
             hint.Visibility = chatInput.Text == "" ? Visibility.Visible : Visibility.Hidden; chatInput.TextChanged += (s, e) => hint.Visibility = ((TextBox)s).Text == "" ? Visibility.Visible : Visibility.Hidden;
-            var ig = new Grid(); ig.Children.Add(chatInput); ig.Children.Add(hint); foot.Children.Add(ig);
+            var sticker = ChatStickerButton(foot); var ig = new Grid(); ig.Children.Add(chatInput); ig.Children.Add(hint); foot.Children.Add(ig); foot.Children.Add(sticker);
             ChatHead(); ChatNote(); chatInput.CaretIndex = chatInput.Text.Length; chatInput.Focus();
         }
         void ChatHead() { var f = Friend(chatWith); if (chatHeadSub != null && f != null) chatHeadSub.Text = ChatStateWord(f); }
@@ -497,6 +497,7 @@ namespace Pulse
                 bool first = J.Str(m, "by") != by || J.Num(m, "at") - at > 300000;
                 chatBox.Children.Add(ChatBubble(m, first)); by = J.Str(m, "by"); at = J.Num(m, "at");
             }
+            if (toEnd && Motion && l.Any(m => Stickers.Is(J.Str(m, "text")))) Stickers.Play();
             ChatMarkSeen();
             chatScroll.UpdateLayout();
             if (atEnd) chatScroll.ScrollToEnd(); else chatScroll.ScrollToVerticalOffset(Math.Max(0, chatScroll.ScrollableHeight - fromEnd));
@@ -527,7 +528,8 @@ namespace Pulse
             }
             var t = new TextBlock { FontSize = 14, LineHeight = 20, TextWrapping = TextWrapping.Wrap, Opacity = wait ? 0.55 : 1 };
             if (gone) { t.Text = "Message deleted"; Themed(t, TextBlock.ForegroundProperty, "Muted"); } else { ChatText(t, J.Str(m, "text")); Themed(t, TextBlock.ForegroundProperty, "Text"); }
-            p.Children.Add(t);
+            bool sticker = !gone && Stickers.Is(J.Str(m, "text"));
+            if (sticker) { var pic = StickerIn(J.Str(m, "text")); pic.HorizontalAlignment = HorizontalAlignment.Left; pic.Opacity = t.Opacity; p.Children.Add(pic); } else p.Children.Add(t);
             if (fail != "")
             {
                 string to = chatWith; var bad = TeamText("Not sent. " + fail, "Small"); bad.Foreground = Brush("#F5A524"); p.Children.Add(bad);
@@ -539,9 +541,9 @@ namespace Pulse
             if (chatPickMsg == cid)
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal }; string from = chatWith; long id = (long)J.Num(m, "id");
-                row.Children.Add(TeamButton("Copy", "Quiet", b => CopyText(b, J.Str(m, "text"))));
+                if (!sticker) row.Children.Add(TeamButton("Copy", "Quiet", b => CopyText(b, J.Str(m, "text"))));
                 var other = mine ? TeamButton("Delete for both", "Quiet", b => { chatPickMsg = null; ChatDo("erase", J.New("m", id)); }) : TeamButton("Report", "Quiet", b => { chatPickMsg = null; ChatDo("report", J.New("id", from, "m", id, "reason", "message")); ChatDrawMessages(false); });
-                other.Margin = new Thickness(18, 0, 0, 0); row.Children.Add(other); p.Children.Add(row);
+                other.Margin = new Thickness(sticker ? 0 : 18, 0, 0, 0); row.Children.Add(other); p.Children.Add(row);
             }
             return g;
         }

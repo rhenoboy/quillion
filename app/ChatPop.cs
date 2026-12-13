@@ -149,7 +149,7 @@ namespace Pulse
             {
                 bool mine = J.Str(m, "by") != chatPopWith; var t = TeamText("", "Small", 3); t.FontSize = 13.5; t.MaxHeight = 58; t.TextTrimming = TextTrimming.CharacterEllipsis;
                 var who = new System.Windows.Documents.Run((mine ? "You" : J.Str(me, "name")) + "  ") { FontWeight = FontWeights.SemiBold }; who.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, mine ? "Muted" : "AccentText");
-                t.Inlines.Add(who); t.Inlines.Add(new System.Windows.Documents.Run(J.Yes(m, "gone") ? "Message deleted" : J.Str(m, "fail") != "" ? "Not sent: " + J.Str(m, "text") : J.Str(m, "text"))); Themed(t, TextBlock.ForegroundProperty, "Text"); chatPopLines.Children.Add(t);
+                t.Inlines.Add(who); t.Inlines.Add(new System.Windows.Documents.Run(J.Yes(m, "gone") ? "Message deleted" : J.Str(m, "fail") != "" ? "Not sent: " + Stickers.Plain(J.Str(m, "text")) : Stickers.Plain(J.Str(m, "text")))); Themed(t, TextBlock.ForegroundProperty, "Text"); chatPopLines.Children.Add(t);
             }
         }
 

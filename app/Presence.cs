@@ -2,7 +2,7 @@
 // Off until you turn it on. Quillion talks to the Discord app on this same PC, through the door Discord made for this
 // (a named pipe). It needs no login and no internet. Discord answers with your public profile; Quillion only uses the
 // user id of it, and only when you click Check my tag (ServerTag.cs).
-// What others see: the name Quillion, its logo, how long it is open, and a button to the website.
+// What others see: the name Quillion, its logo, two lines you can write yourself, how long it is open, and a button to the website.
 using System;
 using System.IO;
 using System.IO.Pipes;
@@ -24,6 +24,14 @@ namespace Pulse
         static volatile bool on;
         static readonly AutoResetEvent wake = new AutoResetEvent(false);
         static readonly long since = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+        const string Normal = "Free Windows optimizer for gaming";
+        static volatile string lines = Normal + "\n"; // the first and the second line under Playing Quillion
+        /// Your own words. Empty = the normal text, or no second line. Discord wants 2 to 128 letters.
+        public static void Words(string one, string two) { one = Line(one); two = Line(two); lines = (one.Length < 2 ? Normal : one) + "\n" + (two.Length < 2 ? "" : two); if (on) wake.Set(); }
+        static string Line(string t) { t = Regex.Replace(t ?? "", @"[\s\p{Cc}\u202A-\u202E\u2066-\u2069]+", " ").Trim(); return t.Length <= 100 ? t : t.Substring(0, char.IsHighSurrogate(t[99]) ? 99 : 100); }
+        // only for testing against a pretend Discord on this same PC
+        static string Door(int n) { string t = Environment.GetEnvironmentVariable("QUILLION_DISCORDPIPE"); return (t != null && Regex.IsMatch(t, "^[a-z-]{3,30}$") ? t : "discord-ipc-") + n; }
+
         /// For the page: "" = off, "shown" = Discord accepted it, otherwise what is wrong.
         public static volatile string State = "";
 
@@ -47,7 +55,7 @@ namespace Pulse
                 for (int n = 0; n < 10 && on; n++) // Discord uses 0, a second Discord uses 1, and so on
                     try
                     {
-                        using (var p = new NamedPipeClientStream(".", "discord-ipc-" + n, PipeDirection.InOut, PipeOptions.Asynchronous))
+                        using (var p = new NamedPipeClientStream(".", Door(n), PipeDirection.InOut, PipeOptions.Asynchronous))
                         {
                             p.Connect(150);
                             Talk(p);
@@ -67,7 +75,7 @@ namespace Pulse
             Send(p, 0, "{\"v\":1,\"client_id\":\"" + AppId + "\"}");
             int op; string t = Read(p, out op);
             if (op != 1 || t.IndexOf("\"READY\"", StringComparison.Ordinal) < 0) { State = "refused"; return; }
-            Send(p, 1, Activity(true));
+            string shown = lines; Send(p, 1, Activity(shown));
             t = Read(p, out op);
             State = op == 1 && t.IndexOf("\"ERROR\"", StringComparison.Ordinal) < 0 ? "shown" : "refused";
             if (State == "refused") return;
@@ -76,7 +84,7 @@ namespace Pulse
             while (on)
             {
                 int w = WaitHandle.WaitAny(new WaitHandle[] { wake, reading.AsyncWaitHandle }, 30000);
-                if (w != 1) continue;
+                if (w != 1) { string now = lines; if (on && now != shown) { shown = now; Send(p, 1, Activity(now)); } continue; } // you changed the words
                 int got = p.EndRead(reading);
                 if (got < 8) return; // Discord was closed
                 int kind = BitConverter.ToInt32(answer, 0), len = BitConverter.ToInt32(answer, 4);
@@ -85,7 +93,7 @@ namespace Pulse
                 if (kind == 3) Send(p, 4, body);
                 answer = new byte[8]; reading = p.BeginRead(answer, 0, 8, null, null);
             }
-            try { Send(p, 1, Activity(false)); } catch { }
+            try { Send(p, 1, Activity(null)); } catch { }
         }
 
         /// The public user id of who is signed in to Discord on this PC, or null. Nothing is shown on your profile.
@@ -94,7 +102,7 @@ namespace Pulse
             for (int n = 0; n < 10; n++)
                 try
                 {
-                    using (var p = new NamedPipeClientStream(".", "discord-ipc-" + n, PipeDirection.InOut, PipeOptions.Asynchronous))
+                    using (var p = new NamedPipeClientStream(".", Door(n), PipeDirection.InOut, PipeOptions.Asynchronous))
                     {
                         p.Connect(200); Send(p, 0, "{\"v\":1,\"client_id\":\"" + AppId + "\"}");
                         int op; var d = new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(Read(p, out op)) as System.Collections.Generic.Dictionary<string, object>;
@@ -105,9 +113,10 @@ namespace Pulse
             return null;
         }
 
-        static string Activity(bool show)
+        static string Activity(string words)
         {
-            string what = !show ? "null" : "{\"name\":\"Quillion\",\"type\":0,\"details\":\"Free Windows optimizer for gaming\",\"timestamps\":{\"start\":" + since + "}," +
+            var js = new System.Web.Script.Serialization.JavaScriptSerializer(); var two = (words ?? "\n").Split('\n');
+            string what = words == null ? "null" : "{\"name\":\"Quillion\",\"type\":0,\"details\":" + js.Serialize(two[0]) + (two[1] == "" ? "" : ",\"state\":" + js.Serialize(two[1])) + ",\"timestamps\":{\"start\":" + since + "}," +
                 "\"assets\":{\"large_image\":\"https://quillion-optimizer.pages.dev/img/icon.png\",\"large_text\":\"Quillion\"}," +
                 "\"buttons\":[{\"label\":\"Get Quillion\",\"url\":\"https://quillion-optimizer.pages.dev\"},{\"label\":\"Join the Discord\",\"url\":\"https://discord.gg/sq8KaxEPZu\"}]}";
             int pid; using (var me = Process.GetCurrentProcess()) pid = me.Id;
@@ -150,9 +159,9 @@ namespace Pulse
         /// --presencetest <file> <seconds>: shows it for a moment and writes what Discord said.
         public static int Test(string file, int seconds)
         {
-            Set(true);
+            Words("Grinding \"ranked\" 🎮", null); Set(true);
             var sw = Stopwatch.StartNew();
-            while (sw.Elapsed.TotalSeconds < seconds) Thread.Sleep(100);
+            while (sw.Elapsed.TotalSeconds < seconds) { Thread.Sleep(100); if (sw.Elapsed.TotalSeconds > seconds / 2.0) Words("x", "Looking for\r\na squad"); }
             string s = State;
             Set(false);
             Thread.Sleep(800);
@@ -166,7 +175,7 @@ namespace Pulse
         void WirePresence()
         {
             var t = E<ToggleButton>("PresenceToggle");
-            t.IsChecked = Settings.Get("presence") == "1";
+            t.IsChecked = Settings.Get("presence") == "1"; Presence.Words(Settings.Get("presence1"), Settings.Get("presence2"));
             t.Click += (s, e) => PresenceSwitch(t.IsChecked == true);
             if (!selfTest && t.IsChecked == true) Presence.Set(true);
         }
@@ -195,6 +204,21 @@ namespace Pulse
             look.Tick += (s, e) => { say(); if (--left <= 0 || !sw.IsVisible) look.Stop(); }; // Discord needs a moment to answer
             sw.Click += (s, e) => { PresenceSwitch(sw.IsChecked == true); say(); left = 25; look.Start(); };
             say(); box.Children.Add(TwoSides(words, sw));
+            // your own words, only there while it is on
+            var own = new StackPanel { Margin = new Thickness(0, 12, 0, 0), Visibility = sw.IsChecked == true ? Visibility.Visible : Visibility.Collapsed };
+            var send = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }; // when you stop typing: Discord takes only a few changes in a row
+            send.Tick += (s, e) => { send.Stop(); if (!selfTest) Settings.Save(); Presence.Words(Settings.Get("presence1"), Settings.Get("presence2")); };
+            foreach (var f in new[] { new[] { "presence1", "First line", "Free Windows optimizer for gaming" }, new[] { "presence2", "Second line", "Looking for a squad" } })
+            {
+                string key = f[0]; own.Children.Add(TeamText(f[1], "Small", 6));
+                var t = new TextBox { Style = (Style)win.FindResource("Input"), MaxLength = 100, Margin = new Thickness(0, 4, 0, 0), Text = Settings.Get(key) ?? "" }; System.Windows.Automation.AutomationProperties.SetName(t, "Discord: " + f[1].ToLowerInvariant());
+                var hint = TeamText(f[2], "Small"); hint.IsHitTestVisible = false; hint.VerticalAlignment = VerticalAlignment.Center; hint.Margin = new Thickness(12, 4, 0, 0); Themed(hint, TextBlock.ForegroundProperty, "Muted"); hint.Visibility = t.Text == "" ? Visibility.Visible : Visibility.Hidden;
+                t.TextChanged += (s, e) => { hint.Visibility = t.Text == "" ? Visibility.Visible : Visibility.Hidden; Settings.SetMem(key, t.Text.Trim() == "" ? null : t.Text.Replace("\r", " ").Replace("\n", " ")); send.Stop(); send.Start(); };
+                var g = new Grid(); g.Children.Add(t); g.Children.Add(hint); own.Children.Add(g);
+            }
+            own.Children.Add(TeamText("Everyone who can see your Discord profile can read this. Empty is the normal text.", "Small", 6));
+            sw.Click += (s, e) => own.Visibility = sw.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            box.Children.Add(own);
         }
 
         void PresenceUi()

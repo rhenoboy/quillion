@@ -11,14 +11,51 @@ if (window.TEST) {
   Object.assign(Q, { chatOn: () => pass !== null, chatIn: (c) => { if (bridge) say('in', c); else setTimeout(() => window.qChat('in', '{"error":"There is no chat in this test."}'), 50); }, chatGo: () => { if (pass) say('start', pass); }, chatStop: () => say('stop'), chatSay: (t) => say('say', t), chatForget: () => { pass = null; say('stop'); }, chatFrom: () => { const x = TEST.from || ''; TEST.from = ''; return x; }, chatNews: () => JSON.stringify(TEST.news = TEST.news || { on: false, text: true, allowed: true, awake: false }), chatNewsSet: (on, text) => { TEST.news = { ...TEST.news, on, text }; }, chatAsk: (w) => TEST.log.push('ask ' + w) });
 }
 
-const C = { open: false, going: false, me: null, friends: [], asked: [], waiting: [], blocked: [], msgs: new Map(), more: new Set(), seen: new Map(), faces: new Map(), drafts: new Map(), answers: new Map(), nr: 0, who: null, typing: null, typingT: 0, typed: 0, why: '', loaded: false };
+const C = { open: false, going: false, me: null, friends: [], asked: [], waiting: [], blocked: [], msgs: new Map(), more: new Set(), seen: new Map(), faces: new Map(), drafts: new Map(), answers: new Map(), own: new Map(), nr: 0, who: null, typing: null, typingT: 0, typed: 0, why: '', loaded: false };
+// a sticker is a message with only its name, like :q-gg: (the same on Windows, app/Stickers.cs). No picture is ever sent
+const STICKERS = ['gg', 'hi', 'lol', 'hype', 'love', 'sad', 'rage', 'gn', 'cool', 'lag', 'ready', 'brb'], stickerOf = (t) => { const m = /^:q-([a-z]{2,8}):$/.exec(t || ''); return m && STICKERS.includes(m[1]) ? m[1] : null; }, ownOf = (t) => { const m = /^:c-([\w-]{16}):$/.exec(t || ''); return m ? m[1] : null; }, isStk = (t) => Boolean(stickerOf(t) || ownOf(t)), plain = (t) => stickerOf(t) ? 'Sticker: ' + stickerOf(t) : ownOf(t) ? 'Sticker' : t;
 const person = (id) => C.friends.find((f) => f.id === id), unread = () => C.friends.reduce((n, f) => n + f.unread, 0) + C.asked.length, newId = () => [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, '0')).join('');
 const LOST = { error: 'There is no connection right now', lost: true };
 function say(op, v = {}) {
   if (!C.open) return Promise.resolve(LOST); const n = ++C.nr;
-  return new Promise((r) => { const t = setTimeout(() => { C.answers.delete(n); r({ error: 'The server does not answer. Try it again', lost: true }); }, 20000); C.answers.set(n, (d) => { clearTimeout(t); r(d); }); Q.chatSay(JSON.stringify({ ...v, op, n })); });
+  return new Promise((r) => { const t = setTimeout(() => { C.answers.delete(n); r({ error: 'The server does not answer. Try it again', lost: true }); }, op === 'sticker-add' ? 60000 : 20000); C.answers.set(n, (d) => { clearTimeout(t); r(d); }); Q.chatSay(JSON.stringify({ ...v, op, n })); });
 }
 const tell = (d, good) => toast(d.error ? d.error.replace(/\.$/, '') : good);
+
+// ---------------------------------------------------------------- own stickers
+// A picture or GIF is made again here: at most 30 pictures of 160 pixels, next to each other in one JPEG, with below them
+// what is see-through. So the file itself never goes to anyone, and whoever gets it only ever has to open a plain JPEG.
+const SS = 160, canvas = (w, h) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); c.g = c.getContext('2d', { willReadFrequently: true }); return c; };
+async function frames(file) { // [picture, how long][]
+  if (window.ImageDecoder && await ImageDecoder.isTypeSupported(file.type).catch(() => false)) try {
+    const d = new ImageDecoder({ data: await file.arrayBuffer(), type: file.type }); await d.tracks.ready; await d.completed; const n = Math.min(d.tracks.selectedTrack.frameCount, 600), out = []; let sum = 0;
+    for (let i = 0; i < n && sum < 3600; i++) { const { image } = await d.decode({ frameIndex: i }), ms = Math.max(20, Math.round((image.duration || 100000) / 1000)), c = canvas(SS, SS), s = SS / Math.max(image.displayWidth, image.displayHeight), w = image.displayWidth * s, h = image.displayHeight * s; c.g.imageSmoothingQuality = 'high'; c.g.drawImage(image, (SS - w) / 2, (SS - h) / 2, w, h); image.close(); out.push([c, ms]); sum += ms; }
+    d.close(); if (out.length) return out;
+  } catch { /* then as a still picture */ }
+  const b = await createImageBitmap(file), c = canvas(SS, SS), s = SS / Math.max(b.width, b.height); c.g.imageSmoothingQuality = 'high'; c.g.drawImage(b, (SS - b.width * s) / 2, (SS - b.height * s) / 2, b.width * s, b.height * s); return [[c, 100]];
+}
+async function pack(file) {
+  if (file.size > 25e6) throw new Error('This file is too big. Pick one under 25 MB'); let f; try { f = await frames(file); } catch { throw new Error('This is not a picture that Quillion can read'); }
+  const total = f.reduce((n, x) => n + x[1], 0), n = Math.min(30, f.length), ms = Math.max(20, Math.min(1000, Math.round(total / n))), pick = [...Array(n)].map((_, i) => { let t = (i + .5) * total / n; return (f.find((x) => (t -= x[1]) < 0) || f[f.length - 1])[0]; }), c = canvas(SS * n, SS * 2);
+  c.g.fillStyle = '#0b1016'; c.g.fillRect(0, 0, c.width, c.height); pick.forEach((p, i) => { c.g.drawImage(p, i * SS, 0); const d = p.g.getImageData(0, 0, SS, SS); for (let k = 0; k < d.data.length; k += 4) { d.data[k] = d.data[k + 1] = d.data[k + 2] = d.data[k + 3]; d.data[k + 3] = 255; } c.g.putImageData(d, i * SS, SS); });
+  for (const q of [.86, .74, .6, .45]) { const t = c.toDataURL('image/jpeg', q).split(',')[1]; if (t.length < 690000) return { data: t, count: n, ms }; } throw new Error('This GIF is too big. Try a shorter one');
+}
+/** Gets an own sticker of you or a friend, once, and shows it on the button. */
+function ownOn(node, id) {
+  if (!C.own.has(id)) C.own.set(id, say('sticker', { id }).then(async (d) => {
+    if (d.error) { if (d.lost) C.own.delete(id); return null; } if (!/^\/9j\/[A-Za-z0-9+/]+=*$/.test(d.data) || !(d.n >= 1 && d.n <= 30)) return null;
+    const i = new Image(); i.src = 'data:image/jpeg;base64,' + d.data; await i.decode(); if (i.width !== SS * d.n || i.height !== SS * 2) return null;
+    const c = canvas(i.width, SS * 2); c.g.drawImage(i, 0, 0); const a = c.g.getImageData(0, 0, i.width, SS), m = c.g.getImageData(0, SS, i.width, SS); for (let k = 0; k < a.data.length; k += 4) { const v = m.data[k]; a.data[k + 3] = v < 10 ? 0 : v > 245 ? 255 : v; } const o = canvas(i.width, SS); o.g.putImageData(a, 0, 0); return { url: o.toDataURL('image/png'), n: d.n, ms: d.ms };
+  }).catch(() => null));
+  C.own.get(id).then((x) => { if (!x) { node.classList.add('lost'); node.textContent = 'Sticker is gone'; return; } node.style.cssText = `background-image:url(${x.url});background-size:${x.n * 100}% 100%;` + (x.n > 1 ? `--to:${x.n / (x.n - 1) * 100}%;animation:own ${x.n * x.ms}ms steps(${x.n}) ${Math.max(3, Math.round(7000 / (x.n * x.ms)))}` : 'animation:none'); });
+  return node;
+}
+async function stickerSheet(remove) {
+  const id = C.who; if (!id || !C.me || !C.msgs.has(id)) return; const mine = el('div', { class: 'stks' }), pick = el('input', { type: 'file', accept: 'image/gif,image/png,image/jpeg,image/webp', hidden: true }), out = el('p', { class: 'mute', role: 'status' });
+  pick.addEventListener('change', async () => { const f = pick.files[0]; pick.value = ''; if (!f) return; out.textContent = 'Making your sticker'; try { const d = await say('sticker-add', await pack(f)); if (d.error) throw new Error(d.error); stickerSheet(); } catch (e) { out.textContent = e.message; } });
+  sheet(remove ? 'Remove stickers' : 'Stickers', ...(remove ? [el('p', { class: 'mute' }, 'Tap the one you want to remove')] : [el('div', { class: 'stks' }, ...STICKERS.map((s) => el('button', { class: 'stk', type: 'button', style: `background-image:url(stickers/${s}.webp)`, 'aria-label': 'Send sticker ' + s, onclick: () => { $('sheet').close(); sendText(id, `:q-${s}:`); } }))), el('h2', { style: 'margin:20px 0 8px' }, 'Your own')]), mine, pick, el('div', { class: 'two' }, btn('Add a GIF or picture', () => pick.click(), 'blue'), btn(remove ? 'Done' : 'Remove', () => stickerSheet(!remove))), out, el('p', { class: 'mute', style: 'margin-top:12px' }, 'Use only what you made or may use. Your friends can see and report it.'));
+  const d = await say('stickers'); if (d.error) { out.textContent = d.error; return; } mine.replaceChildren(...d.list.map((x) => ownOn(el('button', { class: 'stk', type: 'button', 'aria-label': remove ? 'Remove this sticker' : 'Send your sticker', onclick: async () => { if (remove) { await say('sticker-del', { id: x }); C.own.delete(x); stickerSheet(true); } else { $('sheet').close(); sendText(id, `:c-${x}:`); } } }), x))); if (!d.list.length) mine.replaceChildren(el('p', { class: 'mute', style: 'grid-column:1/-1' }, 'None yet'));
+}
 
 // ---------------------------------------------------------------- what comes in
 window.qChat = (what, text) => {
@@ -56,7 +93,7 @@ function heard(d) {
   else if (d.ev === 'erased') { const m = (C.msgs.get(id) || []).find((x) => x.id === d.m); if (m) { m.gone = true; m.text = ''; } if (f && f.last && f.last.id === d.m) { f.last.gone = true; f.last.text = ''; } if (C.who === id) drawTalk(true); if (page === 'chat') drawChat(); }
   else if (d.ev === 'message' && f && d.m) {
     const mine = d.m.by !== id; put(id, d.m); f.last = { id: d.m.id, mine, text: d.m.text.slice(0, 80), gone: false, at: d.m.at };
-    if (!mine) { if (C.typing === id) { C.typing = null; drawHead(); } if (looking(id)) read(id); else { f.unread++; if (page !== 'chat') toast(`${f.name}: ${d.m.text.slice(0, 80)}`); } }
+    if (!mine) { if (C.typing === id) { C.typing = null; drawHead(); } if (looking(id)) read(id); else { f.unread++; if (page !== 'chat') toast(`${f.name}: ${plain(d.m.text).slice(0, 80)}`); } }
     nav(); if (page === 'chat') drawChat(); if (C.who === id && page === 'talk') drawTalk();
   }
 }
@@ -66,7 +103,7 @@ function put(id, m) { const l = C.msgs.get(id); if (!l) return; const i = l.find
 function read(id) { const f = person(id), l = C.msgs.get(id) || []; if (!f) return; const up = Math.max(0, ...l.map((m) => m.id)); f.unread = 0; if (up) say('seen', { id, upto: up }); nav(); }
 function forget(why) {
   Q.chatForget(); for (const a of [...C.answers.values()]) a(LOST); Object.assign(C, { open: false, going: false, me: null, friends: [], asked: [], waiting: [], blocked: [], who: null, typing: null, why: why || '', loaded: false });
-  for (const k of ['msgs', 'more', 'seen', 'faces', 'drafts', 'answers']) C[k].clear(); localStorage.removeItem('chatState'); if ($('sheet').open) $('sheet').close(); if (page === 'talk' || page === 'chat') go('chat'); else nav();
+  for (const k of ['msgs', 'more', 'seen', 'faces', 'drafts', 'answers', 'own']) C[k].clear(); localStorage.removeItem('chatState'); if ($('sheet').open) $('sheet').close(); if (page === 'talk' || page === 'chat') go('chat'); else nav();
 }
 
 // ---------------------------------------------------------------- small parts
@@ -102,7 +139,7 @@ function drawChat() {
   }
   if (!C.loaded) { box.replaceChildren(el('p', { class: 'note lead', role: 'status' })); note(); return; }
   const list = C.friends.slice().sort((a, b) => (b.last ? b.last.at : 0) - (a.last ? a.last.at : 0) || a.name.localeCompare(b.name));
-  const friend = (f) => el('button', { class: 'app talk', type: 'button', onclick: () => openTalk(f.id) }, avatar(f, f.state), el('div', {}, el('strong', {}, f.name), el('small', { class: f.unread ? 'new' : '' }, f.last ? (f.last.gone ? 'Message deleted' : (f.last.mine ? 'You: ' : '') + f.last.text) : f.doing || f.status || 'Say hi')), el('span', { class: 'end' }, f.last && el('small', {}, ago2(f.last.at)), f.unread > 0 && el('b', { class: 'count' }, f.unread > 99 ? '99+' : f.unread)));
+  const friend = (f) => el('button', { class: 'app talk', type: 'button', onclick: () => openTalk(f.id) }, avatar(f, f.state), el('div', {}, el('strong', {}, f.name), el('small', { class: f.unread ? 'new' : '' }, f.last ? (f.last.gone ? 'Message deleted' : (f.last.mine ? 'You: ' : '') + plain(f.last.text)) : f.doing || f.status || 'Say hi')), el('span', { class: 'end' }, f.last && el('small', {}, ago2(f.last.at)), f.unread > 0 && el('b', { class: 'count' }, f.unread > 99 ? '99+' : f.unread)));
   box.replaceChildren(el('p', { class: 'note lead', role: 'status', hidden: true }), el('div', { class: 'stack' },
     el('button', { class: 'app talk card', type: 'button', onclick: meSheet, style: 'padding:12px 16px' }, avatar(C.me, C.me.state, false), el('div', {}, el('strong', {}, C.me.name), el('small', {}, `@${C.me.username}, ${STATE[C.me.state].toLowerCase()}`)), ic('right')),
     ...(C.asked.length ? [el('div', { class: 'card' }, el('h2', {}, 'Wants to be your friend'), ...C.asked.map((p) => el('div', { class: 'app' }, avatar(p), el('div', {}, el('strong', {}, p.name), el('small', {}, '@' + p.username)), btn('No', () => say('remove', { id: p.id }).then(home)), btn('Yes', () => say('accept', { id: p.id }).then((d) => { if (d.error) tell(d); home(); }), 'blue'))))] : []),
@@ -147,7 +184,8 @@ function drawTalk(stay) {
   if (C.more.has(id)) out.push(btn('Older messages', older, 'wide')); else out.push(el('p', { class: 'mute mid' }, 'This is the start of your conversation'));
   l.forEach((m, i) => {
     const mine = m.by !== id, d = day2(m.at), next = l[i + 1], end = !next || next.by !== m.by || next.at - m.at > 300000; if (d !== last) { out.push(el('p', { class: 'mute mid' }, d)); last = d; }
-    out.push(el('div', { class: `msg ${mine ? 'mine' : ''} ${end ? 'end' : ''}` }, el('button', { class: 'bub' + (m.gone ? ' gone' : ''), type: 'button', onclick: () => (m.fail ? send(id, m) : m.gone || m.wait ? null : msgSheet(m, mine)) }, ...(m.gone ? ['Message deleted'] : words(m.text))), m.fail ? el('small', { class: 'bad' }, 'Not sent. Tap to try again') : (end || m === mineSeen) && el('small', {}, m.wait ? 'Sending' : new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + (m === mineSeen ? ', seen' : ''))));
+    const bub = el('button', { class: (isStk(m.text) ? 'stk' : 'bub') + (m.gone ? ' gone' : ''), type: 'button', ...(stickerOf(m.text) ? { style: `background-image:url(stickers/${stickerOf(m.text)}.webp)`, 'aria-label': plain(m.text) } : {}), onclick: () => (m.fail ? send(id, m) : m.gone || m.wait ? null : msgSheet(m, mine)) }, ...(m.gone ? ['Message deleted'] : isStk(m.text) ? [] : words(m.text))); if (!m.gone && ownOf(m.text)) { bub.setAttribute('aria-label', 'Sticker'); ownOn(bub, ownOf(m.text)); }
+    out.push(el('div', { class: `msg ${mine ? 'mine' : ''} ${end ? 'end' : ''}` }, bub, m.fail ? el('small', { class: 'bad' }, 'Not sent. Tap to try again') : (end || m === mineSeen) && el('small', {}, m.wait ? 'Sending' : new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + (m === mineSeen ? ', seen' : ''))));
   });
   box.replaceChildren(...out); if (!stay || low) scrollTo(0, document.documentElement.scrollHeight);
 }
@@ -157,13 +195,15 @@ async function send(id, m) {
   delete m.fail; m.wait = true; put(id, m); drawTalk(); const d = await say('send', { id, cid: m.cid, text: m.text }), f = person(id);
   if (d.error) { m.wait = false; m.fail = true; if (!d.lost) tell(d); } else { put(id, d.m); if (f) f.last = { id: d.m.id, mine: true, text: d.m.text.slice(0, 80), gone: false, at: d.m.at }; } if (C.who === id) drawTalk();
 }
-function sendNow() { const t = $('say').value.trim(), id = C.who; if (!t || !id || !C.me || !C.msgs.has(id)) return; $('say').value = ''; C.drafts.delete(id); grow(); $('say').focus(); send(id, { id: 0, by: C.me.id, cid: newId(), text: t, at: Date.now(), gone: false }); }
+const sendText = (id, t) => send(id, { id: 0, by: C.me.id, cid: newId(), text: t, at: Date.now(), gone: false });
+$('stkGo').append(ic('face')); $('stkGo').addEventListener('click', () => stickerSheet());
+function sendNow() { const t = $('say').value.trim(), id = C.who; if (!t || !id || !C.me || !C.msgs.has(id)) return; $('say').value = ''; C.drafts.delete(id); grow(); $('say').focus(); sendText(id, t); }
 function grow() { const s = $('say'); s.style.height = 'auto'; s.style.height = Math.min(144, s.scrollHeight + 2) + 'px'; }
 $('say').addEventListener('input', () => { grow(); if (C.who && Date.now() - C.typed > 3000 && $('say').value) { C.typed = Date.now(); say('typing', { id: C.who }); } });
 // keep the keyboard open: the button does not take the focus
 $('sayGo').addEventListener('pointerdown', (e) => e.preventDefault()); $('sayGo').addEventListener('click', sendNow);
 function msgSheet(m, mine) {
-  sheet(mine ? 'Your message' : 'Message', el('p', { class: 'quote' }, m.text.slice(0, 300)), el('div', { class: 'form' }, btn('Copy', () => { toast(Q.copy(m.text) ? 'Copied' : 'That did not work'); $('sheet').close(); }),
+  sheet(mine ? 'Your message' : 'Message', el('p', { class: 'quote' }, plain(m.text).slice(0, 300)), el('div', { class: 'form' }, !isStk(m.text) && btn('Copy', () => { toast(Q.copy(m.text) ? 'Copied' : 'That did not work'); $('sheet').close(); }),
     mine ? btn('Delete for both', async () => { const d = await say('erase', { m: m.id }); if (d.error) return tell(d); m.gone = true; m.text = ''; const f = person(C.who); if (f && f.last && f.last.id === m.id) { f.last.gone = true; f.last.text = ''; } $('sheet').close(); drawTalk(true); }, 'bad') : btn('Report this message', () => reportSheet(C.who, m), 'bad')));
 }
 function reportSheet(id, m) { const t = el('textarea', { rows: 3, maxLength: 300, placeholder: 'What is wrong?', 'aria-label': 'What is wrong?' }); sheet('Report', el('p', { class: 'lead' }, m ? 'Our team then sees this message, also when it is deleted later.' : 'Our team then looks at this person.'), el('div', { class: 'form' }, t, btn('Send report', async () => { const d = await say('report', { id, ...(m ? { m: m.id } : {}), reason: t.value }); tell(d, 'Thank you. Our team looks at it'); if (!d.error) $('sheet').close(); }, 'blue'))); }

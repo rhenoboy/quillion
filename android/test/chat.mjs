@@ -18,13 +18,14 @@ class Phone {
 }
 
 if (process.argv[2] === 'serve') {
-  const phones = new Map(), type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2' };
+  const phones = new Map(), type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.webp': 'image/webp' };
   http.createServer(async (q, s) => {
     const u = new URL(q.url, 'http://x'), id = u.searchParams.get('id');
     if (u.pathname === '/code') { s.end(code(u.searchParams.get('u'), u.searchParams.get('n'))); return; }
+    if (u.pathname === '/gif' && process.env.GIF) { s.writeHead(200, { 'Content-Type': 'image/gif' }); s.end(readFileSync(process.env.GIF)); return; } // a GIF to try as an own sticker
     if (u.pathname === '/hear') { s.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' }); const p = new Phone(); phones.set(id, p); p.on = (a, b) => s.write(`data: ${JSON.stringify([a, b])}\n\n`); s.write(': hi\n\n'); q.on('close', () => { p.p.kill(); phones.delete(id); }); return; }
     if (u.pathname === '/do') { let b = ''; for await (const c of q) b += c; const p = phones.get(id); if (p) { const [a, v] = JSON.parse(b); p.do(a, v); } s.end('ok'); return; }
-    const f = join(root, 'assets', basename(u.pathname) || 'index.html'); if (!existsSync(f)) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'Content-Type': type[extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); s.end(readFileSync(f));
+    const f = join(root, 'assets', u.pathname.startsWith('/stickers/') ? 'stickers' : '', basename(u.pathname) || 'index.html'); if (!existsSync(f)) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'Content-Type': type[extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); s.end(readFileSync(f));
   }).listen(8797, '127.0.0.1', () => console.log('http://127.0.0.1:8797/?bridge'));
 } else {
   let bad = 0; const ok = (t, c, x = '') => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + t, c ? '' : JSON.stringify(x).slice(0, 400)); }, base = BigInt(Date.now()) * 100000n, A = String(base + 1n), B = String(base + 2n);
@@ -35,7 +36,7 @@ if (process.argv[2] === 'serve') {
   const pic = '/9j/' + 'A'.repeat(69000); ok('a big one goes up (over 65536 bytes)', (await a.ask('face', { data: pic })).ok); ok('and comes down', (await b.ask('picture', { id: A })).data === pic);
   // notifications: b has the app closed
   const shows = (f) => b.got('show', f), count = (w) => b.heard.filter((x) => x[0] === w).length; await b.ask('seen', { id: A, upto: (await b.ask('home')).friends[0].last.id }); a.heard = []; b.heard = []; b.do('away'); ok('app closed: offline for friends', await a.got('text', (x) => JSON.parse(x).state === 'off')); await sleep(300); ok('nothing new: no notification', count('show') === 0, b.heard);
-  await say('are you there?'); ok('a message gives a notification with the name', await shows((x) => x === `${A} Anna|are you there?`), b.heard); await say('hello | 2'); ok('the next one joins it', await shows((x) => x.endsWith('|are you there?|hello | 2')), b.heard);
+  await say('are you there?'); ok('a message gives a notification with the name', await shows((x) => x === `${A} Anna|are you there?`), b.heard); await say('hello | 2'); ok('the next one joins it', await shows((x) => x.endsWith('|are you there?|hello | 2')), b.heard); await say(':q-gg:'); ok('a sticker is told by its name', await shows((x) => x.endsWith('|Sticker: gg')), b.heard);
   b.heard = []; b.do('stop'); await sleep(300); await say('while your phone slept'); b.do('start', b.session); ok('missed while the line was lost: still told', await shows((x) => x.includes('while your phone slept')), b.heard); await sleep(300); ok('and only once', count('show') === 1, b.heard);
   const b2 = new Phone(); await b2.signIn(B, 'Ben'); ok('PC on: online again', await a.got('text', (x) => JSON.parse(x).state === 'online')); const last = (await b2.ask('home')).friends[0].last.id; b.heard = []; await b2.ask('seen', { id: A, upto: last }); ok('read on the PC: the notification goes away', await b.got('hide'), b.heard); b2.p.kill(); await sleep(400);
   await say('one more'); await shows((x) => x.endsWith('|one more')); b.do('here'); ok('opening the app clears it', await b.got('hide', (x) => x === A)); b.heard = []; await say('app is open'); await sleep(300); ok('app open: no notification, the page gets it', count('show') === 0 && await hears('app is open'), b.heard); ok('the page never sees our own questions', !b.heard.some((x) => x[0] === 'text' && JSON.parse(x[1]).re > 900000000));
