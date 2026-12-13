@@ -98,7 +98,7 @@ namespace Pulse
             rb.Visibility = ChatSignedIn || curPage == "Chat" ? Visibility.Visible : Visibility.Collapsed;
             int n = ChatUnread;
             navLabels[rb] = n > 0 ? "Chat   " + (n > 99 ? "99+" : n.ToString(Inv)) : "Chat";
-            ApplyNavLabels();
+            ApplyNavLabels(); HomeChat();
         }
 
         // ------------------------------------------------------------ what the server tells
@@ -368,19 +368,11 @@ namespace Pulse
 
         void ChatDrawList()
         {
+            HomeChat();
             if (chatList == null) return;
             chatList.Children.Clear();
-            foreach (var p in chatAsked)
-            {
-                string id = J.Str(p, "id");
-                var box = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
-                box.Children.Add(TeamText(J.Str(p, "name") + " wants to be friends", "Small"));
-                var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-                row.Children.Add(TeamButton("Say yes", "On", b => ChatDo("accept", J.New("id", id))));
-                var no = TeamButton("No", "Ghost", b => ChatDo("remove", J.New("id", id))); no.Margin = new Thickness(8, 0, 0, 0); row.Children.Add(no);
-                box.Children.Add(row); chatList.Children.Add(box);
-            }
-            foreach (var f in chatFriends.OrderByDescending(f => J.Num(J.Obj(f, "last"), "at")).ThenBy(f => J.Str(f, "state") == "off").ThenBy(f => J.Str(f, "name"), StringComparer.OrdinalIgnoreCase)) chatList.Children.Add(ChatFriendRow(f));
+            foreach (var p in chatAsked) chatList.Children.Add(ChatAskRow(p));
+            foreach (var f in ChatSorted()) chatList.Children.Add(ChatFriendRow(f));
             foreach (var p in chatWaiting) { var t = TeamText(J.Str(p, "name") + " has not answered yet", "Small", 8); Themed(t, TextBlock.ForegroundProperty, "Muted"); chatList.Children.Add(t); }
             if (chatFriends.Count + chatAsked.Count + chatWaiting.Count == 0) chatList.Children.Add(TeamText(chatMe == null ? "Connecting..." : "No friends here yet. Click Add a friend and share your code.", "Small"));
             if (chatMe == null || chatDot == null) return;
@@ -394,13 +386,27 @@ namespace Pulse
             chatDot.Child = me; chatDot.Padding = new Thickness(0, 12, 0, 0); chatDot.BorderThickness = new Thickness(0, 1, 0, 0); Themed(chatDot, Border.BorderBrushProperty, "Line");
         }
 
-        UIElement ChatFriendRow(Dictionary<string, object> f)
+        /// Who wrote last comes first, then who is online.
+        IEnumerable<Dictionary<string, object>> ChatSorted() { return chatFriends.OrderByDescending(f => J.Num(J.Obj(f, "last"), "at")).ThenBy(f => J.Str(f, "state") == "off").ThenBy(f => J.Str(f, "name"), StringComparer.OrdinalIgnoreCase); }
+
+        UIElement ChatAskRow(Dictionary<string, object> p)
+        {
+                string id = J.Str(p, "id");
+                var box = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
+                box.Children.Add(TeamText(J.Str(p, "name") + " wants to be friends", "Small"));
+                var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+                row.Children.Add(TeamButton("Say yes", "On", b => ChatDo("accept", J.New("id", id))));
+                var no = TeamButton("No", "Ghost", b => ChatDo("remove", J.New("id", id))); no.Margin = new Thickness(8, 0, 0, 0); row.Children.Add(no);
+                box.Children.Add(row); return box;
+        }
+
+        UIElement ChatFriendRow(Dictionary<string, object> f, bool home = false)
         {
             string id = J.Str(f, "id"); int n = (int)J.Num(f, "unread"); var last = J.Obj(f, "last");
             var words = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             var fl = PfStyle.Parse(J.Str(f, "look")); Color fc; if (!Theme.TryParse(J.Str(f, "color"), out fc)) fc = Theme.C(PfColors[0]); var plate = PfPlate(fl.Plate, fc, PfSecond(fl, fc));
             var nl = TeamLine(J.Str(f, "name"), true); PfDressName(nl, fl, fc); if (plate != null && nl.ReadLocalValue(TextBlock.FontFamilyProperty) == DependencyProperty.UnsetValue) nl.Foreground = Brushes.White; words.Children.Add(nl);
-            string sub = J.Str(f, "state") != "off" && J.Str(f, "doing") != "" ? J.Str(f, "doing") : last == null ? ChatStateWord(f) : J.Yes(last, "gone") ? "Message deleted" : (J.Yes(last, "mine") ? "You: " : "") + J.Str(last, "text").Replace("\n", " ");
+            string sub = !(n > 0 && last != null) && J.Str(f, "state") != "off" && J.Str(f, "doing") != "" ? J.Str(f, "doing") : last == null ? ChatStateWord(f) : J.Yes(last, "gone") ? "Message deleted" : (J.Yes(last, "mine") ? "You: " : "") + J.Str(last, "text").Replace("\n", " ");
             var line = TeamLine(sub, false); if (n > 0) Themed(line, TextBlock.ForegroundProperty, "Text"); if (plate != null) line.Foreground = Brush("#D6DBE2"); words.Children.Add(line);
             var dock = new DockPanel(); var av = ChatAvatar(f, 36, J.Str(f, "state")); DockPanel.SetDock(av, Dock.Left); dock.Children.Add(av);
             if (n > 0)
@@ -411,9 +417,9 @@ namespace Pulse
             }
             dock.Children.Add(words);
             var b = new Button { Style = (Style)win.FindResource("Bare"), Content = dock }; AutomationProperties.SetName(b, J.Str(f, "name") + (n > 0 ? ", " + n + " new" : ""));
-            b.Click += (s, e) => ChatOpen(id);
-            var row = new Border { Child = b, Padding = new Thickness(8, 8, 8, 8), Margin = new Thickness(-8, 0, 0, 2) }; Themed(row, Border.CornerRadiusProperty, "RRow");
-            bool chosen = id == chatWith && (chatSide == "" || chatSide == "who");
+            b.Click += (s, e) => { if (home) { chatWith = id; chatSide = ""; E<RadioButton>("NavChat").IsChecked = true; } else ChatOpen(id); };
+            var row = new Border { Child = b, Padding = new Thickness(8, 8, 8, 8), Margin = new Thickness(home && plate != null ? 0 : -8, 0, 0, home ? 6 : 2) }; Themed(row, Border.CornerRadiusProperty, "RRow");
+            bool chosen = !home && id == chatWith && (chatSide == "" || chatSide == "who");
             if (plate != null) row.Background = plate; else if (chosen) Themed(row, Border.BackgroundProperty, "NavActive");
             if (plate != null) { row.BorderThickness = new Thickness(1.5); if (chosen) Themed(row, Border.BorderBrushProperty, "Accent"); else row.BorderBrush = Brushes.Transparent; }
             return row;

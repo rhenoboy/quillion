@@ -27,6 +27,8 @@ namespace Pulse
         static readonly string[] PfColors = { "#6CB6FF", "#5FD08A", "#F5B84A", "#FF7A7A", "#FF9AC8", "#C79BFF", "#E8ECF1", "#4A5563" };
         static readonly string[][] PfBanners = { new[] { "Line", "Frame line" }, new[] { "Grid", "Grid" }, new[] { "Plain", "One colour" }, new[] { "Picture", "My picture" } };
         static string PfPicture { get { return System.IO.Path.Combine(Avatar.Dir, "banner.jpg"); } }
+        static string PfGif { get { return System.IO.Path.Combine(Avatar.Dir, "banner.gif"); } }
+        GifPlayer pfGif; ImageBrush pfGifBrush;
 
         Border pfCard; // null while the page is closed
         ImageSource pfBannerImg;
@@ -39,6 +41,10 @@ namespace Pulse
         {
             // the card stays in sight while you scroll through the choices
             var page = E<ScrollViewer>("PageProfile"); var left = E<StackPanel>("PfLeft"); var move = new TranslateTransform(); left.RenderTransform = move;
+            // nothing moves while you are in a game or another window: that would only cost FPS
+            Action rest = () => { bool quiet = win.WindowState == WindowState.Minimized || !win.IsActive; if (quiet == pfQuiet) return; PfRest(quiet); };
+            if (!selfTest) { win.StateChanged += (o, e) => rest(); win.Activated += (o, e) => rest(); win.Deactivated += (o, e) => rest(); }
+            E<Grid>("HomeYou").SizeChanged += (o, e) => HomeFit(e.NewSize.Width);
             page.ScrollChanged += (o, e) =>
             {
                 double top = left.TranslatePoint(new Point(0, 0), (UIElement)page.Content).Y - move.Y, room = ((FrameworkElement)left.Parent).ActualHeight - left.DesiredSize.Height;
@@ -72,6 +78,7 @@ namespace Pulse
         void ProfileLeave()
         {
             PfFlush(); ChatSync();
+            PfGifStop(); pfGifBrush = null;
             pfCard = null; pfBannerImg = null; pfSay = null;
             E<StackPanel>("PfLeft").Children.Clear();
             E<StackPanel>("PfEdit").Children.Clear();
@@ -235,6 +242,8 @@ namespace Pulse
                 using (var fs = File.Create(PfPicture + ".tmp")) enc.Save(fs);
                 File.Delete(PfPicture); File.Move(PfPicture + ".tmp", PfPicture);
                 pfBannerImg = PfLoadBanner();
+                PfGifStop(); try { File.Delete(PfGif); } catch { }
+                if (System.IO.Path.GetExtension(file).ToLowerInvariant() == ".gif") { File.Copy(file, PfGif, true); PfGifStart(); }
                 return pfBannerImg != null;
             }
             catch (Exception ex) { PfTell("This picture can't be used: " + ex.Message, true); return false; }
@@ -252,6 +261,16 @@ namespace Pulse
                 if (DeskUser.IsOther && Directory.Exists(p)) dlg.CustomPlaces.Add(new Microsoft.Win32.FileDialogCustomPlace(p)); // on the left side of the window
             }
         }
+
+        void PfGifStart()
+        {
+            PfGifStop();
+            if (!Motion || pfCard == null && homeCard == null || S("pfBanner", "Line") != "Picture" || !File.Exists(PfGif)) return;
+            try { pfGif = GifPlayer.Start(PfGif, (int)PfWidth, 128, win.Dispatcher, f => { if (pfGifBrush != null) pfGifBrush.ImageSource = f; }); pfGif.Pause(pfQuiet); } catch (Exception) { pfGif = null; } // the still picture stays
+        }
+        bool pfQuiet;
+        void PfRest(bool quiet) { pfQuiet = quiet; if (pfGif != null) pfGif.Pause(quiet); if (pfCard != null) PfDraw(); HomeCard(); }
+        void PfGifStop() { if (pfGif != null) { pfGif.Stop(); pfGif = null; } }
 
         static ImageSource PfLoadBanner()
         {
@@ -277,11 +296,17 @@ namespace Pulse
         {
             if (pfCard == null) return;
             var pc = Settings.Get("pfPc") != "1" ? null : new[] { "InfoGPU", "InfoCPU", "InfoRAM" }.Select(f => E<TextBlock>(f).Text.Trim()).Where(x => x.Length > 1).ToArray();
-            PfPaint(pfCard, S("avatarDisplay", "Gamer"), S("pfStatus", ""), S("pfBio", ""), S("pfPlays", ""), PfColor, S("pfBanner", "Line"), avatarImg, pfBannerImg, pc, PfStyle.Mine, Motion);
+            PfPaint(pfCard, S("avatarDisplay", "Gamer"), S("pfStatus", ""), S("pfBio", ""), S("pfPlays", ""), PfColor, S("pfBanner", "Line"), avatarImg, pfBannerImg, pc, PfStyle.Mine, Motion && !pfQuiet);
+            PfGifTo(pfCard);
+        }
+        void PfGifTo(Border card)
+        {
+            pfGifBrush = S("pfBanner", "Line") == "Picture" ? ((((Grid)card.Child).Children[0] as StackPanel).Children[0] as Border).Background as ImageBrush : null; // the GIF paints here
+            if (pfGifBrush == null) PfGifStop(); else if (pfGif == null) PfGifStart(); else if (pfGif.Now != null) pfGifBrush.ImageSource = pfGif.Now;
         }
 
         /// Paints a card: yours, or that of a friend in the chat. Everything is plain text, whatever someone typed.
-        void PfPaint(Border card, string name, string status, string bio, string plays, string color, string banner, ImageSource pic, ImageSource bannerPic, string[] pc, PfStyle look, bool moves)
+        void PfPaint(Border card, string name, string status, string bio, string plays, string color, string banner, ImageSource pic, ImageSource bannerPic, string[] pc, PfStyle look, bool moves, bool small = false)
         {
             Color col; if (!Theme.TryParse(color, out col)) col = Theme.C(PfColors[0]);
             if (name == "") name = "Gamer";
@@ -306,7 +331,7 @@ namespace Pulse
             }
             var deco = PfDeco(look.Deco, 82, col, moves); if (deco != null) face.Children.Add(deco);
             body.Children.Add(face);
-            body.Children.Add(PfNameBlock(name, look, 25, col, look.Deco == "wings" || look.Deco == "spikes" ? 14 : 8));
+            body.Children.Add(PfNameBlock(name, look, small ? 22 : 25, col, look.Deco == "wings" || look.Deco == "spikes" ? 14 : 8, moves));
             if (status != "") { var t = PfText(status, 14, soft, false, 1); t.Foreground = new SolidColorBrush(PfReadable(col)); body.Children.Add(t); }
             if (bio != "") { var t = PfText(bio, 14, soft, false, 12); t.LineHeight = 21; body.Children.Add(t); }
             if (plays != "") { body.Children.Add(PfText("Plays", 12.5, mute, false, 14)); body.Children.Add(PfText(plays, 14, ink, false, 1)); }
@@ -317,10 +342,11 @@ namespace Pulse
             }
             var brand = PfText("Quillion", 12.5, mute, false, 18);
             brand.HorizontalAlignment = HorizontalAlignment.Right;
-            body.Children.Add(brand);
+            if (!small) body.Children.Add(brand);
 
             var all = new StackPanel();
-            all.Children.Add(PfBanner(col, banner, bannerPic));
+            var top = PfBanner(col, banner, bannerPic); if (small) top.Height = 100;
+            all.Children.Add(top);
             all.Children.Add(body);
             card.Background = back;
             card.CornerRadius = new CornerRadius(16);
@@ -335,7 +361,7 @@ namespace Pulse
                     var fx = PfEffect(look.Fx, over.ActualWidth, over.ActualHeight, col, moves, 16); if (fx != null) over.Children.Add(fx);
                 };
             }
-            var frame = PfFrame(look.Frame, 16, 1, col, second); if (frame != null) layers.Children.Add(frame);
+            var frame = PfFrame(look.Frame, 16, 1, col, second, moves); if (frame != null) layers.Children.Add(frame);
             card.Child = layers;
         }
 
@@ -370,15 +396,58 @@ namespace Pulse
         BitmapSource PfRender()
         {
             pfCard.UpdateLayout();
-            const double scale = 2;
+            const double scale = 2; // exactly the card: a wing that sticks out must not move the rest
             var dv = new DrawingVisual();
-            using (var dc = dv.RenderOpen()) dc.DrawRectangle(new VisualBrush(pfCard) { Stretch = Stretch.Fill }, null, new Rect(0, 0, pfCard.ActualWidth, pfCard.ActualHeight));
+            using (var dc = dv.RenderOpen()) dc.DrawRectangle(new VisualBrush(pfCard) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, pfCard.ActualWidth, pfCard.ActualHeight) }, null, new Rect(0, 0, pfCard.ActualWidth, pfCard.ActualHeight));
             var bmp = new RenderTargetBitmap((int)Math.Ceiling(pfCard.ActualWidth * scale), (int)Math.Ceiling(pfCard.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
             bmp.Render(dv);
             bmp.Freeze();
             return bmp;
         }
         void PfTiny(string dir, string name) { using (var fs = File.Create(System.IO.Path.Combine(dir, name + ".png"))) using (var ms = PfPng(PfRender())) ms.CopyTo(fs); }
+        // ------------------------------------------------------------ only for --stresstest
+        /// Does one random thing on the Profile page. Never the buttons that open a window, use the internet or the clipboard.
+        string PfPoke(Random rnd)
+        {
+            var edit = E<StackPanel>("PfEdit"); int what = rnd.Next(100);
+            if (what < 55)
+            {
+                var all = Below(edit).OfType<Button>().Where(b => b.IsEnabled && (b.Style == (Style)win.FindResource("Bare") || PfSets.Any(x => "Look " + x[0] == AutomationProperties.GetName(b)))).ToList();
+                if (all.Count == 0) return "no buttons"; var pick = all[rnd.Next(all.Count)]; string name = AutomationProperties.GetName(pick);
+                pick.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); return "click " + name;
+            }
+            if (what < 78)
+            {
+                var all = Below(edit).OfType<Button>().ToList(); if (all.Count == 0) return "no buttons"; var pick = all[rnd.Next(all.Count)];
+                foreach (var ev in new[] { Mouse.MouseEnterEvent, Mouse.MouseLeaveEvent }) if (ev == Mouse.MouseEnterEvent || rnd.Next(3) > 0) pick.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = ev });
+                return "hover " + AutomationProperties.GetName(pick);
+            }
+            if (what < 86) { PfSet("pfBanner", PfBanners[rnd.Next(PfBanners.Length)][0]); return "banner"; }
+            if (what < 92) { var box = Below(edit).OfType<TextBox>().ToList(); if (box.Count > 0) box[rnd.Next(box.Count)].Text = new string("aW #<>\u00e9\u6f22 1"[rnd.Next(10)], rnd.Next(60)); return "type"; }
+            if (what < 95) { PfRender(); return "picture of the card"; }
+            if (what < 97) { PfRest(!pfQuiet); return "rest"; }
+            E<ScrollViewer>("PageProfile").ScrollToVerticalOffset(rnd.Next(3000)); return "scroll Profile";
+        }
+
+        /// What the card costs: with everything moving, at rest, and on another page.
+        void PfCost(StringBuilder sb)
+        {
+            Func<double, double> cpu = secs =>
+            {
+                var f = new DispatcherFrame(); var t = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromSeconds(secs) }; t.Tick += (o, e) => { t.Stop(); f.Continue = false; };
+                using (var p = Process.GetCurrentProcess()) { var a = p.TotalProcessorTime; var w = Stopwatch.StartNew(); t.Start(); Dispatcher.PushFrame(f); p.Refresh(); return (p.TotalProcessorTime - a).TotalSeconds / w.Elapsed.TotalSeconds / Environment.ProcessorCount * 100; }
+            };
+            Action<string, string, string> say = (name, deco, fx) =>
+            {
+                E<RadioButton>("NavProfile").IsChecked = true; Settings.SetMem("pfDeco", deco); Settings.SetMem("pfFx", fx); Settings.SetMem("pfName", "chrome"); Settings.SetMem("pfFrame", "chrome"); Settings.SetMem("pfBanner", "Picture"); PfRest(false); cpu(4);
+                Trace("cost " + name); string dir = System.IO.Path.GetDirectoryName(traceFile), pic = "move_" + deco; PfTiny(dir, pic + "1"); sb.AppendLine("COST " + name + ": " + cpu(6).ToString("0.00") + "% moving, GIF frames " + (pfGif == null ? 0 : pfGif.Count)); PfTiny(dir, pic + "2");
+            };
+            say("crown + sparks", "crown", "sparks"); say("wings + petals", "wings", "petals"); say("blossom + sword", "blossom", "blade"); say("chrome + code", "chrome", "code");
+            PfRest(true); cpu(1); sb.AppendLine("COST at rest: " + cpu(6).ToString("0.00") + "%"); PfRest(false);
+            E<RadioButton>("NavDashboard").IsChecked = true; cpu(2); sb.AppendLine("COST Home with your card: " + cpu(6).ToString("0.00") + "%");
+            GC.Collect(); GC.WaitForPendingFinalizers(); sb.AppendLine("COST managed memory left: " + Bytes(GC.GetTotalMemory(true)));
+        }
+
         static MemoryStream PfPng(BitmapSource b) { var ms = new MemoryStream(); var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(b)); enc.Save(ms); ms.Position = 0; return ms; }
         void PfTell(string text, bool bad) { if (pfSay == null) return; pfSay.Text = text; if (bad) pfSay.Foreground = Brush("#F5A524"); else Themed(pfSay, TextBlock.ForegroundProperty, "SubText"); }
 
@@ -442,7 +511,7 @@ namespace Pulse
                 box("Name").Text = "Milo"; box("Status").Text = "Ranked tonight, who joins?"; box("Games you play").Text = "Fortnite, Rocket League, Minecraft";
                 box("Bio").Text = "Laptop player from the couch.\r\nLooking for a calm squad in the evening."; wait(0.3);
                 ok("card follows what you type", says("Milo") && says("Ranked tonight") && says("couch. Looking"));
-                ok("menu shows the name and status", E<TextBlock>("SideName").Text == "Milo" && E<TextBlock>("SideSub").Text.StartsWith("Ranked"));
+                ok("menu shows the name and status", E<TextBlock>("SideName").Text == "Milo" && E<TextBlock>("SideSub").Text.StartsWith(curGame != null ? "Playing" : "Ranked"));
                 Shot("pf_line");
                 string pic = System.IO.Path.Combine(dir, "face.png");
                 if (File.Exists(pic)) { Avatar.SetCustom(pic); Settings.SetMem("avatarSrc", "Custom"); LoadAvatarUi(); wait(0.2); ok("avatar on the card", avatarImg != null); }
@@ -459,7 +528,7 @@ namespace Pulse
                 box("Name").Text = "Milo"; box("Bio").Text = "Laptop player from the couch. Looking for a calm squad in the evening.";
                 click("None"); ok("None only removes the picture", avatarImg == null && says("Milo"));
                 if (File.Exists(pic)) { Avatar.SetCustom(pic); Settings.SetMem("avatarSrc", "Custom"); LoadAvatarUi(); }
-                go("Dashboard"); ok("nothing stays after leaving", pfCard == null && E<StackPanel>("PfLeft").Children.Count == 0); Shot("pf_dashboard");
+                go("Dashboard"); ok("Home shows your card, and no chat when you are not in it", homeCard != null && homeChat.Children.Count == 0); ok("nothing stays after leaving", pfCard == null && E<StackPanel>("PfLeft").Children.Count == 0); Shot("pf_dashboard");
                 go("Settings"); Shot("pf_settings"); go("Profile"); ok("everything is still there", says("Milo") && says("RTX"));
                 foreach (var vr in new[] { new[] { "Top", "Pop", "Ocean" }, new[] { "Compact", "Terminal", "Toxic" } })
                 {
@@ -472,7 +541,9 @@ namespace Pulse
                 Settings.SetMem("pfBanner", "Line"); Settings.SetMem("pfPc", null); PfDraw(); pfCard.UpdateLayout(); double tall = pfCard.ActualHeight;
                 foreach (var x in PfSets) { click("Look " + x[0]); page.ScrollToVerticalOffset(0); Shot("look_" + x[0]); PfTiny(dir, "card_" + x[0]); ok("look " + x[0], PfStyle.Mine.Deco == x[1] && pfCard.ActualHeight >= tall - 30 && pfCard.ActualHeight < tall + 40); }
                 int parts = 0; foreach (var set in new[] { PfDecos, PfEffects, PfFrames, PfPlates, PfNameStyles }) foreach (var x in set) { string key = set == PfDecos ? "pfDeco" : set == PfEffects ? "pfFx" : set == PfFrames ? "pfFrame" : set == PfPlates ? "pfPlate" : "pfName"; Settings.SetMem(key, x[0] == "" ? null : x[0]); PfDraw(); PfSide(); pfCard.UpdateLayout(); parts++; }
-                ok(parts + " parts are drawn", true); click("Look Owner"); ok("style text", PfStyle.Mine.ToString() == "crown.chrome.sparks.chrome.crown.0a0a0c" && PfStyle.Parse(PfStyle.Mine.ToString()).ToString() == PfStyle.Mine.ToString()); ok("odd style text is harmless", PfStyle.Parse("a.b").Deco == "" && PfStyle.Parse(null).Name == "");
+                ok(parts + " parts are drawn", true);
+                foreach (var x in PfDecos) { Settings.SetMem("pfDeco", x[0] == "" ? null : x[0]); PfDraw(); var shot = PfRender(); var px = new byte[4]; bool full = true; foreach (int at in new[] { 1, shot.PixelWidth - 3 }) { shot.CopyPixels(new Int32Rect(at, shot.PixelHeight / 2, 1, 1), px, 4, 0); full &= px[3] > 250; } if (!full) ok("the picture is exactly the card, with " + x[1], false); }
+                ok("pictures have no empty edge", true); click("Look Owner"); ok("style text", PfStyle.Mine.ToString() == "crown.chrome.sparks.chrome.crown.0a0a0c" && PfStyle.Parse(PfStyle.Mine.ToString()).ToString() == PfStyle.Mine.ToString()); ok("odd style text is harmless", PfStyle.Parse("a.b").Deco == "" && PfStyle.Parse(null).Name == "");
                 var dress = Below(page).OfType<TextBlock>().First(t => t.Text == "Dress it up"); page.ScrollToVerticalOffset(dress.TranslatePoint(new Point(0, 0), (UIElement)page.Content).Y - 20); wait(0.3); Shot("pf_tiles");
                 foreach (var k in new[] { "pfDeco", "pfName", "pfFx", "pfFrame", "pfPlate", "pfColor2" }) Settings.SetMem(k, null); PfDraw(); PfSide();
                 // separate overlays: two parts in one corner stand under each other, and none of them stays behind

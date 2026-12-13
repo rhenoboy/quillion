@@ -68,11 +68,13 @@ namespace Pulse
                 ok("text is never a link to something else", Below(page).OfType<TextBlock>().SelectMany(t => t.Inlines.OfType<Hyperlink>()).Any(h => ((Run)h.Inlines.FirstInline).Text == "https://quillion-optimizer.pages.dev"));
 
                 go("Dashboard"); ask("send", J.New("id", miloId, "cid", NewId(), "text", "you there?")); ok("unread in the menu", until(() => ChatUnread == 1 && ((string)E<RadioButton>("GrpChat").Content ?? "").Contains("1"))); ok("the page is thrown away", page.Children.Count == 0);
+                var home = E<Grid>("HomeYou"); ok("Home shows the card and the new message", homeCard != null && saysIn(home, "Milo") && until(() => saysIn(home, "you there?"))); E<ScrollViewer>("PageDashboard").ScrollToBottom(); Shot("chat_home");
+                win.Width = 900; wait(0.4); ok("small window: the chat is under the card", Grid.GetRow(homeChat) == 1); Shot("chat_home_small"); win.Width = 1260; wait(0.3);
                 ok("small message pops up", chatNews != null); if (chatNews != null) shotOf(chatNews, "chat_toast");
                 ChatPopToggle(); ok("chat over the game opens", chatPop != null && until(() => saysIn(chatPop, "you there?"))); if (chatPop != null) { chatPopIn.Text = "coming, one sec"; wait(0.2); shotOf(chatPop, "chat_pop"); }
                 string last = chatPopIn.Text; ChatPopClose(); ChatSend(samId, last); ok("answer from the popup arrives", until(() => heard.Any(d => J.Str(d, "ev") == "message" && J.Str(J.Obj(d, "m"), "text") == last)));
 
-                go("Chat"); wait(0.5); ok("conversation is back", says("coming, one sec")); click("Profile"); ok("profile of a friend", until(() => says("Night owl"))); ok("friend keeps their look", J.Str(chatFriends[0], "look").StartsWith("wings.")); Shot("chat_profile");
+                go("Dashboard"); clickIn(home, "Sam"); wait(0.5); ok("a friend on Home opens the conversation", curPage == "Chat" && chatWith == samId && homeCard == null); ok("conversation is back", says("coming, one sec")); click("Profile"); ok("profile of a friend", until(() => says("Night owl"))); ok("friend keeps their look", J.Str(chatFriends[0], "look").StartsWith("wings.")); Shot("chat_profile");
                 click("Your chat settings"); Shot("chat_me"); click("Invisible"); ok("invisible is offline for Sam", until(() => heard.Any(d => J.Str(d, "ev") == "presence" && J.Str(d, "state") == "off"))); click("Online");
                 box("Username").Text = "a b"; click("Save"); ok("odd username is explained", until(() => says("2 to 20 letters")));
 

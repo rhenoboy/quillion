@@ -73,68 +73,114 @@ namespace Pulse
         static void Flower(DrawingGroup d, double x, double y, double scale, Color c, double turn) { for (int i = 0; i < 5; i++) Add(d, Solid(i % 2 == 0 ? c : Theme.Lerp(c, Colors.White, 0.25)), null, 0, Moved(PetalShape, x, y, scale, turn + i * 72)); Add(d, Solid(Theme.C("#FFE9A8")), null, 0, new EllipseGeometry(new Point(x, y), 1.8 * scale, 1.8 * scale)); }
 
         // ------------------------------------------------------------ around the avatar
-        /// Drawn on 100 x 100 with the avatar as a circle of 72 in the middle. Lies on top of the avatar and never moves anything.
-        FrameworkElement PfDeco(string id, double avatar, Color c, bool moves)
+        /// One layer of a decoration, with how it moves: "" stands still.
+        class Layer { public ImageSource Pic; public string Move; public Point Middle; public double Wait; }
+        static readonly Dictionary<string, List<Layer>> pfLayers = new Dictionary<string, List<Layer>>(); // drawn once, used by every avatar that wears it
+
+        static List<Layer> PfLayers(string id, Color c)
         {
-            var d = new DrawingGroup(); d.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 100, 100)))); // keeps the size
-            var mid = new Point(50, 50); bool turns = false;
+            string key = id + c; List<Layer> l;
+            if (pfLayers.TryGetValue(key, out l)) return l;
+            if (pfLayers.Count > 60) pfLayers.Clear();
+            l = new List<Layer>(); var mid = new Point(50, 50);
+            // every layer is 140 x 140 around the middle of the avatar (a circle of 72), so nothing has to be measured
+            Action<string, Point, double, Action<DrawingGroup>> put = (move, at, wait, draw) =>
+            {
+                var d = new DrawingGroup(); var all = new RectangleGeometry(new Rect(-20, -20, 140, 140)); d.Children.Add(new GeometryDrawing(Brushes.Transparent, null, all)); draw(d);
+                d.ClipGeometry = all; var pic = new DrawingImage(d); pic.Freeze(); l.Add(new Layer { Pic = pic, Move = move, Middle = at, Wait = wait });
+            };
             switch (id)
             {
                 case "chrome":
-                    Add(d, null, Metal(0.6), 4.5, new EllipseGeometry(mid, 38.5, 38.5));
-                    Add(d, null, Metal(2.4), 1.6, new EllipseGeometry(mid, 44, 41, new RotateTransform(28, 50, 50))); Add(d, null, Metal(1.2), 1.2, new EllipseGeometry(mid, 41.5, 45, new RotateTransform(-20, 50, 50)));
-                    Add(d, Brushes.White, null, 0, Moved(StarShape, 22, 16, 0.95, 0)); Add(d, Brushes.White, null, 0, Moved(StarShape, 85, 74, 0.65, 0)); Add(d, Brushes.White, null, 0, Moved(StarShape, 81, 18, 0.4, 0));
+                    put("spin", mid, 0, d => { Add(d, null, Metal(0.6), 4.5, new EllipseGeometry(mid, 38.5, 38.5)); Add(d, null, Metal(2.4), 1.6, new EllipseGeometry(mid, 44, 41, new RotateTransform(28, 50, 50))); });
+                    put("back", mid, 0, d => Add(d, null, Metal(1.2), 1.2, new EllipseGeometry(mid, 41.5, 45, new RotateTransform(-20, 50, 50))));
+                    put("twinkle", new Point(22, 16), 0, d => Add(d, Brushes.White, null, 0, Moved(StarShape, 22, 16, 0.95, 0))); put("twinkle", new Point(85, 74), 0.9, d => Add(d, Brushes.White, null, 0, Moved(StarShape, 85, 74, 0.65, 0))); put("twinkle", new Point(81, 18), 1.6, d => Add(d, Brushes.White, null, 0, Moved(StarShape, 81, 18, 0.45, 0)));
                     break;
                 case "crown":
-                    Add(d, null, Metal(0.8), 2.6, new EllipseGeometry(mid, 37.3, 37.3));
-                    Add(d, Metal(0.3), Solid(Theme.C("#2A3038")), 1, Moved(CrownShape, 31, 11, 1.06, -22));
-                    foreach (var p in new[] { new[] { -24.0, -9 }, new[] { 0.0, -16 }, new[] { 24.0, -9 } }) { var m = new TransformGroup(); m.Children.Add(new ScaleTransform(1.06, 1.06)); m.Children.Add(new RotateTransform(-22)); m.Children.Add(new TranslateTransform(31, 11)); Add(d, Brushes.White, Solid(Theme.C("#2A3038")), 0.6, new EllipseGeometry(m.Transform(new Point(p[0], p[1])), 2.6, 2.6)); }
-                    Add(d, Solid(c), null, 0, Moved("M0,-4 L3,0 L0,4 L-3,0 Z", 33, 16, 1.25, -22)); Add(d, Solid(c), null, 0, Moved("M0,-3 L2.200,0 L0,3 L-2.200,0 Z", 21, 20.5, 1.1, -22)); Add(d, Solid(c), null, 0, Moved("M0,-3 L2.200,0 L0,3 L-2.200,0 Z", 45, 11.2, 1.1, -22));
+                    put("", mid, 0, d => Add(d, null, Metal(0.8), 2.6, new EllipseGeometry(mid, 37.3, 37.3)));
+                    put("bob", new Point(36, 24), 0, d =>
+                    {
+                        Add(d, Metal(0.3), Solid(Theme.C("#2A3038")), 1, Moved(CrownShape, 31, 11, 1.06, -22));
+                        foreach (var p in new[] { new Point(-24, -9), new Point(0, -16), new Point(24, -9) }) { var m = new TransformGroup(); m.Children.Add(new ScaleTransform(1.06, 1.06)); m.Children.Add(new RotateTransform(-22)); m.Children.Add(new TranslateTransform(31, 11)); Add(d, Brushes.White, Solid(Theme.C("#2A3038")), 0.6, new EllipseGeometry(m.Transform(p), 2.8, 2.8)); }
+                        Add(d, Solid(c), null, 0, Moved("M0,-4 L3,0 L0,4 L-3,0 Z", 33, 16, 1.25, -22)); Add(d, Solid(c), null, 0, Moved("M0,-3 L2.2,0 L0,3 L-2.2,0 Z", 21, 20.5, 1.1, -22)); Add(d, Solid(c), null, 0, Moved("M0,-3 L2.2,0 L0,3 L-2.2,0 Z", 45, 11.2, 1.1, -22));
+                    });
+                    put("twinkle", new Point(47, -4), 0.6, d => Add(d, Brushes.White, null, 0, Moved(StarShape, 47, -4, 0.5, 0)));
                     break;
                 case "wings":
                     foreach (int side in new[] { 1, -1 })
-                        for (int i = 0; i < 6; i++)
+                        put(side > 0 ? "flap" : "flapback", new Point(side > 0 ? 80 : 20, 64), 0, d =>
                         {
-                            var t = new TransformGroup(); t.Children.Add(new ScaleTransform(1.02 - i * 0.11, 1.02 - i * 0.11)); t.Children.Add(new RotateTransform(-18 + i * 21)); t.Children.Add(new TranslateTransform(76 - i * 1.2, 50 + i * 5.2)); if (side < 0) t.Children.Add(new ScaleTransform(-1, 1, 50, 50));
-                            var g = Geometry.Parse(FeatherShape).Clone(); g.Transform = t; Add(d, Solid(Theme.Lerp(Colors.White, Theme.C("#7C8592"), i * 0.13)), Solid(Theme.C("#2B3138")), 0.7, g);
-                        }
-                    Add(d, null, Metal(1.5), 2.4, new EllipseGeometry(mid, 37.2, 37.2));
+                            for (int k = 0; k < 6; k++)
+                            {
+                                var t = new TransformGroup(); t.Children.Add(new ScaleTransform(1.02 - k * 0.11, 1.02 - k * 0.11)); t.Children.Add(new RotateTransform(-18 + k * 21)); t.Children.Add(new TranslateTransform(76 - k * 1.2, 50 + k * 5.2)); if (side < 0) t.Children.Add(new ScaleTransform(-1, 1, 50, 50));
+                                var g = Geometry.Parse(FeatherShape).Clone(); g.Transform = t; Add(d, Solid(Theme.Lerp(Colors.White, Theme.C("#7C8592"), k * 0.13)), Solid(Theme.C("#2B3138")), 0.7, g);
+                            }
+                        });
+                    put("", mid, 0, d => Add(d, null, Metal(1.5), 2.4, new EllipseGeometry(mid, 37.2, 37.2)));
                     break;
                 case "spikes":
-                    for (int i = 0; i < 28; i++) Add(d, i % 2 == 0 ? Metal(0.7) : Solid(Theme.C("#4B535E")), null, 0, Moved(i % 2 == 0 ? "M-3.600,0 L0,-12 L3.600,0 Z" : "M-2.800,0 L0,-7 L2.800,0 Z", 50 + Math.Sin(i * Math.PI / 14) * 36.5, 50 - Math.Cos(i * Math.PI / 14) * 36.5, 1, i * 360.0 / 28));
-                    Add(d, null, Metal(0.6), 3, new EllipseGeometry(mid, 37.4, 37.4));
+                    put("slow", mid, 0, d => { for (int k = 0; k < 28; k++) Add(d, k % 2 == 0 ? Metal(0.7) : Solid(Theme.C("#4B535E")), null, 0, Moved(k % 2 == 0 ? "M-3.6,0 L0,-12 L3.6,0 Z" : "M-2.8,0 L0,-7 L2.8,0 Z", 50 + Math.Sin(k * Math.PI / 14) * 36.5, 50 - Math.Cos(k * Math.PI / 14) * 36.5, 1, k * 360.0 / 28)); });
+                    put("", mid, 0, d => Add(d, null, Metal(0.6), 3, new EllipseGeometry(mid, 37.4, 37.4)));
                     break;
                 case "frames": // the frame time line, bent into a ring
+                    put("slow", mid, 0, d =>
                     {
                         var f = new StreamGeometry();
-                        using (var o = f.Open()) for (int i = 0; i <= 120; i++) { double a = i * Math.PI / 60, calm = Math.Pow(Math.Max(0, Math.Sin(a / 2)), 3), r = 41 + (Rnd(i % 120) - 0.5) * 13 * calm; var p = new Point(50 + Math.Cos(a) * r, 50 + Math.Sin(a) * r); if (i == 0) o.BeginFigure(p, false, true); else if (i < 120) o.LineTo(p, true, true); }
+                        using (var w = f.Open()) for (int k = 0; k < 120; k++) { double a = k * Math.PI / 60, calm = Math.Pow(Math.Max(0, Math.Sin(a / 2)), 3), q = 41 + (Rnd(k) - 0.5) * 13 * calm; var p = new Point(50 + Math.Cos(a) * q, 50 + Math.Sin(a) * q); if (k == 0) w.BeginFigure(p, false, true); else w.LineTo(p, true, true); }
                         Add(d, null, Solid(c), 2.4, f);
-                    }
+                    });
                     break;
                 case "orbit":
-                    Add(d, null, Solid(Color.FromArgb(0x70, c.R, c.G, c.B)), 1.2, new EllipseGeometry(mid, 43, 43));
-                    Add(d, Solid(c), null, 0, new EllipseGeometry(new Point(93, 50), 4.2, 4.2)); Add(d, Brushes.White, null, 0, new EllipseGeometry(new Point(50 - 43 * 0.5, 50 + 43 * 0.866), 2.6, 2.6)); Add(d, Solid(c), null, 0, new EllipseGeometry(new Point(50 - 43 * 0.5, 50 - 43 * 0.866), 1.8, 1.8)); turns = true;
+                    put("", mid, 0, d => Add(d, null, Solid(Color.FromArgb(0x70, c.R, c.G, c.B)), 1.2, new EllipseGeometry(mid, 43, 43)));
+                    put("spin", mid, 0, d => { Add(d, Solid(c), null, 0, new EllipseGeometry(new Point(93, 50), 4.2, 4.2)); Add(d, Solid(c), null, 0, new EllipseGeometry(new Point(28.5, 12.8), 1.8, 1.8)); });
+                    put("back", mid, 0, d => Add(d, Brushes.White, null, 0, new EllipseGeometry(new Point(28.5, 87.2), 2.6, 2.6)));
                     break;
                 case "blossom":
-                    Add(d, null, Solid(Theme.C("#4A3B37")), 2.6, Geometry.Parse("M14,74 C6,52 10,28 30,14 C40,8 52,7 62,10")); Add(d, null, Solid(Theme.C("#4A3B37")), 1.6, Geometry.Parse("M12,44 C6,40 4,34 4,28 M34,12 C34,7 37,4 41,2 M88,64 C86,76 78,86 66,90"));
-                    var pink = Theme.C("#FF9AC8"); Flower(d, 14, 40, 0.75, pink, 10); Flower(d, 30, 14, 0.95, pink, 40); Flower(d, 47, 8, 0.6, pink, 0); Flower(d, 12, 62, 0.55, pink, 25); Flower(d, 86, 70, 0.7, pink, 15); Flower(d, 74, 86, 0.5, pink, 50);
+                    var pink = Theme.C("#FF9AC8");
+                    put("sway", new Point(14, 74), 0, d => { Add(d, null, Solid(Theme.C("#4A3B37")), 2.6, Geometry.Parse("M14,74 C6,52 10,28 30,14 C40,8 52,7 62,10")); Add(d, null, Solid(Theme.C("#4A3B37")), 1.6, Geometry.Parse("M12,44 C6,40 4,34 4,28 M34,12 C34,7 37,4 41,2")); Flower(d, 14, 40, 0.75, pink, 10); Flower(d, 30, 14, 0.95, pink, 40); Flower(d, 47, 8, 0.6, pink, 0); Flower(d, 12, 62, 0.55, pink, 25); });
+                    put("swayback", new Point(80, 78), 0.7, d => { Add(d, null, Solid(Theme.C("#4A3B37")), 1.6, Geometry.Parse("M88,64 C86,76 78,86 66,90")); Flower(d, 86, 70, 0.7, pink, 15); Flower(d, 74, 86, 0.5, pink, 50); });
+                    put("drop", new Point(30, 14), 0, d => Add(d, Solid(Theme.Lerp(pink, Colors.White, 0.3)), null, 0, Moved(PetalShape, 30, 18, 0.6, 30)));
                     break;
                 case "horns":
-                    foreach (int side in new[] { 1, -1 }) { var g = Geometry.Parse("M66,20 C76,14 82,6 80,-4 C92,6 92,24 80,33 Z").Clone(); if (side < 0) g.Transform = new ScaleTransform(-1, 1, 50, 50); Add(d, new LinearGradientBrush(Theme.Lerp(c, Colors.White, 0.35), Theme.Lerp(c, Colors.Black, 0.6), 90), Solid(Theme.Lerp(c, Colors.Black, 0.75)), 1, g); }
-                    Add(d, null, Solid(Theme.Lerp(c, Colors.Black, 0.35)), 3, new EllipseGeometry(mid, 37.4, 37.4));
+                    put("", mid, 0, d =>
+                    {
+                        foreach (int side in new[] { 1, -1 }) { var g = Geometry.Parse("M66,20 C76,14 82,6 80,-4 C92,6 92,24 80,33 Z").Clone(); if (side < 0) g.Transform = new ScaleTransform(-1, 1, 50, 50); Add(d, new LinearGradientBrush(Theme.Lerp(c, Colors.White, 0.35), Theme.Lerp(c, Colors.Black, 0.6), 90), Solid(Theme.Lerp(c, Colors.Black, 0.75)), 1, g); }
+                        Add(d, null, Solid(Theme.Lerp(c, Colors.Black, 0.35)), 3, new EllipseGeometry(mid, 37.4, 37.4));
+                    });
+                    put("glow", mid, 0, d => Add(d, null, Solid(Theme.Lerp(c, Colors.White, 0.25)), 2, new EllipseGeometry(mid, 38.6, 38.6)));
                     break;
-                default: return null;
             }
-            d.ClipGeometry = new RectangleGeometry(new Rect(-12, -12, 124, 124)); d.Freeze();
-            double k = avatar / 72, size = d.Bounds.Width * k;
-            var img = new Image { Source = new DrawingImage(d), Width = size, Height = d.Bounds.Height * k, Stretch = Stretch.Fill, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            // the picture can stick out on one side (a crown does): put the middle of the avatar back in the middle
-            double dx = (d.Bounds.X + d.Bounds.Width / 2 - 50) * k, dy = (d.Bounds.Y + d.Bounds.Height / 2 - 50) * k;
-            var move = new TransformGroup(); var spin = new RotateTransform(0, size / 2 - dx, img.Height / 2 - dy); move.Children.Add(spin); move.Children.Add(new TranslateTransform(dx, dy)); img.RenderTransform = move;
-            if (turns && moves) spin.BeginAnimation(RotateTransform.AngleProperty, Forever(0, 360, 14, 0));
-            // bigger than its place, without pushing anything aside
-            var c2 = new Grid { Width = avatar, Height = avatar, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            img.Margin = new Thickness(-(size - avatar) / 2, -(img.Height - avatar) / 2, -(size - avatar) / 2, -(img.Height - avatar) / 2); c2.Children.Add(img); return c2;
+            return pfLayers[key] = l;
+        }
+
+        /// Lies on top of the avatar and never moves anything next to it.
+        FrameworkElement PfDeco(string id, double avatar, Color c, bool moves)
+        {
+            var l = PfLayers(id, c); if (l.Count == 0) return null;
+            double k = avatar / 72, size = 140 * k, edge = -(size - avatar) / 2;
+            var all = new Grid { Width = avatar, Height = avatar, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            foreach (var x in l)
+            {
+                var img = new Image { Source = x.Pic, Width = size, Height = size, Stretch = Stretch.Fill, Margin = new Thickness(edge) };
+                all.Children.Add(img); if (moves && x.Move != "") PfMove(img, x, k);
+            }
+            return all;
+        }
+
+        static void PfMove(Image img, Layer x, double k)
+        {
+            double cx = (x.Middle.X + 20) * k, cy = (x.Middle.Y + 20) * k;
+            Func<double, double, double, DoubleAnimation> swing = (from, to, secs) => { var a = new DoubleAnimation(from, to, TimeSpan.FromSeconds(secs)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, BeginTime = TimeSpan.FromSeconds(-x.Wait), EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } }; Timeline.SetDesiredFrameRate(a, 30); return a; };
+            switch (x.Move)
+            {
+                case "spin": case "back": case "slow": { var t = new RotateTransform(0, cx, cy); img.RenderTransform = t; t.BeginAnimation(RotateTransform.AngleProperty, Forever(0, x.Move == "back" ? -360 : 360, x.Move == "slow" ? 40 : x.Move == "back" ? 17 : 12, 0)); break; }
+                case "flap": case "flapback": { double s = x.Move == "flap" ? 1 : -1; var t = new RotateTransform(0, cx, cy); img.RenderTransform = t; t.BeginAnimation(RotateTransform.AngleProperty, swing(-5 * s, 8 * s, 1.7)); break; }
+                case "sway": case "swayback": { double s = x.Move == "sway" ? 1 : -1; var t = new RotateTransform(0, cx, cy); img.RenderTransform = t; t.BeginAnimation(RotateTransform.AngleProperty, swing(-2.2 * s, 2.2 * s, 2.6)); break; }
+                case "bob": { var g = new TransformGroup(); var t = new RotateTransform(0, cx, cy); var m = new TranslateTransform(); g.Children.Add(t); g.Children.Add(m); img.RenderTransform = g; t.BeginAnimation(RotateTransform.AngleProperty, swing(-3, 3, 2.2)); m.BeginAnimation(TranslateTransform.YProperty, swing(0.6 * k, -2.2 * k, 1.6)); break; }
+                case "twinkle": { var t = new ScaleTransform(1, 1, cx, cy); img.RenderTransform = t; t.BeginAnimation(ScaleTransform.ScaleXProperty, swing(0.25, 1.15, 1.1)); t.BeginAnimation(ScaleTransform.ScaleYProperty, swing(0.25, 1.15, 1.1)); img.BeginAnimation(UIElement.OpacityProperty, swing(0.15, 1, 1.1)); break; }
+                case "glow": img.BeginAnimation(UIElement.OpacityProperty, swing(0.1, 1, 1.3)); break;
+                case "drop": { var m = new TranslateTransform(); img.RenderTransform = m; m.BeginAnimation(TranslateTransform.YProperty, Forever(0, 78 * k, 4.5, 0)); m.BeginAnimation(TranslateTransform.XProperty, swing(-5 * k, 5 * k, 1.2)); var f = Forever(1, 0, 4.5, 0); f.EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }; img.BeginAnimation(UIElement.OpacityProperty, f); break; }
+            }
         }
 
         static DoubleAnimation Forever(double from, double to, double seconds, double ahead)
@@ -161,8 +207,16 @@ namespace Pulse
         }
         static Color PfSecond(PfStyle s, Color c) { Color x; return s.Color2 != "" && Theme.TryParse(s.Color2, out x) ? x : Theme.Lerp(c, Colors.White, 0.65); }
 
-        static FrameworkElement PfNameBlock(string name, PfStyle s, double size, Color c, double top)
+        static FrameworkElement PfNameBlock(string name, PfStyle s, double size, Color c, double top, bool moves = false)
         {
+            if (moves && (s.Name == "chrome" || s.Name == "duo"))
+            {
+                var el = (TextBlock)PfNameBlock(name, s, size, c, top); Color a = PfReadable(c), b = PfReadable(PfSecond(s, c));
+                var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, s.Name == "chrome" ? 0.35 : 0), SpreadMethod = GradientSpreadMethod.Repeat };
+                if (s.Name == "chrome") foreach (var q in new[] { new object[] { "#AEB6C0", 0.0 }, new object[] { "#E9EDF1", 0.2 }, new object[] { "#B9C1CB", 0.42 }, new object[] { "#FFFFFF", 0.5 }, new object[] { "#B9C1CB", 0.58 }, new object[] { "#E9EDF1", 0.8 }, new object[] { "#AEB6C0", 1.0 } }) g.GradientStops.Add(new GradientStop(Theme.C((string)q[0]), (double)q[1]));
+                else { g.GradientStops.Add(new GradientStop(a, 0)); g.GradientStops.Add(new GradientStop(b, 0.5)); g.GradientStops.Add(new GradientStop(a, 1)); }
+                var run = new TranslateTransform(); g.RelativeTransform = run; run.BeginAnimation(TranslateTransform.XProperty, Forever(0, 1, s.Name == "chrome" ? 4 : 6, 0)); el.Foreground = g; return el;
+            }
             if (s.Name == "outline") // letters you can look through
             {
                 var ft = new FormattedText(name, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(new FontFamily(PfFont("")), FontStyles.Normal, FontWeights.Black, FontStretches.Normal), size * 1.06, Brushes.White) { MaxTextWidth = 330 };
@@ -210,21 +264,22 @@ namespace Pulse
         }
 
         // ------------------------------------------------------------ the frame
-        static UIElement PfFrame(string id, double r, double scale, Color c, Color c2)
+        static UIElement PfFrame(string id, double r, double scale, Color c, Color c2, bool moves)
         {
             var light = PfReadable(c); Func<Brush, double, double, Border> ring = (b, t, m) => new Border { BorderBrush = b, BorderThickness = new Thickness(t * scale), CornerRadius = new CornerRadius(Math.Max(0, r - m * scale)), Margin = new Thickness(m * scale), IsHitTestVisible = false };
             switch (id)
             {
                 case "line": return ring(Solid(light), 3, 0);
-                case "chrome": return ring(Metal(0.75), 5, 0);
+                case "chrome": { var m = Metal(0.75); if (moves) { m = m.Clone(); var t = new RotateTransform(0, 0.5, 0.5); m.RelativeTransform = t; t.BeginAnimation(RotateTransform.AngleProperty, Forever(0, 360, 9, 0)); } return ring(m, 5, 0); }
                 case "twin": { var g = new Grid { IsHitTestVisible = false }; g.Children.Add(ring(Solid(light), 3, 0)); g.Children.Add(ring(Solid(PfReadable(c2)), 1.3, 7)); return g; }
-                case "dash": return new Rectangle { Stroke = Solid(light), StrokeThickness = 3 * scale, RadiusX = r, RadiusY = r, StrokeDashArray = new DoubleCollection { 4, 3 }, StrokeDashCap = PenLineCap.Round, Margin = new Thickness(1.5 * scale), IsHitTestVisible = false };
+                case "dash": var dash = new Rectangle { Stroke = Solid(light), StrokeThickness = 3 * scale, RadiusX = r, RadiusY = r, StrokeDashArray = new DoubleCollection { 4, 3 }, StrokeDashCap = PenLineCap.Round, Margin = new Thickness(1.5 * scale), IsHitTestVisible = false }; if (moves) dash.BeginAnimation(Shape.StrokeDashOffsetProperty, Forever(0, -14, 2.4, 0)); return dash;
                 case "key": { var b = ring(Solid(Theme.Lerp(light, Colors.Black, 0.25)), 3, 0); b.BorderThickness = new Thickness(3 * scale, 3 * scale, 3 * scale, 12 * scale); return b; }
                 case "corners":
                     {
                         var g = new Grid { IsHitTestVisible = false, Margin = new Thickness(9 * scale) };
                         foreach (var a in new[] { HorizontalAlignment.Left, HorizontalAlignment.Right }) foreach (var v in new[] { VerticalAlignment.Top, VerticalAlignment.Bottom })
                             g.Children.Add(new Border { Width = 34 * scale, Height = 34 * scale, HorizontalAlignment = a, VerticalAlignment = v, BorderBrush = Solid(light), BorderThickness = new Thickness(a == HorizontalAlignment.Left ? 3 * scale : 0, v == VerticalAlignment.Top ? 3 * scale : 0, a == HorizontalAlignment.Right ? 3 * scale : 0, v == VerticalAlignment.Bottom ? 3 * scale : 0) });
+                        if (moves) { var a = new DoubleAnimation(0.45, 1, TimeSpan.FromSeconds(1.4)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } }; Timeline.SetDesiredFrameRate(a, 20); g.BeginAnimation(UIElement.OpacityProperty, a); }
                         return g;
                     }
             }
@@ -258,41 +313,52 @@ namespace Pulse
                 {
                     var keys = new[] { "pfDeco", "pfName", "pfFx", "pfFrame", "pfPlate", "pfColor2", "pfColor", "pfBanner" };
                     for (int i = 0; i < keys.Length; i++) if (set[i + 1] != null && !(keys[i] == "pfBanner" && S("pfBanner", "") == "Picture")) Settings.SetMem(keys[i], set[i + 1] == "" ? null : set[i + 1]); // your own banner picture stays
-                    PfSet("pfDeco", set[1]); PfSide(); PfEditors();
+                    PfSet("pfDeco", set[1]); PfSide(); PfEditors(); PfPop();
                 });
                 AutomationProperties.SetName(b, "Look " + set[0]); b.Margin = new Thickness(0, 0, 8, 8); b.Padding = new Thickness(16, 8, 16, 8); sets.Children.Add(b);
             }
             p.Children.Add(sets);
-            PfTiles(p, "Avatar decoration", "pfDeco", PfDecos, (id, c, c2) => { var g = new Grid { Width = 40, Height = 40 }; g.Children.Add(PfFaceDot(40, c)); var d = PfDeco(id, 40, c, false); if (d != null) g.Children.Add(d); return g; });
-            PfTiles(p, "Name style", "pfName", PfNameStyles, (id, c, c2) => new Viewbox { MaxWidth = 78, MaxHeight = 30, StretchDirection = StretchDirection.DownOnly, Child = PfNameBlock(S("avatarDisplay", "Gamer"), new PfStyle { Name = id, Color2 = PfStyle.Mine.Color2 }, 19, c, 0) });
-            PfTiles(p, "Nameplate", "pfPlate", PfPlates, (id, c, c2) => new Border { Width = 82, Height = 26, CornerRadius = new CornerRadius(5), Background = PfPlate(id, c, c2) ?? Solid(Theme.C("#262D36")) });
-            PfTiles(p, "Effect", "pfFx", PfEffects, (id, c, c2) => { var g = new Grid { Width = 42, Height = 52, ClipToBounds = true, Background = Solid(Theme.C("#14171C")) }; g.Children.Add(new Border { Height = 14, VerticalAlignment = VerticalAlignment.Top, Background = Solid(c) }); var e = PfEffect(id, 42, 52, c, false, 9); if (e != null) g.Children.Add(e); return g; });
-            PfTiles(p, "Frame", "pfFrame", PfFrames, (id, c, c2) => { var g = new Grid { Width = 48, Height = 52 }; g.Children.Add(new Border { CornerRadius = new CornerRadius(6), Background = Solid(Theme.C("#14171C")) }); var f = PfFrame(id, 6, 0.55, c, c2); if (f != null) g.Children.Add(f); return g; });
+            PfTiles(p, "Avatar decoration", "pfDeco", PfDecos, (id, c, c2, go) => { var g = new Grid { Width = 40, Height = 40 }; g.Children.Add(PfFaceDot(40, c)); var d = PfDeco(id, 40, c, go); if (d != null) g.Children.Add(d); return g; });
+            PfTiles(p, "Name style", "pfName", PfNameStyles, (id, c, c2, go) => new Viewbox { MaxWidth = 78, MaxHeight = 30, StretchDirection = StretchDirection.DownOnly, Child = PfNameBlock(S("avatarDisplay", "Gamer"), new PfStyle { Name = id, Color2 = PfStyle.Mine.Color2 }, 19, c, 0, go) });
+            PfTiles(p, "Nameplate", "pfPlate", PfPlates, (id, c, c2, go) => new Border { Width = 82, Height = 26, CornerRadius = new CornerRadius(5), Background = PfPlate(id, c, c2) ?? Solid(Theme.C("#262D36")) });
+            PfTiles(p, "Effect", "pfFx", PfEffects, (id, c, c2, go) => { var g = new Grid { Width = 42, Height = 52, ClipToBounds = true, Background = Solid(Theme.C("#14171C")) }; g.Children.Add(new Border { Height = 14, VerticalAlignment = VerticalAlignment.Top, Background = Solid(c) }); var e = PfEffect(id, 42, 52, c, go, 9); if (e != null) g.Children.Add(e); return g; });
+            PfTiles(p, "Frame", "pfFrame", PfFrames, (id, c, c2, go) => { var g = new Grid { Width = 48, Height = 52 }; g.Children.Add(new Border { CornerRadius = new CornerRadius(6), Background = Solid(Theme.C("#14171C")) }); var f = PfFrame(id, 6, 0.55, c, c2, go); if (f != null) g.Children.Add(f); return g; });
         }
         static FrameworkElement PfFaceDotShape(double size, Brush fill) { return new Ellipse { Width = size, Height = size, Fill = fill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; }
         FrameworkElement PfFaceDot(double size, Color c) { return PfFaceDotShape(size, avatarImg != null ? (Brush)new ImageBrush(avatarImg) { Stretch = Stretch.UniformToFill } : Solid(Theme.Lerp(c, Colors.Black, 0.35))); }
 
         /// A row of small real previews. One click puts it on the card.
-        void PfTiles(Panel to, string title, string key, string[][] list, Func<string, Color, Color, FrameworkElement> draw)
+        void PfTiles(Panel to, string title, string key, string[][] list, Func<string, Color, Color, bool, FrameworkElement> draw)
         {
             to.Children.Add(TeamText(title, "Small", 16));
             var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; var c = Theme.C(PfColor); var c2 = PfSecond(PfStyle.Mine, c);
             Action mark = () => { foreach (var b in row.Children.OfType<Button>()) { bool on = (string)b.Tag == S(key, ""); var box = (Border)((StackPanel)b.Content).Children[0]; if (on) Themed(box, Border.BorderBrushProperty, "Accent"); else box.BorderBrush = Brushes.Transparent; } };
             foreach (var x in list)
             {
-                string id = x[0]; var pic = draw(id, c, c2); pic.HorizontalAlignment = HorizontalAlignment.Center; pic.VerticalAlignment = VerticalAlignment.Center;
+                string id = x[0]; var pic = draw(id, c, c2, false); pic.HorizontalAlignment = HorizontalAlignment.Center; pic.VerticalAlignment = VerticalAlignment.Center;
                 var box = new Border { Width = 96, Height = 72, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(2), Background = Solid(Theme.C("#0F1216")), Child = pic };
                 var s = new StackPanel(); s.Children.Add(box); var n = TeamText(x[1], "Small", 4); n.FontSize = 11.5; n.HorizontalAlignment = HorizontalAlignment.Center; s.Children.Add(n);
                 var b = new Button { Style = (Style)win.FindResource("Bare"), Content = s, Tag = id, Margin = new Thickness(0, 0, 8, 10) }; AutomationProperties.SetName(b, title + ": " + x[1]);
-                b.Click += (o, e) => { PfSet(key, id); mark(); PfSide(); }; row.Children.Add(b);
+                b.Click += (o, e) => { PfSet(key, id); mark(); PfSide(); PfPop(); }; row.Children.Add(b);
+                if (id == "" || !Motion) continue;
+                Action<bool> live = on => { var n2 = draw(id, c, c2, on); n2.HorizontalAlignment = HorizontalAlignment.Center; n2.VerticalAlignment = VerticalAlignment.Center; box.Child = n2; };
+                b.MouseEnter += (o, e) => live(true); b.MouseLeave += (o, e) => live(false);
             }
             mark(); to.Children.Add(row);
+        }
+
+        /// The card gives a tiny push when something new is put on.
+        void PfPop()
+        {
+            if (!Motion || pfCard == null) return;
+            var t = pfCard.RenderTransform as ScaleTransform; if (t == null) { t = new ScaleTransform(1, 1); pfCard.RenderTransformOrigin = new Point(0.5, 0.5); pfCard.RenderTransform = t; }
+            var a = new DoubleAnimation(0.975, 1, TimeSpan.FromMilliseconds(260)) { EasingFunction = new BackEase { Amplitude = 0.6, EasingMode = EasingMode.EaseOut } }; t.BeginAnimation(ScaleTransform.ScaleXProperty, a); t.BeginAnimation(ScaleTransform.ScaleYProperty, a);
         }
 
         // ------------------------------------------------------------ your own place in the menu
         void PfSide()
         {
-            var s = PfStyle.Mine; var c = Theme.C(PfColor); var box = E<Grid>("SideDeco"); if (box == null) return;
+            var s = PfStyle.Mine; var c = Theme.C(PfColor); var box = E<Grid>("SideDeco"); if (box == null) return; HomeCard();
             box.Children.Clear(); var d = PfDeco(s.Deco, 38, c, false); if (d != null) box.Children.Add(d);
             var card = E<Border>("ProfileCard"); var plate = layoutMode == "Sidebar" ? PfPlate(s.Plate, c, PfSecond(s, c)) : null;
             if (plate != null) card.Background = plate; else card.SetResourceReference(Border.BackgroundProperty, "Inset");

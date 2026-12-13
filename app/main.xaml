@@ -816,6 +816,7 @@
                   <StackPanel>
                     <TextBlock Text="What you can do" Style="{StaticResource H2}" Margin="0,0,0,8"/>
                     <StackPanel x:Name="RecoList"/>
+                    <Grid x:Name="HomeYou" Margin="0,36,0,0"/>
                   </StackPanel>
                   <StackPanel Grid.Column="2">
                     <TextBlock Text="This PC" Style="{StaticResource H2}" Margin="0,0,0,12"/>

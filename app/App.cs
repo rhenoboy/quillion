@@ -271,7 +271,7 @@ namespace Pulse
 
             win.ContentRendered += (s, e) => { if (!started) { started = true; Initialize(); } };
             if (args.Length > 1 && args[0] == "--ramtest") RamTest(args[1]);
-            if (args.Length > 1 && args[0] == "--stresstest") StressTest(args[1], args.Length > 2 ? int.Parse(args[2]) : 120);
+            if (args.Length > 1 && args[0] == "--stresstest") StressTest(args[1], args.Length > 2 ? int.Parse(args[2]) : 120, args.Length > 3);
             app.Run(win);
             return 0;
         }
@@ -564,6 +564,7 @@ namespace Pulse
             SetHover(null);
             if (curPage == "Team" && name != "Team") TeamLeave();
             if (curPage == "Profile" && name != "Profile") ProfileLeave();
+            if (curPage == "Dashboard" && name != "Dashboard") HomeLeave();
             bool leftChat = curPage == "Chat" && name != "Chat";
             if (leftChat) ChatLeave();
             SyncNav(name);
@@ -584,7 +585,7 @@ namespace Pulse
             if (name == "Game") RenderFrameGen();
             if (name == "Music") MusicTick();
             if (name == "Discord") DiscordUi();
-            if (name == "Dashboard") UpdateHealth();
+            if (name == "Dashboard") { UpdateHealth(); ShowHome(); }
             if (name == "Laptop") { UpdatePowerUi(); SyncToggles(); BuildAwake(); }
             if (name == "Performance") { SyncToggles(); BuildPc(); }
             if (name == "Memory") { UpdateMemoryHero(); BuildProcList(); SyncToggles(); }
@@ -660,6 +661,7 @@ namespace Pulse
             StartMusic();
             StartAwake();
             StartChat();
+            if (curPage == "Dashboard") ShowHome();
             BuildSettingsLists();
             win.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(OfferNewLook));
 
@@ -1601,8 +1603,10 @@ namespace Pulse
 
         /// --stresstest file seconds: the real app off-screen, a few hundred random page switches and wheel scrolls.
         /// Reports UI errors, freezes, and whether memory, handles, GDI objects or threads keep growing (a leak).
-        void StressTest(string outFile, int seconds)
+        string traceFile; void Trace(string x) { if (traceFile != null) File.AppendAllText(traceFile, DateTime.Now.ToString("HH:mm:ss.f ") + x + "\r\n"); }
+        void StressTest(string outFile, int seconds, bool dress)
         {
+            if (dress) { traceFile = outFile + ".trace"; File.Delete(traceFile); }
             selfTest = true; stress = true; // no Spotify windows touched; motion stays on
             win.WindowStartupLocation = WindowStartupLocation.Manual;
             win.Left = -30000; win.Top = -30000; win.ShowActivated = false; win.ShowInTaskbar = false;
@@ -1618,6 +1622,7 @@ namespace Pulse
                 if (g > worst) { worst = g; worstAt = at; }
                 if (sample.Elapsed.TotalSeconds >= 5)
                 {
+                    File.WriteAllText(outFile + ".busy", "at " + total.Elapsed.TotalSeconds.ToString("0") + "s, actions " + actions + ", last: " + at + "\n" + sb);
                     sample.Restart();
                     using (var p = Process.GetCurrentProcess())
                         sb.AppendLine(string.Format("{0,5:0}s ws={1} private={2} handles={3} gdi={4} user={5} threads={6}",
@@ -1626,7 +1631,7 @@ namespace Pulse
                 }
                 if (total.Elapsed.TotalSeconds > seconds)
                 {
-                    t.Stop();
+                    t.Stop(); Trace("cost"); if (dress) PfCost(sb); Trace("cost done");
                     var head = new StringBuilder();
                     head.AppendLine("actions=" + actions + " uiErrors=" + uiErrors + " freezes(>0.4s)=" + freezes + " worst=" + worst.ToString("0") + "ms at " + worstAt);
                     foreach (var er in uiErrorList.Distinct().Take(10)) head.AppendLine("ERROR " + er);
@@ -1634,8 +1639,10 @@ namespace Pulse
                     win.Close();
                     return;
                 }
-                actions++;
+                if (dress && actions == 3) { E<RadioButton>("NavProfile").IsChecked = true; PfPickBanner(); Settings.SetMem("pfBanner", "Picture"); PfDraw(); } // QUILLION_BANNERFILE
+                actions++; if (dress) Trace("after " + at);
                 string page = curPage ?? Pages[0];
+                if (dress && rnd.Next(100) < 75) { if (page != "Profile") { at = "open Profile"; E<RadioButton>("NavProfile").IsChecked = true; } else { at = PfPoke(rnd); } return; }
                 if (rnd.Next(100) < 45)
                 {
                     page = Pages[rnd.Next(Pages.Length)];
