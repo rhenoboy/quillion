@@ -1165,7 +1165,7 @@ async function chatCode(i, env) {
   const enc = new TextEncoder(), hmac = async (key, text) => b64(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), enc.encode(text)));
   const u = i.member.user, body = b64(enc.encode(JSON.stringify({ k: 'chat', u: u.id, n: (u.global_name || u.username).slice(0, 32), e: Math.floor(Date.now() / 1000) + LINK_TIME, r: b64(crypto.getRandomValues(new Uint8Array(16))) })));
   const code = `${body}.${await hmac(await hmac(env.DISCORD_TOKEN.trim(), 'quillion chat v1'), body)}`;
-  return json({ type: 4, data: { flags: 64, embeds: [{ title: '💬 Your code for the chat', color: BRAND, description: `**1.** Copy this code\n\`\`\`\n${code}\n\`\`\`\n**2.** In Quillion: **Profile › Friends and chat**\n**3.** Paste it and click **Sign in**\n\nIt works **once**, for **3 minutes**, and only for you. Do not share it with anyone.\nThe chat is a closed test for the team.` }] } });
+  return json({ type: 4, data: { flags: 64, embeds: [{ title: '💬 Your code for the chat', color: BRAND, description: `**1.** Copy this code\n\`\`\`\n${code}\n\`\`\`\n**2.** On your PC: **Profile › Friends and chat**. On your phone: **More › Friends and chat**\n**3.** Paste it and click **Sign in**\n\nIt works **once**, for **3 minutes**, and only for you. Your PC and your phone each need their own code. Do not share it with anyone.\nThe chat is a closed test for the team.` }] } });
 }
 /** Everyone can see a server tag in Discord. This only says yes or no for ours. */
 async function wearsTag(env, id) {

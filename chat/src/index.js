@@ -207,8 +207,8 @@ const ops = {
   },
   picture(h, me, q) { const id = String(q.id); need(id === me || (isId(id) && h.link(me, id) && !h.blocked(me, id)), 'You can only see the pictures of friends.'); return { data: (h.one('SELECT data FROM pictures WHERE user_id = ?', id) || { data: '' }).data }; },
   presence(h, me, q) {
-    const state = ['online', 'away', 'busy', 'invisible'].includes(q.state) ? q.state : 'online', doing = line(q.doing, 40);
-    for (const w of h.ctx.getWebSockets(me)) w.serializeAttachment({ ...w.deserializeAttachment(), state, doing });
+    const state = ['online', 'away', 'busy', 'invisible'].includes(q.state) ? q.state : 'online'; // a phone sends no `doing`: then the game you play on your PC stays
+    for (const w of h.ctx.getWebSockets(me)) { const was = w.deserializeAttachment(); w.serializeAttachment({ ...was, state, doing: q.doing === undefined ? was.doing : line(q.doing, 40) }); }
     h.tellFriends(me); h.push(me, { ev: 'me', state }); return {};
   },
 

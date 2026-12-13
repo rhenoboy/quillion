@@ -46,6 +46,15 @@ ol { padding: 0; list-style: none; counter-reset: n; } ol li { counter-increment
 ul { padding: 0; list-style: none; color: var(--soft); } ul li { padding: 6px 0; }
 nav { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--deep); border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); } nav button { height: 60px; border: 0; background: none; color: var(--mute); font-size: 12px; line-height: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; } nav [aria-current=page] { color: var(--text); font-weight: 500; } nav [aria-current=page] .ic { color: var(--blue); }
 #toast { position: fixed; left: 16px; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); padding: 14px 16px; border-radius: 10px; background: var(--text); color: var(--ink); line-height: 20px; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; } #toast.show { opacity: 1; transform: none; }
+/* chat */
+.av { position: relative; width: 44px; height: 44px; flex: none; } .av > span, .av > img { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: color-mix(in srgb, var(--c) 62%, #000); color: #fff; font-weight: 600; font-size: 17px; } .av .dot { position: absolute; right: -1px; bottom: -1px; width: 14px; height: 14px; border: 3px solid var(--bg); background: var(--mute); } .av .dot.ok { background: var(--ok); } .av .dot.warn { background: var(--warn); } .av .dot.bad { background: var(--bad); } .av.big { width: 64px; height: 64px; } .app .av img { width: 100%; height: 100%; border-radius: 50%; }
+.talk { width: 100%; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; } .talk.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; } .app small.new { color: var(--text); } .app .end { display: grid; justify-items: end; gap: 4px; flex: none; } .count { min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--blue); color: var(--ink); font: 600 13px/22px "Instrument Sans", sans-serif; text-align: center; }
+nav button { position: relative; } nav .count { position: absolute; top: 4px; left: calc(50% + 4px); min-width: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; }
+body.talking { padding-bottom: 84px; } body.talking > header, body.talking nav { display: none; } #talkPage { padding-top: 76px; }
+#talkHead { position: fixed; z-index: 2; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--deep); border-bottom: 1px solid var(--line); } .btn.icon { width: 44px; padding: 0; background: none; } .whois { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; border: 0; background: none; padding: 0; text-align: left; line-height: 20px; } .whois > span:last-child { min-width: 0; } .whois strong, .whois small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .whois small { color: var(--mute); font-size: 14px; }
+.mid { text-align: center; padding: 12px 0; } .msg { display: flex; flex-direction: column; align-items: flex-start; margin-top: 4px; } .msg.mine { align-items: flex-end; } .msg.end { margin-bottom: 10px; } .bub { max-width: 82%; padding: 8px 14px; border: 0; border-radius: 16px; background: var(--up); text-align: left; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; } .mine .bub { background: #1d4263; } .bub.gone { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--mute); } .bub a { color: #a9d4ff; } .msg small { color: var(--mute); font-size: 12px; line-height: 16px; padding: 3px 6px 0; } .msg small.bad { color: var(--bad); }
+#sayBar { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--deep); border-top: 1px solid var(--line); } textarea { font: inherit; color: inherit; width: 100%; padding: 10px 14px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); outline: none; resize: none; } textarea:focus { border-color: var(--blue); } #say { height: 46px; } #sayBar .btn { min-height: 46px; }
+#sheet { position: fixed; inset: auto 0 0; width: 100%; max-width: 100%; max-height: 86vh; margin: 0; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line2); border-radius: 18px 18px 0 0; background: var(--card); color: var(--text); overflow-y: auto; } #sheet[open] { animation: in .2s cubic-bezier(.22,1,.36,1); } #sheet::backdrop { background: rgba(6,8,10,.72); } #sheet .head { align-items: center; margin-bottom: 12px; } #sheet .head h2 { flex: 1; font-size: 18px; } #sheet .own { margin: 0 0 8px; } #sheet .av .dot { border-color: var(--card); } .form { display: grid; gap: 12px; margin-top: 16px; } .form label { display: grid; gap: 4px; color: var(--soft); font-size: 14px; } .form label input { color: var(--text); font-size: 16px; } .btn.bad { color: var(--bad); } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; } .quote { padding: 12px 14px; border-radius: 10px; background: var(--deep); white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -111,16 +120,23 @@ nav { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-templat
   </div>
 </section>
 
+<section id="chat">
+  <h1>Chat</h1><div id="chatBox"></div>
+</section>
+<section id="talkPage"><div id="talkHead"></div><p class="note mute mid" role="status" hidden></p><div id="talk" aria-live="polite"></div><div id="sayBar"><textarea id="say" rows="1" maxlength="2000" placeholder="Message" aria-label="Message"></textarea><button class="btn blue" type="button" id="sayGo">Send</button></div></section>
+
 <section id="more">
   <h1>More</h1>
   <div class="stack">
     <div class="card"><div class="row"><div><strong>Updates</strong><p id="upd"></p></div><button class="btn" type="button" id="updBtn">Check</button></div></div>
+    <div class="card" id="moreChat"><div class="row"><div><strong>Friends and chat</strong><p>The same as on your PC. A closed test for our team</p></div><button class="btn" type="button" data-go="chat">Open</button></div></div>
     <div class="card"><div class="row"><div><strong>Our Discord</strong><p>Help, bug reports and ideas</p></div><button class="btn" type="button" data-open="https://discord.gg/sq8KaxEPZu">Join</button></div><div class="row"><div><strong>Quillion for Windows</strong><p>FPS overlay, Game Boost and more</p></div><button class="btn" type="button" data-open="https://quillion-optimizer.pages.dev">Open</button></div></div>
-    <div class="card"><h2>Open source and private</h2><p class="mute" style="margin:4px 0 12px">Every line is public on GitHub. This app has no account, no ads and no tracking. It goes online for the ping test and to look for updates.</p><button class="btn" type="button" data-open="https://github.com/rhenoboy/quillion">View the code</button> <button class="btn" type="button" data-open="https://quillion-optimizer.pages.dev/privacy">Privacy</button></div>
+    <div class="card"><h2>Open source and private</h2><p class="mute" style="margin:4px 0 12px">Every line is public on GitHub. No ads and no tracking, and you only need an account for the chat. Without the chat, this app goes online for the ping test and to look for updates.</p><button class="btn" type="button" data-open="https://github.com/rhenoboy/quillion">View the code</button> <button class="btn" type="button" data-open="https://quillion-optimizer.pages.dev/privacy">Privacy</button></div>
   </div>
 </section>
 </main>
 <div id="pick" class="off"><div><strong id="pickN"></strong><small id="pickS"></small></div><button class="btn" type="button" id="pickNo">Cancel</button><button class="btn red" type="button" id="pickGo">Remove</button></div>
+<dialog id="sheet"></dialog>
 <nav id="nav" aria-label="Main"></nav>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -142,7 +158,7 @@ if (!window.Q) {
 // names of apps come from other people, so everything goes in the page as plain text
 const $ = (id) => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (k in n) n[k] = v; else n.setAttribute(k, v); } n.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false)); return n; };
-const ICON = { home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', bolt: 'M13 2.5 4.5 13.5H11l-1 8 9-11.5h-6.5z', pad: 'M7 7h10a5 5 0 0 1 5 5 5 5 0 0 1-8.5 3.5h-3A5 5 0 0 1 2 12a5 5 0 0 1 5-5z M7 10.5v3 M5.5 12h3 M15.500 12h.01 M18 12h.01', grid: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z', more: 'M5 12h.01 M12 12h.01 M19 12h.01', shield: 'M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.800-1.2-8-4.5-8-9V6z M9 12l2 2 4-4', right: 'M9 6l6 6-6 6', left: 'M15 6l-6 6 6 6' };
+const ICON = { home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', bolt: 'M13 2.5 4.5 13.5H11l-1 8 9-11.5h-6.5z', pad: 'M7 7h10a5 5 0 0 1 5 5 5 5 0 0 1-8.5 3.5h-3A5 5 0 0 1 2 12a5 5 0 0 1 5-5z M7 10.5v3 M5.5 12h3 M15.500 12h.01 M18 12h.01', grid: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z', more: 'M5 12h.01 M12 12h.01 M19 12h.01', shield: 'M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.800-1.2-8-4.5-8-9V6z M9 12l2 2 4-4', chat: 'M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z', right: 'M9 6l6 6-6 6', left: 'M15 6l-6 6 6 6' };
 const ic = (name) => { const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICON[name]); if (name === 'more') p.setAttribute('stroke-width', '3'); s.append(p); return s; };
 for (const i of document.querySelectorAll('[data-ic]')) i.replaceWith(ic(i.dataset.ic));
 const ask = (what, or) => { try { return JSON.parse(Q[what]()); } catch { return or; } };
@@ -156,14 +172,17 @@ const pickTab = (ids, on) => ids.forEach((id) => $(id).setAttribute('aria-select
 const NAV = [['home', 'Home', 'home'], ['optimize', 'Optimize', 'bolt'], ['gaming', 'Gaming', 'pad'], ['apps', 'Apps', 'grid'], ['more', 'More', 'more']];
 let page = '', dev = {}; const picked = new Map();
 function go(p) {
-  page = p; const main = p === 'dns' ? 'optimize' : p;
-  for (const s of document.querySelectorAll('section')) s.classList.toggle('show', s.id === p);
-  $('nav').replaceChildren(...NAV.map(([id, name, icon]) => el('button', { type: 'button', ...(id === main ? { 'aria-current': 'page' } : {}), onclick: () => go(id) }, ic(icon), name)));
+  page = p; for (const s of document.querySelectorAll('section')) s.classList.toggle('show', s.id === (p === 'talk' ? 'talkPage' : p)); document.body.classList.toggle('talking', p === 'talk'); nav(); if (p === 'chat') drawChat();
   scrollTo(0, 0); if (p !== 'apps' && !queue) picked.clear(); drawPick(); wave(p === 'home');
   if (p === 'home' || p === 'optimize') refresh(); if (p === 'dns') dns(); if (p === 'gaming') gaming('games'); if (p === 'apps') loadSpace(); if (p === 'more') checkUpdate(false);
 }
-window.qBack = () => { if (picked.size && !queue) { picked.clear(); renderSpace(); return true; } if (page === 'dns') { go('optimize'); return true; } if (page !== 'home') { go('home'); return true; } return false; };
-window.qResume = () => { if (page === 'home' || page === 'optimize') refresh(); if (page === 'dns') dns(); if (page === 'home') wave(true); if (page === 'gaming') syncXh(); if (page === 'apps') spaceResume(); };
+/** Chat is only in the menu when you are signed in, like on Windows. */
+function nav() {
+  const on = Q.chatOn(), list = on || page === 'chat' ? [...NAV.slice(0, 4), ['chat', 'Chat', 'chat'], NAV[4]] : NAV, main = { dns: 'optimize', talk: 'chat' }[page] || page, n = on ? unread() : 0;
+  $('nav').style.gridTemplateColumns = `repeat(${list.length}, 1fr)`; $('moreChat').hidden = on; $('nav').replaceChildren(...list.map(([id, name, icon]) => el('button', { type: 'button', ...(id === main ? { 'aria-current': 'page' } : {}), onclick: () => go(id) }, ic(icon), name, id === 'chat' && n > 0 && el('b', { class: 'count', 'aria-label': n + ' new' }, n > 99 ? '99+' : n))));
+}
+window.qBack = () => { if ($('sheet').open) { $('sheet').close(); return true; } if (page === 'talk') { keepDraft(); C.who = null; go('chat'); return true; } if (picked.size && !queue) { picked.clear(); renderSpace(); return true; } if (page === 'dns') { go('optimize'); return true; } if (page !== 'home') { go('home'); return true; } return false; };
+window.qResume = () => { if (page === 'home' || page === 'optimize') refresh(); if (page === 'dns') dns(); if (page === 'home') wave(true); if (page === 'gaming') syncXh(); if (page === 'apps') spaceResume(); chatStart(); note(); };
 for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => go(b.dataset.go)); for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => Q.open(b.dataset.open));
 
 // ---------------------------------------------------------------- home: the live line is the real time between two frames of this screen
@@ -328,8 +347,8 @@ async function checkUpdate(manual) {
   } catch { $('upd').textContent = 'GitHub does not answer. Try it later'; }
 }
 $('updBtn').addEventListener('click', () => { if (updUrl) Q.open(updUrl); else checkUpdate(true); });
-
-go('home'); setTimeout(() => checkUpdate(false), 1500);
 </script>
+<script src="chat.js"></script>
+<script>go('home'); chatStart(); setTimeout(() => checkUpdate(false), 1500);</script>
 </body>
 </html>

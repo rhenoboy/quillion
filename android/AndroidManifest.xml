@@ -3,11 +3,11 @@
      SYSTEM_ALERT_WINDOW      - the crosshair is drawn over your game ("Display over other apps", you turn it on yourself)
      FOREGROUND_SERVICE(_SPECIAL_USE), POST_NOTIFICATIONS - keeps the crosshair alive while you play, with a "Stop" notification
      KILL_BACKGROUND_PROCESSES - "Boost & play" closes apps that rest in the background (Android allows only that, nothing else)
-     INTERNET                 - the ping test and the update check (GitHub)
+     INTERNET                 - the ping test, the update check (GitHub), and the chat if you sign in to it
      ACCESS_NETWORK_STATE     - shows if Private DNS is on
      REQUEST_DELETE_PACKAGES  - "Apps" opens Android's own "Uninstall?" question (you confirm every app yourself)
      PACKAGE_USAGE_STATS      - "Usage access" (you turn it on yourself): real app sizes and when you last used an app
-     No location, contacts, camera, microphone, files or accounts. -->
+     No location, contacts, camera, microphone, files or accounts on the phone. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.quillion.mobile">
 
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />

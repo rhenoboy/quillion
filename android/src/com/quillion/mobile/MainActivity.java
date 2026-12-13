@@ -56,11 +56,14 @@ import java.util.Map;
 public class MainActivity extends Activity {
     static final int UNINSTALL = 7;
     private WebView web;
+    private ChatPass chatPass;
+    private ChatLine chatLine; // only while the app is on the screen
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().setStatusBarColor(0xFF101317);
         getWindow().setNavigationBarColor(0xFF0C0F12);
+        chatPass = new ChatPass(this);
         web = new WebView(this);
         web.setBackgroundColor(0xFF101317);
         WebSettings s = web.getSettings();
@@ -81,6 +84,35 @@ public class MainActivity extends Activity {
         setContentView(web);
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 1);
+    }
+
+    /** The app goes away: the chat line closes too. The page opens it again in onResume. */
+    @Override protected void onStop() {
+        super.onStop();
+        chatStop();
+        if (web != null) web.evaluateJavascript("window.qChatStopped && qChatStopped()", null);
+    }
+
+    private synchronized void chatStop() { if (chatLine != null) { chatLine.stop(); chatLine = null; } }
+
+    /** Tells the page what happened in the chat. The text goes over as one quoted piece, so it can never be read as code. */
+    void chatTell(final String what, final String text) {
+        runOnUiThread(new Runnable() { @Override public void run() { if (web != null) web.evaluateJavascript("window.qChat && qChat('" + what + "', " + JSONObject.quote(text) + ")", null); } });
+    }
+
+    private synchronized void chatStart() {
+        chatStop();
+        String pass = chatPass.get();
+        if (pass == null) { chatTell("out", ""); return; }
+        final ChatLine[] me = new ChatLine[1]; // an old line that is still closing must not talk through the new one
+        me[0] = chatLine = new ChatLine(ChatLine.SERVER, pass, new ChatLine.Ear() {
+            private boolean mine() { synchronized (MainActivity.this) { return chatLine == me[0]; } }
+            @Override public void open() { if (mine()) chatTell("open", ""); }
+            @Override public void closed() { if (mine()) chatTell("closed", ""); }
+            @Override public void text(String t) { if (mine()) chatTell("text", t); }
+            @Override public void out() { if (mine()) { chatPass.forget(); chatTell("out", ""); } }
+        });
+        chatLine.start();
     }
 
     @Override protected void onResume() {
@@ -275,6 +307,35 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean crosshairOn() { return CrosshairService.running; }
 
         @JavascriptInterface public void open(String url) { openUrl(url); }
+
+        // ------------------------------------------------------------ chat (assets/chat.js). The page never gets the sign-in itself
+        @JavascriptInterface public boolean chatOn() { return chatPass.get() != null; }
+
+        @JavascriptInterface public void chatIn(final String code) {
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    String say;
+                    try {
+                        JSONObject d = new JSONObject(ChatLine.signIn(ChatLine.SERVER, code));
+                        String pass = d.optString("session");
+                        if (pass.isEmpty()) say = new JSONObject().put("error", d.optString("error", "That did not work. Try it again.")).toString();
+                        else if (!chatPass.keep(pass)) say = "{\"error\":\"This phone could not save your sign-in safely, so you are not signed in.\"}";
+                        else say = "{\"ok\":true}";
+                    } catch (Exception e) { say = "{\"error\":\"No connection. Check your internet and try again.\"}"; }
+                    chatTell("in", say);
+                }
+            }, "Quillion chat sign-in").start();
+        }
+
+        @JavascriptInterface public void chatGo() { chatStart(); }
+
+        @JavascriptInterface public void chatSay(String json) {
+            ChatLine l;
+            synchronized (MainActivity.this) { l = chatLine; }
+            if (l == null || !l.send(json)) chatTell("closed", "");
+        }
+
+        @JavascriptInterface public void chatForget() { chatStop(); chatPass.forget(); }
 
         // ------------------------------------------------------------ free up space: apps you can remove
         /** "Usage access" lets Quillion see each app's real size and when you last used it (you turn it on yourself). */
