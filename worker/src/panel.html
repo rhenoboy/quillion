@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#101317">
 <link rel="icon" href="https://quillion-optimizer.pages.dev/favicon.svg">
 <style>
-/* Quillion admin panel. The buttons are keys: a cap that sits above its base and really goes down when you press it. */
+/* Quillion admin panel. The member list is the page, everything else sits next to it. Keys really go down when you press them. */
 @font-face { font-family: "Instrument Sans"; src: url(https://quillion-optimizer.pages.dev/fonts/sans.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
 @font-face { font-family: "Geist Mono"; src: url(https://quillion-optimizer.pages.dev/fonts/mono.woff2) format("woff2"); font-display: swap; }
 :root { --bg: #101317; --panel: #161a20; --cap: #262e38; --cap2: #2e3743; --base: #0a0c0f; --line: rgba(233,237,242,.1); --line2: rgba(233,237,242,.18); --text: #e9edf2; --soft: #a3acb8; --mute: #87919e; --blue: #6cb6ff; --ink: #0b1016; --red: #ff7a7a; --green: #7fcf9f; --gold: #ffc94d; --mono: "Geist Mono", Consolas, monospace; --ease: cubic-bezier(.2,.7,.2,1); }
@@ -21,68 +21,71 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; } h2 { font-size: 20px; l
 .wrap { width: min(1240px, 100% - 48px); margin: 0 auto; }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-header { border-bottom: 1px solid var(--line); } header .wrap { display: flex; align-items: center; gap: 16px; height: 72px; }
-.brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 19px; margin-right: auto; } .brand svg { width: 32px; height: 32px; }
-.left { color: var(--mute); font: 400 13px/20px var(--mono); } .me { display: flex; align-items: center; gap: 10px; } .me img { width: 36px; height: 36px; border-radius: 50%; background: var(--cap); }
+header .wrap { display: flex; align-items: baseline; gap: 16px; padding: 28px 0 0; flex-wrap: wrap; } header h1 { font-size: 22px; line-height: 28px; } header p { color: var(--soft); flex: 1; min-width: 260px; }
+.left { color: var(--mute); font-size: 14px; }
+/* only there while raid mode is on: the nervous frame time line from the website */
+#line { display: block; width: 100%; height: 56px; margin-top: 12px; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 56px; padding: 28px 0 80px; align-items: start; }
 
-/* readouts + the frame time line: calm when all is well, nervous while raid mode is on */
-.top { position: relative; padding: 40px 0 88px; overflow: hidden; } .top canvas { position: absolute; left: 0; bottom: 0; width: 100%; height: 88px; }
-.read { display: grid; grid-template-columns: repeat(5, 1fr); gap: 24px; } .read b { display: block; font: 400 40px/48px var(--mono); letter-spacing: -.04em; } .read span { color: var(--soft); }
+/* members */
+.find { display: flex; align-items: center; gap: 12px; border-bottom: 2px solid var(--line2); } .find input[type=text] { flex: 1; min-width: 0; min-height: 48px; border: 0; border-radius: 0; background: none; outline: none; font-size: 20px; line-height: 32px; padding: 6px 0; } .find:focus-within { border-color: var(--blue); } .find .num { color: var(--mute); }
+.mem { border-bottom: 1px solid var(--line); } .mem > button { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 14px; align-items: center; width: 100%; min-height: 56px; padding: 8px 0; border: 0; background: none; text-align: left; } .mem > button:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.mem img { width: 36px; height: 36px; border-radius: 50%; background: var(--cap); } .mem strong { font-weight: 500; } .mem .at { color: var(--mute); margin-left: 8px; } .mem .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mem .st { color: var(--mute); font-size: 14px; white-space: nowrap; } .mem .st.bad { color: var(--red); }
+.mem .do { padding: 4px 0 20px 50px; display: grid; gap: 16px; } .mem .do .line { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; } .mem .dial { flex: 1 1 260px; } .mem .dial .lab { margin: 0; color: var(--soft); font-weight: 400; } .mem .dial b { font: 600 18px/24px "Instrument Sans", sans-serif; letter-spacing: 0; } .mem .dial .lab, .mem .dial b { display: inline; margin-right: 8px; }
 
-/* keys */
-.deck { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 24px; border-radius: 28px; background: var(--base); border: 1px solid var(--line); box-shadow: inset 0 2px 12px rgba(0,0,0,.6); }
-.key { position: relative; border: 0; background: none; padding: 0 0 10px; height: 188px; text-align: left; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.key::before { content: ""; position: absolute; inset: 10px 0 0; border-radius: 22px; background: #171c22; box-shadow: 0 1px 0 rgba(255,255,255,.05), 0 10px 18px rgba(0,0,0,.45); }
-.key i { position: absolute; inset: 0 0 10px; border-radius: 22px; background: linear-gradient(#313b47, #252d37); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.13), inset 0 -1px 0 rgba(0,0,0,.35); transition: transform .22s cubic-bezier(.3,1.6,.5,1), background-color .16s; font-style: normal; overflow: hidden; }
-.key:hover i { transform: translateY(-3px); } .key:active i, .key.down i { transform: translateY(8px); transition-duration: .05s; }
-.key img { position: absolute; right: 12px; top: 10px; width: 104px; height: 104px; transition: transform .3s var(--ease); } .key:hover img { transform: scale(1.07); }
-.key b { position: absolute; left: 20px; bottom: 40px; font-weight: 600; font-size: 19px; line-height: 24px; } .key small { position: absolute; left: 20px; bottom: 18px; font-size: 14px; line-height: 20px; color: var(--soft); white-space: nowrap; }
-.key .led { position: absolute; left: 20px; top: 20px; width: 10px; height: 10px; border-radius: 50%; background: #0d1115; box-shadow: inset 0 1px 2px #000; } .key.on .led { background: var(--red); } .key.on i { background: linear-gradient(#4a3034, #3a262a); }
+/* posting: four keys in a row, with their letter like on a keyboard */
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .key { position: relative; border: 0; background: none; padding: 0 0 6px; height: 112px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; } .key::before { content: ""; position: absolute; inset: 6px 0 0; border-radius: 10px; background: #0b0e12; }
+.key i { position: absolute; inset: 0 0 6px; border-radius: 10px; background: #2a323d; font-style: normal; transition: transform .1s; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 10px; } .key:hover i { background: #333d4a; } .key:active i, .key.down i { transform: translateY(5px); } .key img { width: 52px; height: 52px; margin-bottom: 4px; } .key b { font-weight: 500; font-size: 14px; line-height: 20px; } .key kbd { position: absolute; left: 8px; top: 5px; font: 400 12px/16px var(--mono); color: var(--mute); }
+
+/* raid mode is a switch you slide, not a button between the others */
+.raid { display: flex; align-items: center; gap: 16px; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 28px; } .raid div { flex: 1; } .raid strong { font-weight: 600; display: block; } .raid small { color: var(--mute); font-size: 14px; } .raid.on strong { color: var(--red); }
+.sw { position: relative; width: 84px; height: 44px; border: 0; border-radius: 8px; background: #0b0e12; flex: none; } .sw::after { content: ""; position: absolute; left: 4px; top: 4px; width: 40px; height: 36px; border-radius: 6px; background: #cdd5de; transition: transform .16s; } .raid.on .sw { background: #8f3d3d; } .raid.on .sw::after { transform: translateX(36px); background: #fff; }
 
 /* small keys, used in sheets and lists */
-.btn { position: relative; border: 0; background: none; padding: 0 0 6px; min-height: 54px; font-weight: 600; -webkit-tap-highlight-color: transparent; }
-.btn::before { content: ""; position: absolute; inset: 6px 0 0; border-radius: 14px; background: var(--side, #171c22); } .btn span { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 14px; background: var(--face, #2e3743); color: var(--on, var(--text)); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.16); transition: transform .18s cubic-bezier(.3,1.6,.5,1); overflow: hidden; white-space: nowrap; }
-.btn:active span, .btn.down span { transform: translateY(5px); transition-duration: .05s; } .btn:disabled { opacity: .45; cursor: default; } .btn:disabled span { transform: none; }
-.btn.blue { --face: var(--blue); --side: #35648f; --on: var(--ink); } .btn.red { --face: #ff7a7a; --side: #8f3d3d; --on: #1d0b0b; } .btn.mini { min-height: 42px; padding-bottom: 4px; font-size: 14px; } .btn.mini::before { inset: 4px 0 0; border-radius: 11px; } .btn.mini span { height: 38px; padding: 0 14px; border-radius: 11px; }
+.btn { position: relative; border: 0; background: none; padding: 0 0 5px; min-height: 49px; font-weight: 600; -webkit-tap-highlight-color: transparent; }
+.btn::before { content: ""; position: absolute; inset: 5px 0 0; border-radius: 9px; background: var(--side, #0b0e12); } .btn span { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 9px; background: var(--face, #2a323d); color: var(--on, var(--text)); transition: transform .1s; overflow: hidden; white-space: nowrap; }
+.btn:active span, .btn.down span { transform: translateY(4px); } .btn:disabled { opacity: .45; cursor: default; } .btn:disabled span { transform: none; }
+.btn.blue { --face: var(--blue); --side: #35648f; --on: var(--ink); } .btn.red { --face: #ff7a7a; --side: #8f3d3d; --on: #1d0b0b; } /* in lists: quiet, only text */ .btn.mini { min-height: 44px; padding: 0; font-size: 14px; } .btn.mini::before { display: none; } .btn.mini span { height: 44px; padding: 0; background: none; color: var(--soft); transform: none !important; } .btn.mini:hover span { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
 .btn.hold span u { position: absolute; inset: 0; background: rgba(29,11,11,.28); transform: scaleX(0); transform-origin: 0 0; } .btn.hold span em { position: relative; font-style: normal; }
 
-.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 56px 64px; padding: 64px 0 96px; } .sec h2 { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line2); } .sec h2 img { width: 32px; height: 32px; } .sec h2 .num { margin-left: auto; color: var(--mute); font-size: 15px; font-weight: 400; }
-.item { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 0; border-bottom: 1px solid var(--line); text-decoration: none; } .item > div { min-width: 0; flex: 1; } .item strong { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .item small { color: var(--mute); font-size: 14px; display: block; } a.item:hover strong { color: var(--blue); } .item .num { color: var(--soft); font-size: 15px; } .item img { width: 36px; height: 36px; border-radius: 10px; background: var(--cap); }
-.bar { height: 4px; border-radius: 2px; background: var(--cap); margin-top: 8px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--gold); }
-.none { color: var(--mute); padding: 18px 0; } .log { display: block; padding: 12px 0; } .log time { color: var(--mute); font: 400 13px/20px var(--mono); }
+.sec { margin-top: 36px; } .sec h2 { font-size: 16px; line-height: 24px; padding-bottom: 6px; border-bottom: 1px solid var(--line2); }
+.item { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--line); text-decoration: none; } .item > div { min-width: 0; flex: 1; } .item strong { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .item small { color: var(--mute); font-size: 14px; display: block; } a.item:hover strong { color: var(--blue); } .item .num { color: var(--soft); font-size: 15px; } .item img { width: 36px; height: 36px; border-radius: 10px; background: var(--cap); }
+.bar { height: 4px; border-radius: 2px; background: var(--cap); margin-top: 8px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--blue); }
+.none { color: var(--mute); padding: 12px 0; } .log { display: block; min-height: 0; padding: 8px 0; font-size: 14px; line-height: 20px; color: var(--soft); } .log time { color: var(--mute); }
 
 /* sheet: our own window, it comes up from the key you pressed */
-dialog { border: 0; padding: 0; margin: auto; width: min(680px, 100% - 32px); max-height: min(860px, 100dvh - 32px); border-radius: 28px; background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--line2), 0 40px 100px rgba(0,0,0,.6); overflow: hidden; }
-dialog[open] { display: flex; flex-direction: column; animation: up .34s var(--ease); transform-origin: var(--ox, 50%) var(--oy, 50%); } dialog::backdrop { background: rgba(6,8,10,.72); animation: fade .2s; } @keyframes up { from { opacity: 0; transform: scale(.86); } } @keyframes fade { from { opacity: 0; } }
-.sh { display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-bottom: 1px solid var(--line); } .sh img { width: 72px; height: 72px; margin: -8px 0; } .sh h2 { font-size: 24px; line-height: 32px; } .sh p { color: var(--soft); } .x { margin-left: auto; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--cap); flex: none; display: grid; place-items: center; } .x:hover { background: var(--cap2); } .x svg { width: 20px; height: 20px; }
+dialog { border: 0; padding: 0; margin: auto; width: min(680px, 100% - 32px); max-height: min(860px, 100dvh - 32px); border-radius: 14px; background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--line2), 0 24px 60px rgba(0,0,0,.5); overflow: hidden; }
+dialog[open] { display: flex; flex-direction: column; animation: up .18s var(--ease); } dialog::backdrop { background: rgba(6,8,10,.72); animation: fade .2s; } @keyframes up { from { opacity: 0; transform: translateY(12px); } } @keyframes fade { from { opacity: 0; } }
+.sh { display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-bottom: 1px solid var(--line); } .sh img { width: 56px; height: 56px; margin: -6px 0; } .sh h2 { font-size: 20px; line-height: 28px; } .sh p { color: var(--soft); } .x { margin-left: auto; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--cap); flex: none; display: grid; place-items: center; } .x:hover { background: var(--cap2); } .x svg { width: 20px; height: 20px; }
 .sb { padding: 24px; overflow-y: auto; display: grid; gap: 24px; } .sf { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px 18px; border-top: 1px solid var(--line); flex-wrap: wrap; }
 label, .lab { display: block; font-weight: 500; margin-bottom: 8px; } .hint { color: var(--mute); font-size: 14px; }
-input[type=text], textarea { width: 100%; border: 1px solid var(--line2); border-radius: 14px; background: var(--base); padding: 12px 16px; min-height: 50px; outline: none; transition: border-color .16s; } textarea { resize: vertical; min-height: 112px; display: block; } input[type=text]:focus, textarea:focus { border-color: var(--blue); } ::placeholder { color: #66707c; opacity: 1; }
-.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 10px; max-height: 264px; overflow-y: auto; margin-top: 12px; padding: 4px; } .who { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 2px solid transparent; border-radius: 16px; background: var(--cap); text-align: left; min-width: 0; transition: transform .16s var(--ease), border-color .16s; } .who:hover { transform: translateY(-2px); } .who[aria-checked=true] { border-color: var(--blue); background: #22364a; } .who img { width: 40px; height: 40px; border-radius: 50%; flex: none; background: var(--base); } .who div { min-width: 0; line-height: 20px; } .who strong, .who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; } .who small { color: var(--mute); font-size: 13px; } .who:disabled { opacity: .4; cursor: default; transform: none; }
-.dial b { font: 400 34px/44px var(--mono); letter-spacing: -.04em; } .track { position: relative; height: 56px; margin-top: 8px; touch-action: none; cursor: pointer; border-radius: 16px; } .track::before { content: ""; position: absolute; left: 0; right: 0; top: 22px; height: 12px; border-radius: 6px; background: var(--base); box-shadow: inset 0 1px 3px #000; } .track i { position: absolute; left: 0; top: 22px; height: 12px; border-radius: 6px; background: var(--blue); } .track u { position: absolute; top: 4px; width: 48px; height: 48px; margin-left: -24px; border-radius: 15px; background: linear-gradient(#f4f7fa, #cdd5de); box-shadow: 0 6px 0 -1px #77818d, 0 12px 16px rgba(0,0,0,.45); } .track.grab u { transform: translateY(3px); box-shadow: 0 3px 0 -1px #77818d, 0 6px 8px rgba(0,0,0,.45); }
+input[type=text], textarea { width: 100%; border: 1px solid var(--line2); border-radius: 8px; background: var(--base); padding: 12px 14px; min-height: 50px; outline: none; transition: border-color .16s; } textarea { resize: vertical; min-height: 112px; display: block; } input[type=text]:focus, textarea:focus { border-color: var(--blue); outline: none; } ::placeholder { color: #66707c; opacity: 1; }
+.dial b { font: 600 20px/28px "Instrument Sans", sans-serif; } .track { position: relative; height: 56px; margin-top: 8px; touch-action: none; cursor: pointer; border-radius: 16px; } .track::before { content: ""; position: absolute; left: 0; right: 0; top: 24px; height: 6px; border-radius: 3px; background: #0b0e12; } .track i { position: absolute; left: 0; top: 24px; height: 6px; border-radius: 3px; background: var(--blue); } .track u { position: absolute; top: 4px; width: 28px; height: 44px; margin-left: -14px; border-radius: 7px; background: #dfe5eb; box-shadow: 0 4px 0 #77818d; } .track.grab u { transform: translateY(3px); box-shadow: 0 1px 0 #77818d; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .prev { border-left: 4px solid var(--blue); border-radius: 10px; background: var(--base); padding: 16px; overflow: hidden; } .prev strong { display: block; font-weight: 600; overflow-wrap: anywhere; } .prev p { white-space: pre-wrap; overflow-wrap: anywhere; color: #c9d0d9; } .prev img { width: 100%; border-radius: 8px; margin-top: 12px; display: block; }
+.prev p b { font-weight: 600; color: var(--text); } .prev p .li { display: block; padding-left: 18px; text-indent: -12px; }
+/* improve with AI */
+.ai { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 12px; } .pick { display: flex; gap: 2px; } .pick button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--mute); font-size: 14px; border-radius: 6px; } .pick button:hover { color: var(--text); } .pick [aria-checked=true] { color: var(--text); font-weight: 600; text-decoration: underline; text-decoration-color: var(--blue); text-decoration-thickness: 2px; text-underline-offset: 6px; } .tick { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; font-size: 14px; font-weight: 400; color: var(--soft); cursor: pointer; } .tick input { width: 18px; height: 18px; accent-color: var(--blue); } .say { flex-basis: 100%; font-size: 14px; color: var(--soft); } .say:empty { display: none; } .say.warn { color: #ffc46b; } .say button { border: 0; background: none; padding: 10px 0; margin-left: 8px; color: var(--blue); text-decoration: underline; text-underline-offset: 4px; } textarea[readonly] { opacity: .55; }
 .step { display: flex; align-items: center; gap: 14px; } .step b { min-width: 48px; text-align: center; font: 400 30px/40px var(--mono); }
 
-#toast { position: fixed; inset: auto 0 28px; margin: 0 auto; width: min(560px, 100% - 32px); pointer-events: none; border: 0; background: none; padding: 0; overflow: visible; } .toast { pointer-events: auto; padding: 14px 18px; border-radius: 18px; background: #e9edf2; color: var(--ink); box-shadow: 0 16px 40px rgba(0,0,0,.5); animation: up .3s var(--ease); } .toast b { display: block; } .toast.bad { background: #ffc9c9; }
+#toast { position: fixed; inset: auto 0 28px; margin: 0 auto; width: min(560px, 100% - 32px); pointer-events: none; border: 0; background: none; padding: 0; overflow: visible; } .toast { pointer-events: auto; padding: 14px 18px; border-radius: 10px; background: #e9edf2; color: var(--ink); box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: up .18s var(--ease); } .toast b { display: block; } .toast.bad { background: #ffc9c9; }
 #gate { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 24px; } #gate h1 { font-size: 34px; line-height: 42px; margin: 20px 0 10px; } #gate p { color: var(--soft); max-width: 440px; } #gate img { width: 150px; height: 150px; }
-@media (max-width: 980px) { .deck { grid-template-columns: repeat(2, 1fr); gap: 14px; padding: 16px; } .cols { grid-template-columns: minmax(0, 1fr); } .read { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 560px) { .wrap { width: calc(100% - 32px); } .read b { font-size: 30px; line-height: 38px; } .key { height: 160px; } .key img { width: 76px; height: 76px; right: 8px; } .key b { left: 14px; font-size: 17px; } .key small { left: 14px; font-size: 13px; } .key .led { left: 14px; top: 14px; } .me span, .left { display: none; } .people, .two { grid-template-columns: minmax(0, 1fr); } dialog { margin: auto auto 0; width: 100%; max-width: 100%; border-radius: 28px 28px 0 0; } .sf .btn { flex: 1; } .sh { padding: 18px 16px; } .sb { padding: 18px 16px; } }
+@media (max-width: 980px) { .main { grid-template-columns: minmax(0, 1fr); gap: 28px; } .side { display: contents; } .keys, .raid { order: -1; margin: 0; } .sec { margin: 0; } }
+@media (max-width: 560px) { .wrap { width: calc(100% - 32px); } .two { grid-template-columns: minmax(0, 1fr); } .mem .at { display: none; } .mem .do { padding-left: 0; } dialog { margin: auto auto 0; width: 100%; max-width: 100%; border-radius: 14px 14px 0 0; } .sf .btn { flex: 1; } .sh, .sb { padding: 16px; } }
 </style>
 </head>
 <body>
 <main id="gate"><div><img id="gateImg" src="https://quillion-optimizer.pages.dev/dc/i/raid-move.webp" alt=""><h1 id="gateT">Opening the panel</h1><p id="gateP">Checking with Discord that you are on the team.</p></div></main>
 <div id="app" hidden>
-  <header><div class="wrap">
-    <div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#6cb6ff"/><g fill="#0b1016" transform="translate(50 50) scale(1.16) translate(-50.5 -50)"><path d="M58.6 19.8 31.3 54.3h15.8l-5.8 25.9 28.8-37.4H53.6z"/></g></svg>Quillion admin</div>
-    <span class="left" id="left"></span><div class="me"><img id="meImg" alt=""><span id="meName"></span></div>
-  </div></header>
-  <div class="top"><div class="wrap read" id="read"></div><canvas id="line" aria-hidden="true"></canvas></div>
-  <div class="wrap"><div class="deck" id="deck"></div>
-    <div class="cols">
-      <section class="sec" id="s-giveaways"></section><section class="sec" id="s-bugs"></section>
-      <section class="sec" id="s-partners"></section><section class="sec" id="s-ideas"></section>
-      <section class="sec" id="s-log" style="grid-column:1/-1"></section>
-    </div></div>
+  <header><div class="wrap"><h1>Quillion admin</h1><p id="read"></p><span class="left" id="left"></span></div></header>
+  <canvas id="line" aria-hidden="true" hidden></canvas>
+  <div class="wrap main">
+    <section aria-label="Members"><div class="find"><input id="q" type="text" placeholder="Find a member" aria-label="Find a member" autocomplete="off" maxlength="60"><span class="num" id="qn"></span></div><div id="mem"></div></section>
+    <div class="side">
+      <div class="keys" id="deck"></div>
+      <div class="raid" id="raid"><div><strong id="raidT"></strong><small id="raidP"></small></div><button class="sw" id="raidB" role="switch" aria-label="Raid mode"></button></div>
+      <section class="sec" id="s-giveaways"></section><section class="sec" id="s-partners"></section><section class="sec" id="s-bugs"></section><section class="sec" id="s-ideas"></section><section class="sec" id="s-log"></section>
+    </div>
+  </div>
 </div>
 <dialog id="sheet" aria-labelledby="shT"><div class="sh"><img id="shI" alt=""><div><h2 id="shT"></h2><p id="shP"></p></div><button class="x" id="shX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sb" id="shB"></div><div class="sf" id="shF"></div></dialog>
 <div id="toast" popover="manual" role="status" aria-live="polite"></div>
@@ -114,16 +117,12 @@ const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 
 const left = (t) => { const m = Math.max(0, Math.round((t - Date.now()) / 60000)); return m < 60 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' days'; };
 const go = (id, more = '') => `https://discord.com/channels/${S.guild}/${id}${more}`;
 
-// ---------- keys
-const KEYS = [
-  ['mute', 'Mute', 'Quiet for a while', (k) => moderate(k, 'mute')], ['ban', 'Ban', 'Remove for good', (k) => moderate(k, 'ban')], ['ghost', 'Hide', 'They see no channels', (k) => moderate(k, 'ghost')], ['raid', 'Raid mode', '', (k) => raid(k)],
-  ['announcements', 'Post news', 'To announcements', (k) => news(k)], ['giveaways', 'Giveaway', 'Start a new one', (k) => giveaway(k)], ['partners', 'Partner', 'Add a server', (k) => partner(k)], ['tiktok', 'TikTok', 'Share a video', (k) => tiktok(k)],
-];
+// ---------- keys: click, or press the letter
+const KEYS = [['announcements', 'News', 'N', (k) => news(k)], ['giveaways', 'Giveaway', 'G', (k) => giveaway(k)], ['partners', 'Partner', 'P', (k) => partner(k)], ['tiktok', 'TikTok', 'T', (k) => tiktok(k)]];
 function deck() {
-  $('#deck').replaceChildren(...KEYS.map(([id, name, sub, run]) => {
-    const im = el('img', { src: ICON + id + '.webp', alt: '', width: 104, height: 104 }), b = el('button', { class: 'key', id: 'k-' + id, onclick: () => run(b) }, el('i', {}, id === 'raid' ? el('span', { class: 'led' }) : null, im, el('b', {}, name), el('small', {}, sub)));
-    const move = (on) => { im.src = ICON + id + (on ? '-move' : '') + '.webp'; }; b.addEventListener('pointerenter', () => move(true)); b.addEventListener('pointerleave', () => move(false)); b.addEventListener('focus', () => move(true)); b.addEventListener('blur', () => move(false)); return b;
-  }));
+  $('#deck').replaceChildren(...KEYS.map(([id, name, letter, run]) => el('button', { class: 'key', id: 'k-' + id, onclick: (e) => run(e.currentTarget) }, el('i', {}, el('kbd', {}, letter), el('img', { src: ICON + id + '.webp', alt: '', width: 52, height: 52 }), el('b', {}, name)))));
+  $('#raidB').addEventListener('click', (e) => raid(e.currentTarget)); $('#q').addEventListener('input', () => { open = null; people(); });
+  addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey || $('#sheet').open || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === '/') { e.preventDefault(); $('#q').focus(); return; } const k = KEYS.find((x) => x[2] === e.key.toUpperCase()); if (k) { e.preventDefault(); const b = $('#k-' + k[0]); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 110); k[3](b); } });
 }
 function btn(text, kind, run, extra = '') { const b = el('button', { class: `btn ${kind} ${extra}`, type: 'button' }, el('span', {}, text)); b.addEventListener('click', () => run(b)); return b; }
 // hold to confirm: for things you do not want to do by accident
@@ -137,8 +136,8 @@ function hold(text, ms, run) {
 
 // ---------- sheets
 function sheet(from, icon, title, text, body, foot) {
-  const d = $('#sheet'), r = from && from.getBoundingClientRect(); $('#shI').src = ICON + icon + '-move.webp'; $('#shT').textContent = title; $('#shP').textContent = text; $('#shB').replaceChildren(...body); $('#shF').replaceChildren(...foot); $('#shF').hidden = !foot.length;
-  if (r) { d.style.setProperty('--ox', r.x + r.width / 2 - (innerWidth - Math.min(680, innerWidth)) / 2 + 'px'); d.style.setProperty('--oy', r.y < innerHeight / 2 ? '0%' : '100%'); } d.showModal(); $('#shB').scrollTop = 0;
+  const d = $('#sheet'); $('#shI').src = ICON + icon + '.webp'; $('#shT').textContent = title; $('#shP').textContent = text; $('#shB').replaceChildren(...body); $('#shF').replaceChildren(...foot); $('#shF').hidden = !foot.length;
+  d.showModal(); $('#shB').scrollTop = 0;
   const f = d.querySelector('.sb input, .sb textarea'); if (f && matchMedia('(pointer: fine)').matches) f.focus();
 }
 $('#shX').addEventListener('click', () => $('#sheet').close()); $('#sheet').addEventListener('click', (e) => { if (e.target === $('#sheet')) $('#sheet').close(); });
@@ -146,31 +145,44 @@ let nid = 0; function field(label, hint, opt = {}) { const id = 'f' + ++nid, i =
 const STOPS = [[5, '5 minutes'], [10, '10 minutes'], [30, '30 minutes'], [60, '1 hour'], [180, '3 hours'], [720, '12 hours'], [1440, '1 day'], [4320, '3 days'], [10080, '1 week'], [20160, '2 weeks'], [40320, '4 weeks']];
 function dial(label, start) { // a slider with a thumb you can grab, also works with the arrow keys
   let n = start; const out = el('b'), fill = el('i'), th = el('u'), tr = el('div', { class: 'track', tabIndex: 0, role: 'slider', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': STOPS.length - 1 }, fill, th);
-  const set = (k) => { n = Math.max(0, Math.min(STOPS.length - 1, k)); out.textContent = STOPS[n][1]; const x = `calc(24px + (100% - 48px) * ${n / (STOPS.length - 1)})`; th.style.left = x; fill.style.width = x; tr.setAttribute('aria-valuenow', n); tr.setAttribute('aria-valuetext', STOPS[n][1]); };
-  const at = (e) => { const r = tr.getBoundingClientRect(); set(Math.round((e.clientX - r.x - 24) / (r.width - 48) * (STOPS.length - 1))); };
+  const set = (k) => { n = Math.max(0, Math.min(STOPS.length - 1, k)); out.textContent = STOPS[n][1]; const x = `calc(14px + (100% - 28px) * ${n / (STOPS.length - 1)})`; th.style.left = x; fill.style.width = x; tr.setAttribute('aria-valuenow', n); tr.setAttribute('aria-valuetext', STOPS[n][1]); };
+  const at = (e) => { const r = tr.getBoundingClientRect(); set(Math.round((e.clientX - r.x - 14) / (r.width - 28) * (STOPS.length - 1))); };
   tr.addEventListener('pointerdown', (e) => { tr.setPointerCapture(e.pointerId); tr.classList.add('grab'); at(e); }); tr.addEventListener('pointermove', (e) => { if (tr.classList.contains('grab')) at(e); }); for (const e of ['pointerup', 'pointercancel']) tr.addEventListener(e, () => tr.classList.remove('grab'));
   tr.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); set(n + d); } }); set(n);
   return { box: el('div', { class: 'dial' }, el('span', { class: 'lab' }, label), out, tr), get v() { return STOPS[n][0]; } };
 }
-function picker(note, change) {
-  let who = null; const list = el('div', { class: 'people', role: 'radiogroup', 'aria-label': 'Who' }), q = field('Who?', '', { ph: 'Search a name' });
-  const show = () => { const s = q.v.toLowerCase(), hit = S.people.filter((p) => (p.name + ' ' + p.user).toLowerCase().includes(s)).sort((a, b) => a.team - b.team).slice(0, 60); list.replaceChildren(...(hit.length ? hit.map((p) => { const b = el('button', { class: 'who', type: 'button', role: 'radio', 'aria-checked': String(who === p.id), disabled: p.team, onclick: () => { who = p.id; list.querySelectorAll('.who').forEach((x) => x.setAttribute('aria-checked', x === b)); change(p); } }, el('img', { src: p.face, alt: '', loading: 'lazy' }), el('div', {}, el('strong', {}, p.name), el('small', {}, p.team ? 'team' : p.muted ? 'muted, ' + left(p.muted) + ' left' : p.hidden ? 'hidden' : '@' + p.user))); return b; }) : [el('p', { class: 'none' }, 'Nobody with that name')])); };
-  q.i.addEventListener('input', show); show(); return { box: el('div', {}, q.box, list, note && el('p', { class: 'hint', style: 'margin-top:12px' }, note)), get v() { return who; } };
+// the member list: click someone and the choices open right there
+let open = null;
+function people() {
+  const s = $('#q').value.trim().toLowerCase(), hit = S.people.filter((p) => (p.name + ' ' + p.user).toLowerCase().includes(s)); $('#qn').textContent = hit.length === S.people.length ? '' : hit.length + ' found';
+  $('#mem').replaceChildren(...(hit.length ? hit.slice(0, 120).map((p) => {
+    const on = open === p.id, st = p.muted ? 'muted, ' + left(p.muted) + ' left' : p.hidden ? 'hidden' : p.team ? 'team' : 'joined ' + ago(p.joined);
+    return el('div', { class: 'mem' }, el('button', { type: 'button', 'aria-expanded': String(on), onclick: () => { open = on ? null : p.id; people(); const b = $('#mem [aria-expanded=true]'); if (b) b.focus(); } }, el('img', { src: p.face, alt: '', loading: 'lazy' }), el('span', { class: 'name' }, el('strong', {}, p.name), el('span', { class: 'at' }, '@' + p.user)), el('span', { class: 'st' + (p.muted || p.hidden ? ' bad' : '') }, st)), on && choices(p));
+  }) : [el('p', { class: 'none' }, 'Nobody with that name')]));
 }
-function moderate(k, kind) {
-  const foot = $('#shF'); let person = null;
-  const texts = { mute: ['mute', 'Mute someone', 'They can read, but not type or talk.'], ban: ['ban', 'Ban someone', 'They leave the server and cannot come back.'], ghost: ['ghost', 'Hide the server from someone', 'They stay a member but see no channels.'] }[kind];
-  const time = kind === 'mute' ? dial('How long?', 3) : null, who = picker(kind === 'ban' ? 'You can undo a ban in Discord: Server Settings, then Bans.' : '', (p) => { person = p; buttons(); });
-  const no = () => btn('Cancel', '', () => $('#sheet').close()), user = () => ({ user: who.v });
-  function buttons() {
-    const b = [no()], dis = (x) => { x.disabled = !person; return x; };
-    if (kind === 'mute') { if (person && person.muted) b.push(btn('Let them talk', '', (x) => act('unmute', user(), x))); b.push(dis(btn('Mute', 'blue', (x) => act('mute', { ...user(), minutes: time.v }, x)))); }
-    else if (kind === 'ban') b.push(dis(hold(person ? `Hold to ban ${person.name.slice(0, 18)}` : 'Hold to ban', 1300, (x) => act('ban', user(), x))));
-    else b.push(person && person.hidden ? btn('Show the server again', 'blue', (x) => act('show', user(), x)) : dis(btn('Hide', 'blue', (x) => act('hide', user(), x))));
-    foot.replaceChildren(...b); foot.hidden = false;
-  }
-  sheet(k, ...texts, [who.box, time && time.box].filter(Boolean), [no()]); buttons();
+function choices(p) {
+  if (p.team) return el('div', { class: 'do' }, el('p', { class: 'hint' }, 'This person is on the team. Change their roles in Discord first.'));
+  const t = dial('Mute for', 3), v = { user: p.id }, done = (x) => { if (x) { open = null; people(); } };
+  return el('div', { class: 'do' }, p.muted ? el('div', { class: 'line' }, btn('Let them talk again', '', async (b) => done(await act('unmute', v, b)))) : el('div', { class: 'line' }, t.box, btn('Mute', '', async (b) => done(await act('mute', { ...v, minutes: t.v }, b)))),
+    el('div', { class: 'line' }, p.hidden ? btn('Show the server again', '', async (b) => done(await act('show', v, b))) : btn('Hide all channels', '', async (b) => done(await act('hide', v, b))), hold('Hold to ban', 1300, async (b) => done(await act('ban', v, b)))));
 }
+// optional: let the AI write it better. It only fills in the text, you read it and post it yourself.
+function writer(kind, text, title) {
+  let style = 'normal', old = null; const say = el('p', { class: 'say', role: 'status' }), emoji = el('input', { type: 'checkbox', checked: true });
+  const pick = el('div', { class: 'pick', role: 'radiogroup', 'aria-label': 'Style' }, [['normal', 'Normal'], ['hype', 'Excited'], ['short', 'Short']].map(([id, name]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(id === style), onclick: (e) => { style = id; for (const b of pick.children) b.setAttribute('aria-checked', String(b === e.currentTarget)); } }, name)));
+  const fill = (t, m) => { if (title && t !== null) { title.i.value = t; title.i.dispatchEvent(new Event('input')); } text.i.value = m; text.i.style.height = 'auto'; text.i.style.height = Math.min(320, text.i.scrollHeight + 2) + 'px'; text.i.dispatchEvent(new Event('input')); };
+  const go = btn('Improve with AI', '', async (b) => {
+    if (busy) return; const mine = [title ? title.v : null, text.v]; busy = true; b.disabled = text.i.readOnly = true; if (title) title.i.readOnly = true; say.className = 'say'; say.textContent = 'Writing. This takes a few seconds.';
+    try {
+      const d = await call({ op: 'write', v: { kind, style, emoji: emoji.checked, title: mine[0] || '', text: mine[1] } }); if (!old) old = mine; fill(title ? d.title : null, d.text);
+      const c = d.check, bad = [c.added.length && 'New, not in your text: ' + c.added.join(', ') + '.', c.lost.length && 'Left out: ' + c.lost.join(', ') + '.'].filter(Boolean); if (bad.length) say.classList.add('warn');
+      say.replaceChildren(bad.length ? 'Check this first. ' + bad.join(' ') : 'Done. Read it before you post.', el('button', { type: 'button', onclick: () => { fill(old[0], old[1]); old = null; say.className = 'say'; say.textContent = 'Your own text is back.'; } }, 'Put mine back'));
+    } catch (e) { say.classList.add('warn'); say.textContent = e.message; } finally { busy = false; b.disabled = text.i.readOnly = false; if (title) title.i.readOnly = false; }
+  });
+  text.box.append(el('div', { class: 'ai' }, go, pick, el('label', { class: 'tick' }, emoji, 'Emojis'), say)); return text;
+}
+// shows **bold**, lists and headings like Discord does, still as plain text nodes
+const md = (t) => t.split('\n').flatMap((l) => { const li = l.match(/^\s*[-*] (.*)/), h = l.match(/^#{1,3} (.*)/), x = (li || h || [0, l])[1], parts = x.split(/\*\*(.+?)\*\*/).map((y, i) => (i % 2 || h ? el('b', {}, y) : y)); return li ? [el('span', { class: 'li' }, '• ', ...parts)] : [...parts, '\n']; });
 function raid(k) {
   const on = S.raid; sheet(k, 'raid', on ? 'Raid mode is on' : 'Turn on raid mode?', on ? 'New members need a verified phone number right now.' : 'Use this when a lot of fake accounts join at once.',
     [el('p', {}, on ? 'Turn it off when things are calm. New members then only need a verified email again.' : 'From then on, new members need a verified phone number before they can talk. People who are already here notice nothing.')],
@@ -178,42 +190,42 @@ function raid(k) {
 }
 function news(k) {
   const t = field('Title', '', { ph: 'Quillion 2.8 is coming', max: 200 }), m = field('Message', '', { long: true, ph: 'What do you want to tell everyone?', max: 3500 }), pt = el('strong'), pm = el('p');
-  const up = () => { pt.textContent = '📢 ' + (t.v || 'Title'); pm.textContent = m.v || 'Your message'; }; t.i.addEventListener('input', up); m.i.addEventListener('input', up); up();
+  const up = () => { pt.textContent = '📢 ' + (t.v || 'Title'); pm.replaceChildren(...md(m.v || 'Your message')); }; t.i.addEventListener('input', up); m.i.addEventListener('input', up); up(); writer('news', m, t);
   sheet(k, 'announcements', 'Post news', 'Goes to the announcements channel, without a ping.', [t.box, m.box, el('div', {}, el('span', { class: 'lab' }, 'This is how it looks'), el('div', { class: 'prev' }, pt, pm, el('img', { src: ICON.replace('/i/', '/') + 'announcements.gif', alt: '' })))], [btn('Cancel', '', () => $('#sheet').close()), btn('Post it', 'blue', (b) => act('announce', { title: t.v, text: m.v }, b))]);
 }
 function giveaway(k) {
-  let n = 1; const p = field('Prize', '', { ph: 'Discord Nitro, 1 month', max: 100 }), x = field('Extra info', 'Not needed', { ph: 'Open to everyone in the server', max: 800 }), w = field('Together with', 'Only when you do this with a partner', { max: 80 }), d = dial('How long?', 6), out = el('b', {}, '1'), set = (v) => { n = Math.max(1, Math.min(20, v)); out.textContent = n; };
-  sheet(k, 'giveaways', 'Start a giveaway', 'People with the Giveaway pings role get a ping.', [p.box, d.box, el('div', {}, el('span', { class: 'lab' }, 'Winners'), el('div', { class: 'step' }, btn('−', '', () => set(n - 1)), out, btn('+', '', () => set(n + 1)))), el('div', { class: 'two' }, x.box, w.box)], [btn('Cancel', '', () => $('#sheet').close()), btn('Start', 'blue', (b) => act('giveaway', { prize: p.v, time: d.v + 'm', winners: String(n), text: x.v, with: w.v }, b))]);
+  let n = 1; const p = field('Prize', '', { ph: 'Discord Nitro, 1 month', max: 100 }), x = writer('giveaway', field('Extra info', '', { long: true, ph: 'Not needed. Example: open to everyone in the server', max: 800 })), w = field('Together with', 'Only when you do this with a partner', { max: 80 }), d = dial('How long?', 6), out = el('b', {}, '1'), set = (v) => { n = Math.max(1, Math.min(20, v)); out.textContent = n; };
+  sheet(k, 'giveaways', 'Start a giveaway', 'People with the Giveaway pings role get a ping.', [p.box, d.box, el('div', {}, el('span', { class: 'lab' }, 'Winners'), el('div', { class: 'step' }, btn('−', '', () => set(n - 1)), out, btn('+', '', () => set(n + 1)))), x.box, w.box], [btn('Cancel', '', () => $('#sheet').close()), btn('Start', 'blue', (b) => act('giveaway', { prize: p.v, time: d.v + 'm', winners: String(n), text: x.v, with: w.v }, b))]);
 }
 function partner(k) {
-  const n = field('Name', '', { ph: 'Name of the server', max: 80 }), l = field('Invite link', 'Use one that never expires', { ph: 'https://discord.gg/...', max: 200 }), t = field('What is it?', '', { long: true, ph: 'One or two lines for the partners channel', max: 600 }), c = field('Contact', 'Their Discord name. They get the Partner role.', { max: 40 });
+  const n = field('Name', '', { ph: 'Name of the server', max: 80 }), l = field('Invite link', 'Use one that never expires', { ph: 'https://discord.gg/...', max: 200 }), t = writer('partner', field('What is it?', '', { long: true, ph: 'One or two lines for the partners channel', max: 600 })), c = field('Contact', 'Their Discord name. They get the Partner role.', { max: 40 });
   sheet(k, 'partners', 'Add a partner', 'Makes a post in the partners channel.', [el('div', { class: 'two' }, n.box, l.box), t.box, c.box], [btn('Cancel', '', () => $('#sheet').close()), btn('Add partner', 'blue', (b) => act('partner', { name: n.v, invite: l.v, text: t.v, contact: c.v }, b))]);
 }
 function tiktok(k) {
-  const u = field('Link to the video', 'In TikTok: Share, then Copy link', { ph: 'https://www.tiktok.com/...', max: 300 }), t = field('Message', 'Leave it empty to use the text of the video', { max: 300 });
+  const u = field('Link to the video', 'In TikTok: Share, then Copy link', { ph: 'https://www.tiktok.com/...', max: 300 }), t = writer('tiktok', field('Message', '', { long: true, ph: 'Leave it empty to use the text of the video', max: 300 }));
   sheet(k, 'tiktok', 'Share a TikTok', 'New videos of our own account are posted by themselves.', [u.box, t.box], [btn('Cancel', '', () => $('#sheet').close()), btn('Share', 'blue', (b) => act('tiktok', { url: u.v, text: t.v }, b))]);
 }
 const sure = (k, icon, title, text, label, run) => sheet(k, icon, title, text, [el('p', {}, 'Everyone in the server can see the result.')], [btn('Cancel', '', () => $('#sheet').close()), hold(label, 900, run)]);
 
 // ---------- the page
-function sec(id, icon, title, count, kids, empty) { $('#s-' + id).replaceChildren(el('h2', {}, icon && el('img', { src: ICON + icon + '.webp', alt: '' }), title, count !== null && el('span', { class: 'num' }, String(count))), ...(kids.length ? kids : [el('p', { class: 'none' }, empty)])); }
+function sec(id, title, kids, empty) { $('#s-' + id).replaceChildren(el('h2', {}, title), ...(kids.length ? kids : [el('p', { class: 'none' }, empty)])); }
 function draw() {
-  $('#meImg').src = S.me.face; $('#meName').textContent = S.me.name; const n = (x) => Number(x).toLocaleString('en');
-  $('#read').replaceChildren(...[[n(S.members), 'members'], [n(S.online), 'online now'], [n(S.boosts), 'boosts'], [n(S.downloads), 'downloads'], [S.version || 'none', `newest version, ${n(S.latest)} downloads`]].map(([a, b]) => el('div', {}, el('b', {}, a), el('span', {}, b))));
-  const r = $('#k-raid'); r.classList.toggle('on', S.raid); r.querySelector('small').textContent = S.raid ? 'On right now' : 'Off'; r.setAttribute('aria-label', 'Raid mode, ' + (S.raid ? 'on' : 'off'));
-  const run = S.giveaways.filter((g) => g.running), old = S.giveaways.filter((g) => !g.running).slice(0, 4);
-  sec('giveaways', 'giveaways', 'Giveaways', run.length, [...run, ...old].map((g) => el('div', { class: 'item' }, el('div', {}, el('strong', {}, g.prize), el('small', {}, g.running ? `${g.joined} joined, ${left(g.end)} left` : 'Won by ' + (plain(g.winners) || 'nobody')), g.running && el('div', { class: 'bar' }, el('i', { style: `width:${Math.max(2, Math.min(100, (Date.now() - g.start) / (g.end - g.start) * 100))}%` }))), btn(g.running ? 'End now' : 'New winner', '', (b) => g.running ? sure(b, 'giveaways', 'End it now?', g.prize, 'Hold to pick the winner', (x) => act('giveaway-end', { id: g.id }, x)) : sure(b, 'giveaways', 'Pick a new winner?', g.prize, 'Hold to pick again', (x) => act('giveaway-reroll', { id: g.id }, x)), 'mini'))), 'Nothing running. Press Giveaway to start one.');
-  sec('partners', 'partners', 'Partners', S.partners.length, S.partners.map((p) => el('div', { class: 'item' }, p.icon && el('img', { src: p.icon, alt: '' }), el('div', {}, el('strong', {}, p.name)), btn('Remove', '', (b) => sure(b, 'partners', 'Remove this partner?', p.name, 'Hold to remove', (x) => act('partner-remove', { id: p.id }, x)), 'mini'))), 'No partners yet');
+  const n = (x) => Number(x).toLocaleString('en'); $('#read').textContent = `${n(S.members)} members, ${n(S.online)} online. Version ${S.version || 'none'} is out, ${n(S.downloads)} downloads in total.`;
+  $('#raid').classList.toggle('on', S.raid); $('#line').hidden = !S.raid; $('#raidB').setAttribute('aria-checked', String(S.raid)); $('#raidT').textContent = S.raid ? 'Raid mode is on' : 'Raid mode'; $('#raidP').textContent = S.raid ? 'New members need a verified phone number' : 'For when fake accounts pour in';
+  if (!open) people();
+  const run = S.giveaways.filter((g) => g.running), old = S.giveaways.filter((g) => !g.running).slice(0, 3);
+  sec('giveaways', 'Giveaways', [...run, ...old].map((g) => el('div', { class: 'item' }, el('div', {}, el('strong', {}, g.prize), el('small', {}, g.running ? `${g.joined} joined, ${left(g.end)} left` : 'Won by ' + (plain(g.winners) || 'nobody')), g.running && el('div', { class: 'bar' }, el('i', { style: `width:${Math.max(2, Math.min(100, (Date.now() - g.start) / (g.end - g.start) * 100))}%` }))), btn(g.running ? 'End' : 'Redraw', '', (b) => g.running ? sure(b, 'giveaways', 'End it now?', g.prize, 'Hold to pick the winner', (x) => act('giveaway-end', { id: g.id }, x)) : sure(b, 'giveaways', 'Pick a new winner?', g.prize, 'Hold to pick again', (x) => act('giveaway-reroll', { id: g.id }, x)), 'mini'))), 'Nothing running');
+  sec('partners', 'Partners', S.partners.map((p) => el('div', { class: 'item' }, p.icon && el('img', { src: p.icon, alt: '' }), el('div', {}, el('strong', {}, p.name)), btn('Remove', '', (b) => sure(b, 'partners', 'Remove this partner?', p.name, 'Hold to remove', (x) => act('partner-remove', { id: p.id }, x)), 'mini'))), 'None yet');
   const link = (t, extra, small) => el('a', { class: 'item', href: go(t.id), target: '_blank', rel: 'noopener noreferrer' }, el('div', {}, el('strong', {}, t.name), small && el('small', {}, small)), extra && el('span', { class: 'num' }, extra));
-  sec('bugs', 'bugs', 'Open bugs', S.bugs.length, S.bugs.slice(0, 8).map((t) => link(t, null, t.tags.join(', '))), 'No open bugs'); sec('ideas', 'ideas', 'Top ideas', S.ideas.length, S.ideas.slice(0, 8).map((t) => link(t, t.votes + (t.votes === 1 ? ' vote' : ' votes'))), 'No ideas yet');
-  sec('log', null, 'What the team did', null, S.log.map((l) => el('div', { class: 'item log' }, el('time', {}, ago(l.at)), el('div', {}, plain(l.text)))), 'Nothing yet');
+  sec('bugs', 'Open bugs', S.bugs.slice(0, 8).map((t) => link(t, null, t.tags.join(', '))), 'None'); sec('ideas', 'Ideas', S.ideas.slice(0, 8).map((t) => link(t, t.votes + (t.votes === 1 ? ' vote' : ' votes'))), 'None');
+  sec('log', 'Done by the team', S.log.map((l) => el('div', { class: 'item log' }, plain(l.text) + ' ', el('time', {}, ago(l.at)))), 'Nothing yet');
 }
 // the frame time line from the website
 const cv = $('#line'), g2 = cv.getContext('2d'), rnd = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }; let storm = 0;
-function line(ms) { requestAnimationFrame(line); if (!S || document.hidden || $('#app').hidden) return; const w = cv.clientWidth, h = cv.clientHeight, r = Math.min(devicePixelRatio || 1, 2); if (cv.width !== Math.round(w * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); } storm += ((S.raid ? 1 : 0) - storm) * .04; g2.setTransform(r, 0, 0, r, 0, 0); g2.clearRect(0, 0, w, h); g2.beginPath(); const st = 11, sh = ms * .024, f = Math.floor(sh / st), off = sh - f * st;
+function line(ms) { requestAnimationFrame(line); if (!S || !S.raid || document.hidden || $('#app').hidden) return; const w = cv.clientWidth, h = cv.clientHeight, r = Math.min(devicePixelRatio || 1, 2); if (cv.width !== Math.round(w * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); } storm += ((S.raid ? 1 : 0) - storm) * .04; g2.setTransform(r, 0, 0, r, 0, 0); g2.clearRect(0, 0, w, h); g2.beginPath(); const st = 11, sh = ms * .024, f = Math.floor(sh / st), off = sh - f * st;
   for (let n = -1; n * st < w + 22; n++) { const x = n * st + off, a = rnd(n - f), b = rnd((n - f) * 3 + 5), y = h - 18 - (a > .6 ? Math.pow(b, 1.5) * (h - 30) : b * 8) * storm + 3 * Math.sin((x - sh) / 40); n < 0 ? g2.moveTo(x, y) : g2.lineTo(x, y); } g2.strokeStyle = S.raid ? '#ff7a7a' : '#6cb6ff'; g2.lineWidth = 1.5; g2.lineJoin = 'round'; g2.stroke(); }
-setInterval(() => { if (!session) return; const s = Math.round((until - Date.now()) / 1000); if (s <= 0) gate('Open the panel again', 'Your session is over. Go to the admin channel in Discord and click Open panel.'); else $('#left').textContent = s > 90 ? Math.round(s / 60) + ' min left' : s + ' s left'; }, 1000);
-setInterval(() => { if (!document.hidden && !$('#sheet').open) refresh(); }, 60000);
+setInterval(() => { if (!session) return; const s = Math.round((until - Date.now()) / 1000); if (s <= 0) gate('Open the panel again', 'Your session is over. Go to the admin channel in Discord and click Open panel.'); else $('#left').textContent = s > 300 ? '' : s > 90 ? 'Closes in ' + Math.round(s / 60) + ' min' : 'Closes in ' + s + ' s'; }, 1000);
+setInterval(() => { if (!document.hidden && !$('#sheet').open && !open) refresh(); }, 60000);
 
 (async () => {
   const token = location.hash.slice(1); if (token) history.replaceState(null, '', location.pathname); // the link never stays in the address bar or history

@@ -57,3 +57,5 @@ jobs:
           echo "::add-mask::$url"
           node discord/set-endpoint.mjs "$url"
           node discord/bot-info.mjs
+      - name: Check that the AI answers
+        run: node worker/check.mjs "$(grep -o 'https://[a-zA-Z0-9.-]*\.workers\.dev' deploy.txt | head -1)"

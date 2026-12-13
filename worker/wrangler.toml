@@ -8,3 +8,7 @@ workers_dev = true
 # every minute: welcome new members (see welcomeNewMembers in src/index.js)
 [triggers]
 crons = ["* * * * *"]
+
+# "Improve with AI" in the admin panel: the free AI of Cloudflare itself, no key and no other company
+[ai]
+binding = "AI"
