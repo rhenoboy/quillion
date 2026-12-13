@@ -118,18 +118,18 @@ export class Hub extends DurableObject {
   async fetch(request) {
     const hash = await sha((request.headers.get('Authorization') || '').replace(/^Bearer /, '')), s = this.one('SELECT user_id, ends FROM sessions WHERE hash = ?', hash);
     if (!s || s.ends < Date.now()) return answer({ error: 'Sign in again.', login: true }, 401);
-    const me = s.user_id, was = this.state(me), mine = this.ctx.getWebSockets(me);
+    const me = s.user_id, was = this.state(me), mine = this.ctx.getWebSockets(me), rest = new URL(request.url).searchParams.get('rest') === '1', other = mine.map((w) => w.deserializeAttachment()).find(Boolean);
     if (mine.length >= 6) mine[0].close(4000, 'Too many windows');
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server, [me]);
-    server.serializeAttachment({ u: me, hash, state: was.open ? was.state : 'online', doing: was.doing });
-    if (!was.open) this.tellFriends(me);
+    server.serializeAttachment({ u: me, hash, state: other ? other.state : 'online', doing: was.doing, rest });
+    if (!was.open && !rest) this.tellFriends(me);
     return new Response(null, { status: 101, webSocket: client });
   }
 
   // ------------------------------------------------------------ who is online
   state(uid, not) {
-    const w = this.ctx.getWebSockets(uid).find((x) => x !== not && x.readyState === 1), at = w && w.deserializeAttachment();
+    const w = this.ctx.getWebSockets(uid).find((x) => x !== not && x.readyState === 1 && !(x.deserializeAttachment() || {}).rest), at = w && w.deserializeAttachment();
     return at ? { open: true, state: at.state, doing: at.doing } : { open: false, state: 'off', doing: '' };
   }
   /** What others may see. Invisible looks exactly like offline. */
@@ -181,7 +181,7 @@ export class Hub extends DurableObject {
   }
   webSocketClose(ws) { this.left(ws); try { ws.close(); } catch { /* already */ } }
   webSocketError(ws) { this.left(ws); }
-  left(ws) { const at = ws.deserializeAttachment() || {}; if (at.u && !this.state(at.u, ws).open) this.tellFriends(at.u, ws); }
+  left(ws) { const at = ws.deserializeAttachment() || {}; if (at.u && !at.rest && !this.state(at.u, ws).open) this.tellFriends(at.u, ws); }
 }
 
 // h = the hub, me = who asks (from the session, never from the request), q = what they sent
@@ -210,6 +210,12 @@ const ops = {
     const state = ['online', 'away', 'busy', 'invisible'].includes(q.state) ? q.state : 'online'; // a phone sends no `doing`: then the game you play on your PC stays
     for (const w of h.ctx.getWebSockets(me)) { const was = w.deserializeAttachment(); w.serializeAttachment({ ...was, state, doing: q.doing === undefined ? was.doing : line(q.doing, 40) }); }
     h.tellFriends(me); h.push(me, { ev: 'me', state }); return {};
+  },
+
+  /** The phone app in the background: it stays connected for new messages, but that is not being online. */
+  rest(h, me, q, ws) {
+    const at = ws.deserializeAttachment(), was = JSON.stringify(h.visible(me)); ws.serializeAttachment({ ...at, rest: q.on === true });
+    if (JSON.stringify(h.visible(me)) !== was) h.tellFriends(me); return {};
   },
 
   // friends. `who` is a username or an invite code

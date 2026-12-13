@@ -11,10 +11,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // a small websocket client that can send an Authorization header (the one in Node can not)
 class Line {
   constructor() { this.ev = []; this.wait = new Map(); this.id = 0; this.buf = Buffer.alloc(0); this.open = false; }
-  static join(session, h = {}) {
+  static join(session, h = {}, path = '/live') {
     const l = new Line();
     return new Promise((yes) => {
-      const r = http.request({ host: HOST, port: PORT, path: '/live', headers: { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': randomBytes(16).toString('base64'), ...(session ? { Authorization: 'Bearer ' + session } : {}), ...h } });
+      const r = http.request({ host: HOST, port: PORT, path, headers: { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': randomBytes(16).toString('base64'), ...(session ? { Authorization: 'Bearer ' + session } : {}), ...h } });
       r.on('upgrade', (_, s) => { l.s = s; l.open = true; s.on('data', (d) => l.data(d)); s.on('close', () => (l.open = false)); s.on('error', () => (l.open = false)); yes(l); }); r.on('response', (x) => { l.status = x.statusCode; x.resume(); yes(l); }); r.on('error', () => yes(l)); r.end();
     });
   }
@@ -68,6 +68,11 @@ r = await a.ask('face', { data: 'PHN2Zz4=' }); ok('only real pictures', Boolean(
 b.clear(); await a.ask('presence', { state: 'busy', doing: 'Fortnite' }); await sleep(100); ok('presence', b.got('presence', (z) => z.state === 'busy' && z.doing === 'Fortnite'), b.ev); b.clear(); await a.ask('presence', { state: 'away' }); await sleep(100); ok('only the state: the game stays', b.got('presence', (z) => z.state === 'away' && z.doing === 'Fortnite'), b.ev); b.clear(); await a.ask('presence', { state: 'invisible', doing: 'secret' }); await sleep(100); ok('invisible looks offline', b.got('presence', (z) => z.state === 'off' && z.doing === ''), b.ev); r = await b.ask('home'); ok('also in the list', r.friends[0].state === 'off' && !JSON.stringify(r).includes('secret'), r.friends); b.clear(); await a.ask('typing', { id: B }); await sleep(100); ok('invisible does not show typing', !b.got('typing'));
 await a.ask('presence', { state: 'online' }); b.clear(); const a2 = await Line.join(sa); await sleep(100); a2.s.destroy(); await sleep(400); ok('closing one of two windows is not offline', !b.got('presence', (z) => z.state === 'off'), b.ev); a.s.end(); a.s.destroy(); await sleep(600); ok('offline after the last one', b.got('presence', (z) => z.state === 'off'), b.ev);
 const a3 = await Line.join(sa); await sleep(100); ok('online again', b.got('presence', (z) => z.state === 'online'), b.ev);
+
+// ---- a phone in the background rests: it hears messages, but nobody sees it as online
+b.clear(); await a3.ask('rest', { on: true }); await sleep(100); ok('resting looks offline', b.got('presence', (z) => z.id === A && z.state === 'off') && (await b.ask('home')).friends[0].state === 'off', b.ev); a3.clear(); r = await b.ask('send', { id: A, cid: cid(), text: 'psst' }); await sleep(100); ok('it still hears messages', a3.got('message', (z) => z.m.text === 'psst'));
+b.clear(); const ar = await Line.join(sa, {}, '/live?rest=1'); await sleep(150); ok('a resting line comes in silently', ar.open && !b.got('presence'), b.ev); const a6 = await Line.join(sa); await sleep(150); ok('the PC makes you online', b.got('presence', (z) => z.state === 'online'), b.ev); b.clear(); ar.s.destroy(); await sleep(500); ok('a resting line leaves silently', !b.got('presence'), b.ev); a6.s.destroy(); await sleep(500); ok('PC off, phone rests: offline', b.got('presence', (z) => z.state === 'off'), b.ev);
+await a3.ask('presence', { state: 'invisible' }); b.clear(); const a7 = await Line.join(sa); await sleep(150); ok('invisible stays invisible for a new line', !b.got('presence', (z) => z.state !== 'off'), b.ev); a7.s.destroy(); await sleep(300); await a3.ask('presence', { state: 'online' }); b.clear(); await a3.ask('rest', { on: false }); await sleep(100); ok('back on the screen: online', b.got('presence', (z) => z.state === 'online'), b.ev);
 
 // ---- the look, and an own code for who wears the server tag (TAG_TEST: ids that end with 1 or 2 wear it)
 r = await e.ask('profile', { v: { look: 'crown.chrome.snow.corners.birds.0a0a0c' } }); ok('no tag, no look', r.ok && r.me.look === '', r); r = await b.ask('profile', { v: { look: 'crown.chrome.snow.corners.birds.0a0a0c' } }); ok('look is saved', r.me.look === 'crown.chrome.snow.corners.birds.0a0a0c', r); r = await b.ask('profile', { v: { look: '<b>.x.y.z.q.1' } }); ok('odd look is ignored', r.me.look.startsWith('crown'), r); r = await a3.ask('home'); ok('a friend sees the look', r.friends[0].look.startsWith('crown'), r.friends);

@@ -8,7 +8,7 @@ if (window.TEST) {
   const id = Math.random().toString(36).slice(2), say = (a, v = '') => fetch('/do?id=' + id, { method: 'POST', body: JSON.stringify([a, v]) }); let pass = null;
   const bridge = /bridge/.test(location.search), es = bridge ? new EventSource('/hear?id=' + id) : null;
   if (es) es.onmessage = (e) => { let [a, b] = JSON.parse(e.data); if (a === 'in') { const d = JSON.parse(b); if (d.session) { pass = d.session; b = '{"ok":true}'; } } if (a === 'out') pass = null; window.qChat(a, b); };
-  Object.assign(Q, { chatOn: () => pass !== null, chatIn: (c) => { if (bridge) say('in', c); else setTimeout(() => window.qChat('in', '{"error":"There is no chat in this test."}'), 50); }, chatGo: () => { if (pass) say('start', pass); }, chatStop: () => say('stop'), chatSay: (t) => say('say', t), chatForget: () => { pass = null; say('stop'); } });
+  Object.assign(Q, { chatOn: () => pass !== null, chatIn: (c) => { if (bridge) say('in', c); else setTimeout(() => window.qChat('in', '{"error":"There is no chat in this test."}'), 50); }, chatGo: () => { if (pass) say('start', pass); }, chatStop: () => say('stop'), chatSay: (t) => say('say', t), chatForget: () => { pass = null; say('stop'); }, chatFrom: () => { const x = TEST.from || ''; TEST.from = ''; return x; }, chatNews: () => JSON.stringify(TEST.news = TEST.news || { on: false, text: true, allowed: true, awake: false }), chatNewsSet: (on, text) => { TEST.news = { ...TEST.news, on, text }; }, chatAsk: (w) => TEST.log.push('ask ' + w) });
 }
 
 const C = { open: false, going: false, me: null, friends: [], asked: [], waiting: [], blocked: [], msgs: new Map(), more: new Set(), seen: new Map(), faces: new Map(), drafts: new Map(), answers: new Map(), nr: 0, who: null, typing: null, typingT: 0, typed: 0, why: '', loaded: false };
@@ -42,6 +42,7 @@ async function online() {
 }
 async function home() {
   const d = await say('home'); if (d.error) return; Object.assign(C, { me: d.me, friends: d.friends, asked: d.asked, waiting: d.waiting, blocked: d.blocked, loaded: true });
+  const from = Q.chatFrom(); if (from && person(from) && C.who !== from) openTalk(from); // you tapped a notification
   if (C.who && !person(C.who)) { C.msgs.delete(C.who); C.who = null; if (page === 'talk') go('chat'); } nav(); if (page === 'chat') drawChat(); if (page === 'talk') drawHead();
 }
 function heard(d) {
@@ -79,6 +80,13 @@ function avatar(p, state, big) {
 const ago2 = (t) => { const m = Math.round((Date.now() - t) / 60000), d = new Date(t); return m < 1 ? 'now' : m < 60 ? m + ' min' : new Date().toDateString() === d.toDateString() ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
 function sheet(title, ...kids) { const s = $('sheet'); s.replaceChildren(el('div', { class: 'head' }, el('h2', {}, title), btn('Close', () => s.close())), ...kids); if (!s.open) s.showModal(); s.scrollTop = 0; }
 $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) $('sheet').close(); });
+/** Messages while the app is closed. Off until you turn it on, because the phone then keeps a line open. */
+function newsPart() {
+  const box = el('div', { class: 'news' }), sw = (on, name, run) => el('button', { class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(on), 'aria-label': name, onclick: run }), line = (name, text, act) => el('div', { class: 'row' }, el('div', {}, el('strong', {}, name), el('p', {}, text)), act);
+  const draw = () => { const n = ask('chatNews', {}); box.replaceChildren(line('Notifications', n.on ? 'On. Android shows a small icon for it' : 'Hear it when a friend writes, also when the app is closed', sw(n.on, 'Notifications', () => { Q.chatNewsSet(!n.on, n.text); draw(); })),
+    ...(n.on ? [...(n.allowed ? [] : [line('Android blocks them', 'Allow notifications for Quillion', btn('Allow', () => Q.chatAsk('allow')))]), line('Show the text', n.text ? 'Who it is and what they wrote. For the lock screen, your phone has its own setting' : 'Only: New message', sw(n.text, 'Show the text', () => { Q.chatNewsSet(true, !n.text); draw(); })), ...(n.awake ? [] : [line('Messages come late?', 'A sleeping phone looks about every 10 minutes. Let Quillion stay awake and they come at once. It uses a bit more battery', btn('Allow', () => Q.chatAsk('awake')))])] : [])); };
+  newsPart.draw = draw; draw(); return box;
+}
 /** Big things ask once more, in the same sheet. */
 const sure = (title, text, label, run) => sheet(title, el('p', { class: 'lead' }, text), el('div', { class: 'two' }, btn('Cancel', () => $('sheet').close()), btn(label, async (e) => { e.currentTarget.disabled = true; await run(); if ($('sheet').open) $('sheet').close(); }, 'red')));
 function note() { const t = C.going && !C.open ? (navigator.onLine === false ? 'No internet. Your chat comes back by itself' : 'Connecting') : ''; for (const n of document.querySelectorAll('.note')) { n.textContent = t; n.hidden = !t; } }
@@ -113,7 +121,7 @@ function meSheet() {
   const set = async (s) => { const d = await say('presence', { state: s }); if (d.error) return tell(d); C.me.state = s; localStorage.setItem('chatState', s); drawChat(); meSheet(); };
   sheet('You', el('div', { class: 'chips', role: 'radiogroup', 'aria-label': 'What friends see', style: 'margin:0' }, ...['online', 'away', 'busy', 'invisible'].map((s) => el('button', { class: 'btn' + (me.state === s ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(me.state === s), onclick: () => set(s) }, STATE[s]))),
     el('div', { class: 'form' }, el('label', {}, 'Name', name), el('label', {}, 'Username', user), el('label', {}, 'Status', status), btn('Save', async () => { const d = await say('profile', { v: { name: name.value, username: user.value, status: status.value } }); tell(d, 'Saved'); if (!d.error) { C.me = { ...C.me, ...d.me }; drawChat(); } }, 'blue')),
-    el('p', { class: 'mute' }, 'Your picture, decorations and banner come from Quillion on your PC. Change your name there too, or it comes back.'),
+    newsPart(), el('p', { class: 'mute' }, 'Your picture, decorations and banner come from Quillion on your PC. Change your name there too, or it comes back.'),
     ...(C.blocked.length ? [el('h2', { style: 'margin-top:16px' }, 'Blocked'), ...C.blocked.map((p) => el('div', { class: 'app' }, avatar(p), el('div', {}, el('strong', {}, p.name)), btn('Unblock', () => say('unblock', { id: p.id }).then(() => home()).then(meSheet))))] : []),
     el('div', { class: 'form' }, btn('New invite code', async () => { const d = await say('invite'); if (!d.error) C.me.invite = d.invite; tell(d, 'Your old code does not work any more'); }), btn('Sign out on this phone', async () => { await say('signout'); forget(); }), btn('Sign out everywhere', () => sure('Sign out everywhere?', 'Also on your PC. You need a new code from Discord to come back.', 'Sign out', async () => { await say('signout', { all: true }); forget(); })),
       btn('Delete my chat account', () => sure('Delete your chat account?', 'Your friends, your profile and all your messages are gone, also for the people you talked to. This can not be undone. Want to keep a copy? Save it first, in Quillion on your PC.', 'Delete everything', async () => { const d = await say('forget', { sure: true }); if (d.error) tell(d); else forget('Your chat account is deleted.'); }), 'bad')));

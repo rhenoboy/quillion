@@ -22,7 +22,8 @@ import javax.net.ssl.SSLSocketFactory;
 
 /**
  * The line to the chat server (chat/src/index.js), the same one Quillion on Windows uses. Nothing here runs until you sign
- * in to the chat, and it only stays open while the app is on your screen.
+ * in to the chat, and it closes when the app goes away,
+ * unless you want chat notifications (ChatHub).
  * Why not the WebSocket of the web page? The server refuses everything that comes from a web page, and the page would then
  * have to know your sign-in. Here it stays in the app. This class uses plain Java only, so android/test can try it on a PC.
  */
@@ -44,6 +45,7 @@ final class ChatLine {
     private final String base, pass;
     private final Ear ear;
     private volatile boolean stopped;
+    volatile boolean rest; // connect without being online for your friends (the app is in the background)
     private volatile Socket now;
     private volatile LinkedBlockingQueue<String> out;
 
@@ -72,7 +74,15 @@ final class ChatLine {
         t.setDaemon(true); t.start();
     }
 
-    void stop() { stopped = true; hangUp(now); synchronized (this) { notifyAll(); } }
+    /** Closing an encrypted line says goodbye over the network, and Android stops an app that does that on its main thread. */
+    void stop() {
+        stopped = true; synchronized (this) { notifyAll(); }
+        final Socket s = now;
+        if (s != null) new Thread(new Runnable() { @Override public void run() { hangUp(s); } }, "Quillion chat bye").start();
+    }
+
+    /** Says ping now, or tries again now when the line is lost. */
+    void poke() { send("ping"); synchronized (this) { notifyAll(); } }
 
     /** false = there is no connection right now. */
     boolean send(String text) { LinkedBlockingQueue<String> q = out; return q != null && q.offer(text); }
@@ -131,7 +141,7 @@ final class ChatLine {
     private int shake(Socket s, DataInputStream in) throws Exception {
         byte[] k = new byte[16]; RND.nextBytes(k);
         String key = base64(k);
-        s.getOutputStream().write(("GET /live HTTP/1.1\r\nHost: " + new URL(base).getAuthority() + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: "
+        s.getOutputStream().write(("GET /live" + (rest ? "?rest=1" : "") + " HTTP/1.1\r\nHost: " + new URL(base).getAuthority() + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: "
             + key + "\r\nUser-Agent: Quillion\r\nAuthorization: Bearer " + pass.replaceAll("[^A-Za-z0-9_\\-]", "") + "\r\n\r\n").getBytes(UTF8));
         s.getOutputStream().flush();
         StringBuilder head = new StringBuilder();

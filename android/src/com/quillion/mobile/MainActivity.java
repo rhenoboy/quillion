@@ -57,13 +57,14 @@ public class MainActivity extends Activity {
     static final int UNINSTALL = 7;
     private WebView web;
     private ChatPass chatPass;
-    private ChatLine chatLine; // only while the app is on the screen
+    private String chatFrom = ""; // the friend of the notification you tapped
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().setStatusBarColor(0xFF101317);
         getWindow().setNavigationBarColor(0xFF0C0F12);
         chatPass = new ChatPass(this);
+        from(getIntent());
         web = new WebView(this);
         web.setBackgroundColor(0xFF101317);
         WebSettings s = web.getSettings();
@@ -86,34 +87,28 @@ public class MainActivity extends Activity {
             requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 1);
     }
 
-    /** The app goes away: the chat line closes too. The page opens it again in onResume. */
+    /** The app goes away: the chat line closes, or rests when you want notifications. The page opens it again in onResume. */
     @Override protected void onStop() {
         super.onStop();
-        chatStop();
+        ChatHub.away(this);
         if (web != null) web.evaluateJavascript("window.qChatStopped && qChatStopped()", null);
     }
 
-    private synchronized void chatStop() { if (chatLine != null) { chatLine.stop(); chatLine = null; } }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); from(i); }
+
+    private void from(Intent i) { String id = i == null ? null : i.getStringExtra("chat"); if (id != null && id.matches("\\d{15,22}")) chatFrom = id; }
 
     /** Tells the page what happened in the chat. The text goes over as one quoted piece, so it can never be read as code. */
     void chatTell(final String what, final String text) {
         runOnUiThread(new Runnable() { @Override public void run() { if (web != null) web.evaluateJavascript("window.qChat && qChat('" + what + "', " + JSONObject.quote(text) + ")", null); } });
     }
 
-    private synchronized void chatStart() {
-        chatStop();
-        String pass = chatPass.get();
-        if (pass == null) { chatTell("out", ""); return; }
-        final ChatLine[] me = new ChatLine[1]; // an old line that is still closing must not talk through the new one
-        me[0] = chatLine = new ChatLine(ChatLine.SERVER, pass, new ChatLine.Ear() {
-            private boolean mine() { synchronized (MainActivity.this) { return chatLine == me[0]; } }
-            @Override public void open() { if (mine()) chatTell("open", ""); }
-            @Override public void closed() { if (mine()) chatTell("closed", ""); }
-            @Override public void text(String t) { if (mine()) chatTell("text", t); }
-            @Override public void out() { if (mine()) { chatPass.forget(); chatTell("out", ""); } }
-        });
-        chatLine.start();
-    }
+    private final ChatLine.Ear chatEar = new ChatLine.Ear() {
+        @Override public void open() { chatTell("open", ""); }
+        @Override public void closed() { chatTell("closed", ""); }
+        @Override public void text(String t) { chatTell("text", t); }
+        @Override public void out() { chatTell("out", ""); }
+    };
 
     @Override protected void onResume() {
         super.onResume();
@@ -327,15 +322,40 @@ public class MainActivity extends Activity {
             }, "Quillion chat sign-in").start();
         }
 
-        @JavascriptInterface public void chatGo() { chatStart(); }
+        @JavascriptInterface public void chatGo() { ChatHub.here(MainActivity.this, chatEar); if (ChatHub.wanted(MainActivity.this)) ChatService.start(MainActivity.this); }
 
         @JavascriptInterface public void chatSay(String json) {
-            ChatLine l;
-            synchronized (MainActivity.this) { l = chatLine; }
-            if (l == null || !l.send(json)) chatTell("closed", "");
+            if (!ChatHub.send(json)) chatTell("closed", "");
         }
 
-        @JavascriptInterface public void chatForget() { chatStop(); chatPass.forget(); }
+        @JavascriptInterface public void chatForget() { ChatHub.stop(); chatPass.forget(); stopService(new Intent(MainActivity.this, ChatService.class)); }
+
+        /** Which conversation to open, after you tapped a notification. Only once. */
+        @JavascriptInterface public String chatFrom() { String id = chatFrom; chatFrom = ""; return id; }
+
+        /** Chat notifications: on, the text in it, if Android allows them, and if the chat may stay awake. */
+        @JavascriptInterface public String chatNews() {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("on", ChatHub.wanted(MainActivity.this)); o.put("text", ChatHub.set(MainActivity.this).getBoolean("text", true));
+                o.put("allowed", ((android.app.NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).areNotificationsEnabled());
+                o.put("awake", ((PowerManager) getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName()));
+            } catch (Exception ignored) { }
+            return o.toString();
+        }
+
+        @JavascriptInterface public void chatNewsSet(boolean on, boolean text) {
+            ChatHub.set(MainActivity.this).edit().putBoolean("news", on).putBoolean("text", text).commit();
+            if (on) ChatService.start(MainActivity.this); else stopService(new Intent(MainActivity.this, ChatService.class));
+        }
+
+        /** Android's own questions: may Quillion show notifications, and may it stay awake. You answer them. */
+        @JavascriptInterface public void chatAsk(String what) {
+            try {
+                if (what.equals("awake")) startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+                else startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+            } catch (Exception ignored) { }
+        }
 
         // ------------------------------------------------------------ free up space: apps you can remove
         /** "Usage access" lets Quillion see each app's real size and when you last used it (you turn it on yourself). */
