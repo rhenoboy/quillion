@@ -68,6 +68,19 @@ namespace Pulse
             var copy = TeamButton("Copy", "Ghost", x => CopyText(x, code.Text)); copy.Margin = new Thickness(16, 0, 0, 0); r2.Children.Add(copy);
             var fresh = TeamButton("New code", "Quiet", x => chat.Ask("invite", null, d => { if (J.Yes(d, "ok")) { chatMe["invite"] = J.Str(d, "invite"); code.Text = J.Str(d, "invite"); } else ChatSay(J.Str(d, "error"), true); })); fresh.Margin = new Thickness(16, 0, 0, 0); fresh.VerticalAlignment = VerticalAlignment.Center; fresh.ToolTip = "The old code stops working"; r2.Children.Add(fresh);
             p.Children.Add(r2);
+
+            p.Children.Add(TeamText("Your own code", "CardTitle", 30));
+            p.Children.Add(TeamText("Easy to remember, like your name. For people who wear the QLN server tag in Discord. It rests while you don't wear the tag.", "Small", 4));
+            var own = new TextBox { Style = (Style)win.FindResource("Input"), MaxLength = 20, Width = 200, Text = J.Str(chatMe, "own") }; AutomationProperties.SetName(own, "Your own code");
+            var r3 = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) }; r3.Children.Add(own);
+            var ownSay = TeamText("", "Small", 6);
+            var keep = TeamButton("Save", "Ghost", x => chat.Ask("own", J.New("code", own.Text), d =>
+            {
+                bool ok = J.Yes(d, "ok"); if (ok) { chatMe["own"] = J.Str(d, "own"); own.Text = J.Str(d, "own"); }
+                ownSay.Text = !ok ? J.Str(d, "error") : own.Text == "" ? "Your own code is gone." : "Saved. Friends can add you with " + own.Text + "."; if (ok) Themed(ownSay, TextBlock.ForegroundProperty, "AccentText"); else ownSay.Foreground = Brush("#F5A524");
+            })); keep.Margin = new Thickness(10, 0, 0, 0); r3.Children.Add(keep);
+            var copyOwn = TeamButton("Copy", "Quiet", x => { if (own.Text.Trim() != "") CopyText(x, own.Text.Trim()); }); copyOwn.Margin = new Thickness(14, 0, 0, 0); copyOwn.VerticalAlignment = VerticalAlignment.Center; r3.Children.Add(copyOwn);
+            p.Children.Add(r3); p.Children.Add(ownSay);
             who.Focus();
         }
 
@@ -76,7 +89,7 @@ namespace Pulse
         {
             string id = J.Str(f, "id");
             var card = new Border { Width = PfWidth, HorizontalAlignment = HorizontalAlignment.Left };
-            PfPaint(card, J.Str(f, "name"), J.Str(f, "status"), J.Str(f, "bio"), J.Str(f, "plays"), J.Str(f, "color"), J.Str(f, "banner"), ChatFace(f), null, null);
+            PfPaint(card, J.Str(f, "name"), J.Str(f, "status"), J.Str(f, "bio"), J.Str(f, "plays"), J.Str(f, "color"), J.Str(f, "banner"), ChatFace(f), null, null, PfStyle.Parse(J.Str(f, "look")), Motion);
             p.Children.Add(card);
             p.Children.Add(TeamText("@" + J.Str(f, "username") + "   " + ChatStateWord(f), "Small", 12));
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };

@@ -37,6 +37,13 @@ namespace Pulse
 
         void WireProfile()
         {
+            // the card stays in sight while you scroll through the choices
+            var page = E<ScrollViewer>("PageProfile"); var left = E<StackPanel>("PfLeft"); var move = new TranslateTransform(); left.RenderTransform = move;
+            page.ScrollChanged += (o, e) =>
+            {
+                double top = left.TranslatePoint(new Point(0, 0), (UIElement)page.Content).Y - move.Y, room = ((FrameworkElement)left.Parent).ActualHeight - left.DesiredSize.Height;
+                move.Y = left.ActualWidth <= 0 || left.DesiredSize.Height + 16 > page.ViewportHeight ? 0 : Math.Max(0, Math.Min(room, page.VerticalOffset - top + 8));
+            };
             Action open = () => E<RadioButton>("NavProfile").IsChecked = true;
             E<Border>("ProfileCard").MouseLeftButtonUp += (o, e) => open();
         }
@@ -119,11 +126,30 @@ namespace Pulse
                 b.Click += (s, e) => hex.Text = col;
                 colors.Children.Add(b);
             }
-            hex.TextChanged += (s, e) => { if (Regex.IsMatch(hex.Text, "^#[0-9A-Fa-f]{6}$")) { PfSet("pfColor", hex.Text.ToUpperInvariant()); marks(); } };
+            hex.TextChanged += (s, e) => { if (Regex.IsMatch(hex.Text, "^#[0-9A-Fa-f]{6}$")) { PfSet("pfColor", hex.Text.ToUpperInvariant()); marks(); PfSide(); } };
             hex.Margin = new Thickness(6, 0, 0, 0);
             colors.Children.Add(hex);
             marks();
             look.Children.Add(colors);
+
+            look.Children.Add(TeamText("Second colour, for the card itself", "Small", 14));
+            var twos = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            var hex2 = new TextBox { Style = (Style)win.FindResource("Input"), MaxLength = 7, Width = 96, Text = S("pfColor2", ""), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
+            AutomationProperties.SetName(hex2, "Second colour, like #0A0A0C");
+            Action marks2 = () => { foreach (var b in twos.Children.OfType<Button>()) ((Border)b.Content).BorderBrush = string.Equals((string)b.Tag, S("pfColor2", ""), StringComparison.OrdinalIgnoreCase) ? (Brush)win.FindResource("Text") : Brushes.Transparent; };
+            foreach (var c in new[] { "", "#0A0A0C", "#FFFFFF", "#173049", "#4B1F2A", "#1F3A2C", "#3A2352", "#4A3512" })
+            {
+                string col = c;
+                var b = new Button { Style = (Style)win.FindResource("Bare"), Tag = col, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+                var dot = new Border { CornerRadius = new CornerRadius(6), Background = col == "" ? Brushes.Transparent : Brush(col) }; if (col == "") dot.Child = new TextBlock { Text = "off", FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                b.Content = new Border { Width = 36, Height = 36, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(2), Padding = new Thickness(3), Child = dot };
+                AutomationProperties.SetName(b, col == "" ? "No second colour" : "Second colour " + col);
+                b.Click += (s, e) => { hex2.Text = col; PfSet("pfColor2", col); marks2(); PfSide(); };
+                twos.Children.Add(b);
+            }
+            hex2.TextChanged += (s, e) => { if (Regex.IsMatch(hex2.Text, "^#[0-9A-Fa-f]{6}$")) { PfSet("pfColor2", hex2.Text.ToUpperInvariant()); marks2(); PfSide(); } };
+            twos.Children.Add(hex2); marks2(); look.Children.Add(twos);
+            look.Children.Add(TeamText("Banner", "Small", 14));
 
             var banners = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
             Action chosen = () => { foreach (var b in banners.Children.OfType<Button>()) b.Tag = AutomationProperties.GetHelpText(b) == S("pfBanner", "Line") ? "on" : null; };
@@ -141,6 +167,8 @@ namespace Pulse
             }
             chosen();
             look.Children.Add(banners);
+
+            PfStyleEditors(to);
 
             var pc = PfSection(to, null);
             var words = new StackPanel();
@@ -249,19 +277,26 @@ namespace Pulse
         {
             if (pfCard == null) return;
             var pc = Settings.Get("pfPc") != "1" ? null : new[] { "InfoGPU", "InfoCPU", "InfoRAM" }.Select(f => E<TextBlock>(f).Text.Trim()).Where(x => x.Length > 1).ToArray();
-            PfPaint(pfCard, S("avatarDisplay", "Gamer"), S("pfStatus", ""), S("pfBio", ""), S("pfPlays", ""), PfColor, S("pfBanner", "Line"), avatarImg, pfBannerImg, pc);
+            PfPaint(pfCard, S("avatarDisplay", "Gamer"), S("pfStatus", ""), S("pfBio", ""), S("pfPlays", ""), PfColor, S("pfBanner", "Line"), avatarImg, pfBannerImg, pc, PfStyle.Mine, Motion);
         }
 
         /// Paints a card: yours, or that of a friend in the chat. Everything is plain text, whatever someone typed.
-        static void PfPaint(Border card, string name, string status, string bio, string plays, string color, string banner, ImageSource pic, ImageSource bannerPic, string[] pc)
+        void PfPaint(Border card, string name, string status, string bio, string plays, string color, string banner, ImageSource pic, ImageSource bannerPic, string[] pc, PfStyle look, bool moves)
         {
             Color col; if (!Theme.TryParse(color, out col)) col = Theme.C(PfColors[0]);
             if (name == "") name = "Gamer";
-            const string ink = "#F2F4F7", soft = "#B9C1CC", mute = "#8A94A1", back = "#14171C";
+            const string ink = "#F2F4F7"; string soft = "#B9C1CC", mute = "#8A94A1";
+            // with a second colour the card runs from the first to the second, always dark enough to read white letters on
+            Color second = PfSecond(look, col), low; Brush back = Brush("#14171C"), ringBack = back;
+            if (look.Color2 != "" && Theme.TryParse(look.Color2, out low))
+            {
+                Func<Color, Color> deep = x => { double light = (0.299 * x.R + 0.587 * x.G + 0.114 * x.B) / 255; return Theme.Lerp(x, Theme.C("#0B0D10"), Math.Min(0.9, 0.42 + light * 0.42)); };
+                back = new LinearGradientBrush(deep(col), deep(low), 90); ringBack = new SolidColorBrush(deep(col)); soft = "#D6DBE2"; mute = "#B4BBC5";
+            }
 
             var body = new StackPanel { Margin = new Thickness(22, 0, 22, 20) };
             var face = new Grid { Width = 92, Height = 92, Margin = new Thickness(-4, -48, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
-            face.Children.Add(new Ellipse { Fill = Brush(back) });
+            face.Children.Add(new Ellipse { Fill = ringBack });
             face.Children.Add(new Ellipse { Margin = new Thickness(5), Fill = pic != null ? (Brush)new ImageBrush(pic) { Stretch = Stretch.UniformToFill } : new SolidColorBrush(Theme.Lerp(col, Colors.Black, 0.35)) });
             if (pic == null)
             {
@@ -269,8 +304,9 @@ namespace Pulse
                 ini.HorizontalAlignment = HorizontalAlignment.Center; ini.VerticalAlignment = VerticalAlignment.Center;
                 face.Children.Add(ini);
             }
+            var deco = PfDeco(look.Deco, 82, col, moves); if (deco != null) face.Children.Add(deco);
             body.Children.Add(face);
-            body.Children.Add(PfText(name, 25, ink, true, 8));
+            body.Children.Add(PfNameBlock(name, look, 25, col, look.Deco == "wings" || look.Deco == "spikes" ? 14 : 8));
             if (status != "") { var t = PfText(status, 14, soft, false, 1); t.Foreground = new SolidColorBrush(PfReadable(col)); body.Children.Add(t); }
             if (bio != "") { var t = PfText(bio, 14, soft, false, 12); t.LineHeight = 21; body.Children.Add(t); }
             if (plays != "") { body.Children.Add(PfText("Plays", 12.5, mute, false, 14)); body.Children.Add(PfText(plays, 14, ink, false, 1)); }
@@ -286,9 +322,21 @@ namespace Pulse
             var all = new StackPanel();
             all.Children.Add(PfBanner(col, banner, bannerPic));
             all.Children.Add(body);
-            card.Background = Brush(back);
+            card.Background = back;
             card.CornerRadius = new CornerRadius(16);
-            card.Child = all;
+            // effect and frame lie on top, so they never change the size of the card
+            var layers = new Grid(); layers.Children.Add(all);
+            if (look.Fx != "")
+            {
+                var over = new Canvas { IsHitTestVisible = false }; layers.Children.Add(over);
+                over.SizeChanged += (s, e) => // made for the real height of this card
+                {
+                    over.Children.Clear(); over.Clip = new RectangleGeometry(new Rect(0, 0, over.ActualWidth, over.ActualHeight), 16, 16);
+                    var fx = PfEffect(look.Fx, over.ActualWidth, over.ActualHeight, col, moves, 16); if (fx != null) over.Children.Add(fx);
+                };
+            }
+            var frame = PfFrame(look.Frame, 16, 1, col, second); if (frame != null) layers.Children.Add(frame);
+            card.Child = layers;
         }
 
         /// A dark colour would disappear on the dark card, so the status gets a lighter version of it.
@@ -330,6 +378,7 @@ namespace Pulse
             bmp.Freeze();
             return bmp;
         }
+        void PfTiny(string dir, string name) { using (var fs = File.Create(System.IO.Path.Combine(dir, name + ".png"))) using (var ms = PfPng(PfRender())) ms.CopyTo(fs); }
         static MemoryStream PfPng(BitmapSource b) { var ms = new MemoryStream(); var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(b)); enc.Save(ms); ms.Position = 0; return ms; }
         void PfTell(string text, bool bad) { if (pfSay == null) return; pfSay.Text = text; if (bad) pfSay.Foreground = Brush("#F5A524"); else Themed(pfSay, TextBlock.ForegroundProperty, "SubText"); }
 
@@ -417,6 +466,15 @@ namespace Pulse
                     Settings.SetMem("layout", vr[0]); Settings.SetMem("look", vr[1]); Settings.SetMem("accent", vr[2]); ApplyLayout(); ThemeChanged();
                     go("Dashboard"); go("Profile"); Shot("pf_look_" + vr[1]);
                 }
+                // every look, and every single part once: nothing may fail or change the size of the card
+                foreach (var k in new[] { "avatarSrc" }) Settings.SetMem(k, "Custom");
+                if (File.Exists(pic)) { Avatar.SetCustom(pic); LoadAvatarUi(); }
+                Settings.SetMem("pfBanner", "Line"); Settings.SetMem("pfPc", null); PfDraw(); pfCard.UpdateLayout(); double tall = pfCard.ActualHeight;
+                foreach (var x in PfSets) { click("Look " + x[0]); page.ScrollToVerticalOffset(0); Shot("look_" + x[0]); PfTiny(dir, "card_" + x[0]); ok("look " + x[0], PfStyle.Mine.Deco == x[1] && pfCard.ActualHeight >= tall - 30 && pfCard.ActualHeight < tall + 40); }
+                int parts = 0; foreach (var set in new[] { PfDecos, PfEffects, PfFrames, PfPlates, PfNameStyles }) foreach (var x in set) { string key = set == PfDecos ? "pfDeco" : set == PfEffects ? "pfFx" : set == PfFrames ? "pfFrame" : set == PfPlates ? "pfPlate" : "pfName"; Settings.SetMem(key, x[0] == "" ? null : x[0]); PfDraw(); PfSide(); pfCard.UpdateLayout(); parts++; }
+                ok(parts + " parts are drawn", true); click("Look Owner"); ok("style text", PfStyle.Mine.ToString() == "crown.chrome.sparks.chrome.crown.0a0a0c" && PfStyle.Parse(PfStyle.Mine.ToString()).ToString() == PfStyle.Mine.ToString()); ok("odd style text is harmless", PfStyle.Parse("a.b").Deco == "" && PfStyle.Parse(null).Name == "");
+                var dress = Below(page).OfType<TextBlock>().First(t => t.Text == "Dress it up"); page.ScrollToVerticalOffset(dress.TranslatePoint(new Point(0, 0), (UIElement)page.Content).Y - 20); wait(0.3); Shot("pf_tiles");
+                foreach (var k in new[] { "pfDeco", "pfName", "pfFx", "pfFrame", "pfPlate", "pfColor2" }) Settings.SetMem(k, null); PfDraw(); PfSide();
                 // separate overlays: two parts in one corner stand under each other, and none of them stays behind
                 if (look0 != null) { var lk = look0.Split(','); Settings.SetMem("look", lk[0]); Settings.SetMem("accent", lk[1]); ThemeChanged(); }
                 Action song = () => { musicTitleSong = "x"; musicPlaying = true; musicNowTitle = "Night Drive"; musicNowArtist = "Example Artist"; musicCoverImg = PfLoadBanner(); };

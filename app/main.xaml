@@ -663,6 +663,7 @@
                   <Ellipse Fill="{DynamicResource AccentGrad}"/>
                   <TextBlock x:Name="SideAvatarIni" Text="?" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource OnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   <Ellipse x:Name="SideAvatar" Stroke="{DynamicResource AccentLine}" StrokeThickness="2"/>
+                  <Grid x:Name="SideDeco" IsHitTestVisible="False"/>
                 </Grid>
                 <StackPanel x:Name="SideProfileText" Margin="10,0,0,0" VerticalAlignment="Center">
                   <TextBlock x:Name="SideName" Text="Gamer" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" MaxWidth="150"/>

@@ -172,6 +172,7 @@ namespace Pulse
             foreach (var n in new[] { "MenuLabel1", "MenuLabel2" })
                 E<FrameworkElement>(n).Visibility = (top || compact) ? Visibility.Collapsed : Visibility.Visible;
             ApplyNavLabels();
+            PfSide(); // the nameplate only fits in the wide menu
         }
 
         Border navShellB;
@@ -688,7 +689,7 @@ namespace Pulse
             else if (src == "Custom") { status.Text = "Choose a picture. A screenshot of your character works great."; load.Content = "Choose picture..."; }
             else status.Text = "Pick your game (or your own picture) to show your avatar in Quillion and in the FPS overlay.";
             E<TextBlock>("ProfileTitle").Text = "Avatar";
-            PfDraw();
+            PfDraw(); PfSide();
             if (overlay != null) overlay.SetLook(Theme.Acc1, avatarImg, Settings.Get("ovAvatar") == "1");
         }
 

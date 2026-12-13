@@ -18,7 +18,7 @@ jobs:
       - name: Test it on this machine first
         working-directory: chat
         run: |
-          npx --yes wrangler@4 dev --port 8796 --ip 127.0.0.1 --var CHAT_KEY:test-key > dev.txt 2>&1 &
+          npx --yes wrangler@4 dev --port 8796 --ip 127.0.0.1 --var CHAT_KEY:test-key --var TAG_TEST:1 > dev.txt 2>&1 &
           for i in $(seq 1 60); do sleep 2; curl -s http://127.0.0.1:8796/ | grep -q "Not found" && break; done
           node test.mjs || { tail -40 dev.txt; exit 1; }
       - name: Deploy

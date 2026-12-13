@@ -9,6 +9,11 @@ workers_dev = true
 name = "HUB"
 class_name = "Hub"
 
+# asks the bot if someone wears our server tag (for an own invite code)
+[[services]]
+binding = "BOT"
+service = "quillion-bot"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Hub"]

@@ -267,6 +267,7 @@ namespace Pulse
             if (name != "") v["name"] = name;
             v["status"] = S("pfStatus", ""); v["bio"] = S("pfBio", ""); v["plays"] = S("pfPlays", ""); v["color"] = PfColor;
             v["banner"] = S("pfBanner", "Line") == "Picture" ? "Plain" : S("pfBanner", "Line");
+            v["look"] = PfStyle.Mine.ToString();
             string all = string.Join("\u0001", v.Select(x => x.Key + x.Value));
             if (Settings.Get("chatSent") != Sha(all)) chat.Ask("profile", J.New("v", v), d => { if (J.Yes(d, "ok")) Settings.Set("chatSent", Sha(all)); });
             string pic = "";
@@ -317,6 +318,8 @@ namespace Pulse
             Color c = Theme.C("#6CB6FF"); Theme.TryParse(J.Str(p, "color"), out c);
             g.Children.Add(new Ellipse { Fill = pic != null ? (Brush)new ImageBrush(pic) { Stretch = Stretch.UniformToFill } : new SolidColorBrush(Theme.Lerp(c, Colors.Black, 0.35)) });
             if (pic == null) g.Children.Add(new TextBlock { Text = name.Length > 0 ? StringInfo.GetNextTextElement(name).ToUpperInvariant() : "?", FontSize = size * 0.4, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+            var look = chatMe != null && J.Str(p, "id") == J.Str(chatMe, "id") ? PfStyle.Mine : PfStyle.Parse(J.Str(p, "look"));
+            var deco = PfDeco(look.Deco, size, c, false); if (deco != null) g.Children.Add(deco);
             string dot = state == null ? null : ChatStateColor(state);
             if (state != null)
             {
@@ -395,9 +398,10 @@ namespace Pulse
         {
             string id = J.Str(f, "id"); int n = (int)J.Num(f, "unread"); var last = J.Obj(f, "last");
             var words = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            words.Children.Add(TeamLine(J.Str(f, "name"), true));
+            var fl = PfStyle.Parse(J.Str(f, "look")); Color fc; if (!Theme.TryParse(J.Str(f, "color"), out fc)) fc = Theme.C(PfColors[0]); var plate = PfPlate(fl.Plate, fc, PfSecond(fl, fc));
+            var nl = TeamLine(J.Str(f, "name"), true); PfDressName(nl, fl, fc); if (plate != null && nl.ReadLocalValue(TextBlock.FontFamilyProperty) == DependencyProperty.UnsetValue) nl.Foreground = Brushes.White; words.Children.Add(nl);
             string sub = J.Str(f, "state") != "off" && J.Str(f, "doing") != "" ? J.Str(f, "doing") : last == null ? ChatStateWord(f) : J.Yes(last, "gone") ? "Message deleted" : (J.Yes(last, "mine") ? "You: " : "") + J.Str(last, "text").Replace("\n", " ");
-            var line = TeamLine(sub, false); if (n > 0) Themed(line, TextBlock.ForegroundProperty, "Text"); words.Children.Add(line);
+            var line = TeamLine(sub, false); if (n > 0) Themed(line, TextBlock.ForegroundProperty, "Text"); if (plate != null) line.Foreground = Brush("#D6DBE2"); words.Children.Add(line);
             var dock = new DockPanel(); var av = ChatAvatar(f, 36, J.Str(f, "state")); DockPanel.SetDock(av, Dock.Left); dock.Children.Add(av);
             if (n > 0)
             {
@@ -409,7 +413,9 @@ namespace Pulse
             var b = new Button { Style = (Style)win.FindResource("Bare"), Content = dock }; AutomationProperties.SetName(b, J.Str(f, "name") + (n > 0 ? ", " + n + " new" : ""));
             b.Click += (s, e) => ChatOpen(id);
             var row = new Border { Child = b, Padding = new Thickness(8, 8, 8, 8), Margin = new Thickness(-8, 0, 0, 2) }; Themed(row, Border.CornerRadiusProperty, "RRow");
-            if (id == chatWith && (chatSide == "" || chatSide == "who")) Themed(row, Border.BackgroundProperty, "NavActive");
+            bool chosen = id == chatWith && (chatSide == "" || chatSide == "who");
+            if (plate != null) row.Background = plate; else if (chosen) Themed(row, Border.BackgroundProperty, "NavActive");
+            if (plate != null) { row.BorderThickness = new Thickness(1.5); if (chosen) Themed(row, Border.BorderBrushProperty, "Accent"); else row.BorderBrush = Brushes.Transparent; }
             return row;
         }
 

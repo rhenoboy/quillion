@@ -29,6 +29,7 @@ export default {
     const path = new URL(request.url).pathname;
     if (path === '/panel' && request.method === 'GET') return panelPage();
     if (path === '/panel/api' && request.method === 'POST') return panelApi(request, env);
+    if (path === '/chat/tag' && request.method === 'POST') return chatTag(request, env);
     if (request.method === 'GET') return new Response('Quillion bot is running.');
     if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
 
@@ -1117,6 +1118,17 @@ async function chatCode(i, env) {
   const u = i.member.user, body = b64(enc.encode(JSON.stringify({ k: 'chat', u: u.id, n: (u.global_name || u.username).slice(0, 32), e: Math.floor(Date.now() / 1000) + LINK_TIME, r: b64(crypto.getRandomValues(new Uint8Array(16))) })));
   const code = `${body}.${await hmac(await hmac(env.DISCORD_TOKEN.trim(), 'quillion chat v1'), body)}`;
   return json({ type: 4, data: { flags: 64, embeds: [{ title: '💬 Your code for the chat', color: BRAND, description: `**1.** Copy this code\n\`\`\`\n${code}\n\`\`\`\n**2.** In Quillion: **Profile › Friends and chat**\n**3.** Paste it and click **Sign in**\n\nIt works **once**, for **3 minutes**, and only for you. Do not share it with anyone.\nThe chat is a closed test for the team.` }] } });
+}
+/** The chat server asks if someone wears our server tag. Signed with the key that only the bot and the chat have. */
+async function chatTag(request, env) {
+  try {
+    const raw = await request.text(), enc = new TextEncoder(), load = (k, use) => crypto.subtle.importKey('raw', enc.encode(k), { name: 'HMAC', hash: 'SHA-256' }, false, [use]);
+    const key = b64(await crypto.subtle.sign('HMAC', await load(env.DISCORD_TOKEN.trim(), 'sign'), enc.encode('quillion chat v1')));
+    if (raw.length > 300 || !(await crypto.subtle.verify('HMAC', await load(key, 'verify'), unb64(request.headers.get('X-Sign') || ''), enc.encode('tag ' + raw)))) return answerPanel({ error: 'No.' }, 401);
+    const q = JSON.parse(raw); if (!(q.e > Date.now() / 1000) || !/^\d{15,22}$/.test(q.u)) return answerPanel({ error: 'No.' }, 401);
+    const cfg = await channels(env.REPO), u = await dapi(env, 'GET', `/users/${q.u}`), t = u.primary_guild || u.clan || {};
+    return answerPanel({ tag: Boolean(cfg && t.identity_enabled && t.identity_guild_id === cfg.guild) });
+  } catch (e) { return answerPanel({ error: 'Discord does not answer.' }, 502); }
 }
 function panelPage() {
   const nonce = b64(crypto.getRandomValues(new Uint8Array(16))), site = 'https://quillion-optimizer.pages.dev';

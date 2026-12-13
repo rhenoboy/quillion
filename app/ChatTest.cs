@@ -39,7 +39,7 @@ namespace Pulse
             try
             {
                 foreach (var k in new[] { "chatPass", "chatSent", "chatFace", "chatState", "chatGame", "chatKey", "chatToast", "pfPc", "avatarName" }) Settings.SetMem(k, null);
-                Settings.SetMem("avatarDisplay", "Milo"); Settings.SetMem("pfStatus", "Ranked tonight, who joins?"); Settings.SetMem("pfBio", "Laptop player from the couch."); Settings.SetMem("pfColor", "#6CB6FF"); Settings.SetMem("pfBanner", "Line"); Settings.SetMem("pfPlays", "Fortnite"); Settings.SetMem("avatarSrc", "Custom");
+                Settings.SetMem("avatarDisplay", "Milo"); Settings.SetMem("pfStatus", "Ranked tonight, who joins?"); Settings.SetMem("pfBio", "Laptop player from the couch."); Settings.SetMem("pfColor", "#6CB6FF"); Settings.SetMem("pfBanner", "Line"); Settings.SetMem("pfPlays", "Fortnite"); Settings.SetMem("avatarSrc", "Custom"); Settings.SetMem("pfDeco", "crown"); Settings.SetMem("pfName", "chrome"); Settings.SetMem("pfPlate", "crown");
                 LoadAvatarUi();
                 win.WindowStartupLocation = WindowStartupLocation.Manual; win.Left = -30000; win.Top = -30000; win.ShowActivated = false; win.ShowInTaskbar = false; win.Width = 1260; win.Height = 900;
                 win.Show(); started = true; Initialize(); wait(1.5); E<FrameworkElement>("MiniPlayer").MaxWidth = 0;
@@ -52,12 +52,13 @@ namespace Pulse
 
                 string why; string pb = ChatLine.SignIn(codeB, out why); ok("second person signs in", pb != null);
                 sam = new ChatLine(pb, win.Dispatcher) { Event = d => heard.Add(d) }; sam.Start(); until(() => sam.Open);
-                ask("profile", J.New("v", J.New("name", "Sam", "status", "gg", "bio", "Night owl. Looking for a duo.", "plays", "Rocket League", "color", "#F5B84A", "banner", "Grid")));
+                ask("profile", J.New("v", J.New("name", "Sam", "status", "gg", "bio", "Night owl. Looking for a duo.", "plays", "Rocket League", "color", "#F5B84A", "banner", "Grid", "look", "wings.royal.petals.twin.birds.1a0f16")));
                 string user = J.Str(J.Obj(ask("home", null), "me"), "username");
                 click("Add a friend"); box("Username").Text = user; click("Ask"); ok("asked", until(() => says("when they say yes"))); Shot("chat_add");
                 var q = J.List(ask("home", null), "asked"); string miloId = q.Count > 0 ? J.Str(q[0], "id") : ""; ask("accept", J.New("id", miloId)); ok("friends", until(() => chatFriends.Count == 1 && says("Sam")));
                 string samId = J.Str(chatFriends[0], "id"); ask("presence", J.New("state", "online", "doing", "Playing Rocket League")); ok("sees what Sam plays", until(() => says("Playing Rocket League")));
 
+                click("Add a friend"); box("Your own code").Text = "a b"; click("Save"); ok("odd own code is explained", until(() => says("3 to 20 letters"))); string mineCode = "milo" + (DateTime.Now.Ticks % 100000); box("Your own code").Text = mineCode; click("Save"); ok("own code is saved", until(() => says("Friends can add you with " + mineCode))); Shot("chat_own");
                 click("Sam"); ok("conversation opens", until(() => chatInput != null && says("start of your conversation")));
                 ChatSend(samId, "hey, did you try the new look?"); ok("message arrives", until(() => heard.Any(d => J.Str(d, "ev") == "message" && J.Str(J.Obj(d, "m"), "text").StartsWith("hey, did")))); wait(0.3); ok("it is sent once", chatMsgs[samId].Count == 1 && J.Num(chatMsgs[samId][0], "id") > 0);
                 double id1 = J.Num(chatMsgs[samId][0], "id"); ask("seen", J.New("id", miloId, "upto", (long)id1)); ok("seen", until(() => says("Seen")));
@@ -71,7 +72,7 @@ namespace Pulse
                 ChatPopToggle(); ok("chat over the game opens", chatPop != null && until(() => saysIn(chatPop, "you there?"))); if (chatPop != null) { chatPopIn.Text = "coming, one sec"; wait(0.2); shotOf(chatPop, "chat_pop"); }
                 string last = chatPopIn.Text; ChatPopClose(); ChatSend(samId, last); ok("answer from the popup arrives", until(() => heard.Any(d => J.Str(d, "ev") == "message" && J.Str(J.Obj(d, "m"), "text") == last)));
 
-                go("Chat"); wait(0.5); ok("conversation is back", says("coming, one sec")); click("Profile"); ok("profile of a friend", until(() => says("Night owl"))); Shot("chat_profile");
+                go("Chat"); wait(0.5); ok("conversation is back", says("coming, one sec")); click("Profile"); ok("profile of a friend", until(() => says("Night owl"))); ok("friend keeps their look", J.Str(chatFriends[0], "look").StartsWith("wings.")); Shot("chat_profile");
                 click("Your chat settings"); Shot("chat_me"); click("Invisible"); ok("invisible is offline for Sam", until(() => heard.Any(d => J.Str(d, "ev") == "presence" && J.Str(d, "state") == "off"))); click("Online");
                 box("Username").Text = "a b"; click("Save"); ok("odd username is explained", until(() => says("2 to 20 letters")));
 

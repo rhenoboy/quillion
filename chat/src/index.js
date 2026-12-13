@@ -67,6 +67,12 @@ export class Hub extends DurableObject {
       CREATE TABLE IF NOT EXISTS seen (user_id TEXT NOT NULL, friend TEXT NOT NULL, upto INTEGER NOT NULL, PRIMARY KEY (user_id, friend));
       CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, by TEXT NOT NULL, about TEXT NOT NULL, message_id INTEGER, text TEXT NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL);
     `);
+    // later additions to a table that already exists
+    const has = new Set(this.sql.exec("SELECT name FROM pragma_table_info('users')").toArray().map((x) => x.name));
+    if (!has.has('look')) this.sql.exec("ALTER TABLE users ADD COLUMN look TEXT NOT NULL DEFAULT ''");
+    if (!has.has('own')) this.sql.exec("ALTER TABLE users ADD COLUMN own TEXT NOT NULL DEFAULT ''"); // an invite code they chose themselves
+    this.sql.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_own ON users (own) WHERE own <> ''");
+    this.tags = new Map();
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // keeps the line open without waking us up
   }
   one(q, ...v) { return this.sql.exec(q, ...v).toArray()[0] || null; }
@@ -76,6 +82,19 @@ export class Hub extends DurableObject {
     const k = `${who} ${what}`, now = Date.now(), list = (this.hits.get(k) || []).filter((t) => t > now - ms);
     need(list.length < max, 'That goes a bit fast. Wait a moment.');
     list.push(now); if (this.hits.size > 5000) this.hits.clear(); this.hits.set(k, list);
+  }
+
+  /** Does this person wear our server tag in Discord right now? Only the bot can see that, so it is asked there (10 minutes remembered). */
+  async wearsTag(uid) {
+    const known = this.tags.get(uid); if (known && known.at > Date.now() - 600000) return known.yes;
+    let yes = false;
+    if (this.env.TAG_TEST) yes = this.env.TAG_TEST.split(',').some((x) => uid.endsWith(x)); // only set by test.mjs
+    else if (this.env.BOT) {
+      const body = JSON.stringify({ u: uid, e: Math.floor(Date.now() / 1000) + 60 }), key = await crypto.subtle.importKey('raw', enc.encode(this.env.CHAT_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+      const r = await this.env.BOT.fetch('https://bot/chat/tag', { method: 'POST', headers: { 'X-Sign': b64(await crypto.subtle.sign('HMAC', key, enc.encode('tag ' + body))) }, body });
+      if (!r.ok) throw new Say('Discord does not answer right now. Try it again later.'); yes = (await r.json()).tag === true;
+    }
+    if (this.tags.size > 2000) this.tags.clear(); this.tags.set(uid, { yes, at: Date.now() }); return yes;
   }
 
   // ------------------------------------------------------------ signing in
@@ -126,7 +145,7 @@ export class Hub extends DurableObject {
   card(uid, full) {
     const u = this.one('SELECT * FROM users WHERE id = ?', uid); if (!u) return null;
     const c = { id: u.id, username: u.username, name: u.name, face: u.face, color: u.color };
-    return full ? { ...c, status: u.status, bio: u.bio, plays: u.plays, banner: u.banner } : c;
+    return full ? { ...c, status: u.status, bio: u.bio, plays: u.plays, banner: u.banner, look: u.look } : { ...c, look: u.look };
   }
   friend(me, x) { const id = String(x), l = isId(id) && this.link(me, id); need(l && l.state === 'yes' && !this.blocked(me, id), 'You can only do this with a friend.'); return id; }
   upto(uid, friend) { return (this.one('SELECT upto FROM seen WHERE user_id = ? AND friend = ?', uid, friend) || { upto: 0 }).upto; }
@@ -136,8 +155,8 @@ export class Hub extends DurableObject {
     return { ...this.card(id, true), ...this.visible(id), last: last && { id: last.id, mine: last.author === me, text: last.gone ? '' : last.text.slice(0, 80), gone: Boolean(last.gone), at: last.at }, unread };
   }
   home(me) {
-    const u = this.one('SELECT invite FROM users WHERE id = ?', me), st = this.state(me), links = this.all('SELECT * FROM friends WHERE a = ? OR b = ?', me, me), other = (l) => (l.a === me ? l.b : l.a);
-    return { me: { ...this.card(me, true), invite: u.invite, state: st.open ? st.state : 'online' }, friends: links.filter((l) => l.state === 'yes').map((l) => this.row(me, other(l))),
+    const u = this.one('SELECT invite, own FROM users WHERE id = ?', me), st = this.state(me), links = this.all('SELECT * FROM friends WHERE a = ? OR b = ?', me, me), other = (l) => (l.a === me ? l.b : l.a);
+    return { me: { ...this.card(me, true), invite: u.invite, own: u.own, state: st.open ? st.state : 'online' }, friends: links.filter((l) => l.state === 'yes').map((l) => this.row(me, other(l))),
       asked: links.filter((l) => l.state === 'ask' && l.by !== me).map((l) => this.card(other(l))), waiting: links.filter((l) => l.state === 'ask' && l.by === me).map((l) => this.card(other(l))),
       blocked: this.all('SELECT blocked FROM blocks WHERE user_id = ?', me).map((x) => this.card(x.blocked)).filter(Boolean) };
   }
@@ -154,7 +173,7 @@ export class Hub extends DurableObject {
       if (!s || s.ends < Date.now()) { ws.send('{"ev":"out"}'); ws.close(4001, 'Signed out'); return; }
       this.calm(me, 'all', 120, 10000);
       need(typeof q.op === 'string' && Object.hasOwn(ops, q.op), 'Unknown request.');
-      ws.send(JSON.stringify({ re: q.n, ok: true, ...(ops[q.op](this, me, q, ws, at) || {}) }));
+      ws.send(JSON.stringify({ re: q.n, ok: true, ...(await ops[q.op](this, me, q, ws, at) || {}) }));
     } catch (e) {
       if (!(e instanceof Say)) console.error(q && q.op, e.message);
       try { ws.send(JSON.stringify({ re: q && q.n, error: e instanceof Say ? e.message : 'Something went wrong. Try it again.' })); } catch { /* gone */ }
@@ -173,9 +192,9 @@ const ops = {
     const u = h.one('SELECT * FROM users WHERE id = ?', me), v = q.v || {}, text = (k, n) => (v[k] === undefined ? u[k] : line(v[k], n));
     const username = v.username === undefined ? u.username : String(v.username).trim().toLowerCase();
     need(/^[a-z0-9_.]{2,20}$/.test(username), 'A username has 2 to 20 letters, numbers, dots or underscores.');
-    need(!h.one('SELECT 1 AS n FROM users WHERE username = ? AND id <> ?', username, me), 'Someone else already has this username.');
-    h.sql.exec('UPDATE users SET username = ?, name = ?, status = ?, bio = ?, plays = ?, color = ?, banner = ? WHERE id = ?', username, text('name', 24) || username, text('status', 40), text('bio', 190), text('plays', 60),
-      /^#[0-9a-f]{6}$/i.test(v.color || '') ? v.color : u.color, ['Line', 'Grid', 'Plain'].includes(v.banner) ? v.banner : u.banner, me);
+    need(!h.one('SELECT 1 AS n FROM users WHERE (username = ? OR own = ?) AND id <> ?', username, username, me), 'Someone else already has this username.');
+    h.sql.exec('UPDATE users SET username = ?, name = ?, status = ?, bio = ?, plays = ?, color = ?, banner = ?, look = ? WHERE id = ?', username, text('name', 24) || username, text('status', 40), text('bio', 190), text('plays', 60),
+      /^#[0-9a-f]{6}$/i.test(v.color || '') ? v.color : u.color, ['Line', 'Grid', 'Plain'].includes(v.banner) ? v.banner : u.banner, /^(?:[a-z]{0,10}\.){5}(?:[0-9a-f]{6})?$/.test(v.look || '') ? v.look : v.look === '' ? '' : u.look, me);
     h.refresh(...h.friendsOf(me)); h.push(me, { ev: 'friends' }); return { me: h.card(me, true) };
   },
   /** A small JPEG or PNG. The first bytes are checked here, and the app draws it again before it shows it. */
@@ -193,9 +212,10 @@ const ops = {
   },
 
   // friends. `who` is a username or an invite code
-  add(h, me, q) {
+  async add(h, me, q) {
     h.calm(me, 'add', 10, 600000);
-    const who = line(q.who, 80).replace(/^@/, '').toLowerCase(), u = h.one('SELECT id FROM users WHERE username = ? OR invite = ?', who, who);
+    const who = line(q.who, 80).replace(/^@/, '').toLowerCase(); let u = h.one('SELECT id FROM users WHERE username = ? OR invite = ?', who, who);
+    if (!u && who) { u = h.one('SELECT id FROM users WHERE own = ?', who); if (u && !(await h.wearsTag(u.id))) u = null; } // an own code rests while they do not wear the tag
     need(u && !h.blocked(me, u.id), 'Nobody has this name or code. Check it for typos.'); need(u.id !== me, 'That is you.');
     const l = h.link(me, u.id), [a, b] = h.pair(me, u.id); need(!l || l.state !== 'yes', 'You are already friends.');
     if (l && l.by !== me) return ops.accept(h, me, { id: u.id });
@@ -207,6 +227,17 @@ const ops = {
   block(h, me, q) { const id = String(q.id); need(id !== me && h.card(id), 'Pick someone first.'); h.sql.exec('INSERT OR IGNORE INTO blocks VALUES (?, ?)', me, id); h.sql.exec('DELETE FROM friends WHERE a = ? AND b = ?', ...h.pair(me, id)); h.refresh(me, id); return { text: 'Blocked. They can not write to you or add you.' }; },
   unblock(h, me, q) { h.sql.exec('DELETE FROM blocks WHERE user_id = ? AND blocked = ?', me, String(q.id)); h.refresh(me); return {}; },
   invite(h, me) { h.calm(me, 'invite', 5, 600000); const invite = h.newInvite(); h.sql.exec('UPDATE users SET invite = ? WHERE id = ?', invite, me); return { invite }; },
+
+  /** An own invite code, like "silent". Only for who wears our server tag. Empty = take it away. */
+  async own(h, me, q) {
+    h.calm(me, 'own', 8, 600000); const code = String(q.code || '').trim().toLowerCase();
+    if (code) {
+      need(/^[a-z0-9][a-z0-9_-]{2,19}$/.test(code), 'A code has 3 to 20 letters, numbers, - or _.'); need(!/(quillion|admin|moderator|owner|staff|support|official|discord)/.test(code), 'This code is kept free, so nobody can pretend to be the team.');
+      need(await h.wearsTag(me), 'This is for people who wear the QLN server tag. In Discord: User Settings, Profiles, Server Tag. Then try it again in 10 minutes.');
+      need(!h.one('SELECT 1 AS n FROM users WHERE id <> ? AND (own = ? OR username = ? OR invite = ?)', me, code, code, code), 'Someone else already has this code.');
+    }
+    h.sql.exec('UPDATE users SET own = ? WHERE id = ?', code, me); return { own: code };
+  },
 
   // messages
   history(h, me, q) {
