@@ -21,15 +21,15 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Installer for Quillion, an open-source Windows optimizer - github.com/rhenoboy/quillion")]
 [assembly: AssemblyCompany("Quillion contributors")]
 [assembly: AssemblyCopyright("Copyright (c) The Quillion contributors - MIT license")]
-[assembly: AssemblyVersion("3.1.1.0")]
-[assembly: AssemblyFileVersion("3.1.1.0")]
+[assembly: AssemblyVersion("3.2.0.0")]
+[assembly: AssemblyFileVersion("3.2.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace PulseSetup
 {
     static class Setup
     {
-        public const string Name = "Quillion", Version = "3.1.1", ExeName = "Quillion.exe";
+        public const string Name = "Quillion", Version = "3.2.0", ExeName = "Quillion.exe";
         const string UninstKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Quillion";
 
         public static string Dir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", Name); } }
@@ -215,7 +215,7 @@ namespace PulseSetup
             try { if (Directory.Exists(Dir)) DeleteDir(Dir); } catch (Exception ex) { err = ex.Message; }
             foreach (var l in new[] { StartLnk, DeskLnk }) try { if (File.Exists(l)) File.Delete(l); } catch { }
             try { Registry.CurrentUser.DeleteSubKeyTree(UninstKey, false); } catch { }
-            if (!keepData) try { DeleteDir(DataDir); } catch { }
+            if (!keepData) foreach (var d in new[] { DataDir, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name) }) try { if (Directory.Exists(d)) DeleteDir(d); } catch { }
 
             // The small temp copy of the uninstaller stays in the Windows temp folder: Windows' own cleanup
             // (Storage Sense / Disk Cleanup) removes it, and so does the next Quillion install. No hidden tricks.

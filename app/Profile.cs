@@ -166,7 +166,7 @@ namespace Pulse
                 var b = TeamButton(x[1], "Quiet", z =>
                 {
                     if (id == "Picture" && !PfPickBanner()) return;
-                    PfSet("pfBanner", id); chosen();
+                    PfSet("pfBanner", id); PfFlush(); chosen();
                 });
                 AutomationProperties.SetHelpText(b, id);
                 b.Margin = new Thickness(0, 0, 20, 0);
@@ -241,9 +241,10 @@ namespace Pulse
                 enc.Frames.Add(BitmapFrame.Create(bi));
                 using (var fs = File.Create(PfPicture + ".tmp")) enc.Save(fs);
                 File.Delete(PfPicture); File.Move(PfPicture + ".tmp", PfPicture);
-                pfBannerImg = PfLoadBanner();
+                Spare.Keep(PfPicture); Spare.Drop(PfGif);
                 PfGifStop(); try { File.Delete(PfGif); } catch { }
-                if (System.IO.Path.GetExtension(file).ToLowerInvariant() == ".gif") { File.Copy(file, PfGif, true); PfGifStart(); }
+                if (System.IO.Path.GetExtension(file).ToLowerInvariant() == ".gif") { File.Copy(file, PfGif, true); Spare.Keep(PfGif); }
+                pfBannerImg = PfLoadBanner(); PfGifStart();
                 return pfBannerImg != null;
             }
             catch (Exception ex) { PfTell("This picture can't be used: " + ex.Message, true); return false; }
@@ -276,6 +277,7 @@ namespace Pulse
         {
             try
             {
+                Spare.Check(PfPicture); Spare.Check(PfGif);
                 if (!File.Exists(PfPicture)) return null;
                 var bi = new BitmapImage();
                 using (var ms = new MemoryStream(File.ReadAllBytes(PfPicture))) { bi.BeginInit(); bi.CacheOption = BitmapCacheOption.OnLoad; bi.StreamSource = ms; bi.EndInit(); }
@@ -521,6 +523,8 @@ namespace Pulse
                 box("Own colour, like #6CB6FF").Text = "#zzz"; ok("odd colour is ignored", PfColor == "#F5B84A");
                 click("Colour #C79BFF"); click("Grid"); ok("grid", S("pfBanner", "") == "Grid"); Shot("pf_grid");
                 click("My picture"); ok("own banner", S("pfBanner", "") == "Picture" && pfBannerImg != null); click("Colour #6CB6FF"); Shot("pf_picture");
+                go("Dashboard"); go("Profile"); ok("banner is still there after leaving", pfBannerImg != null);
+                go("Dashboard"); File.Delete(PfPicture); go("Profile"); ok("a deleted banner comes back", pfBannerImg != null && File.Exists(PfPicture));
                 var sw = Below(page).OfType<ToggleButton>().First(t => AutomationProperties.GetName(t) == "Show my PC on the card");
                 ok("PC is off by default", !says("RTX")); sw.IsChecked = true; sw.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); wait(0.2); ok("PC can be shown", says("RTX 4060")); Shot("pf_pc");
                 click("Save as picture"); string file = Environment.GetEnvironmentVariable("QUILLION_CARDFILE"); ok("card is saved", file != null && File.Exists(file) && new FileInfo(file).Length > 5000);

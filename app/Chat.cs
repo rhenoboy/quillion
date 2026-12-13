@@ -407,7 +407,7 @@ namespace Pulse
             var fl = PfStyle.Parse(J.Str(f, "look")); Color fc; if (!Theme.TryParse(J.Str(f, "color"), out fc)) fc = Theme.C(PfColors[0]); var plate = PfPlate(fl.Plate, fc, PfSecond(fl, fc));
             var nl = TeamLine(J.Str(f, "name"), true); PfDressName(nl, fl, fc); if (plate != null && nl.ReadLocalValue(TextBlock.FontFamilyProperty) == DependencyProperty.UnsetValue) nl.Foreground = Brushes.White; words.Children.Add(nl);
             string sub = !(n > 0 && last != null) && J.Str(f, "state") != "off" && J.Str(f, "doing") != "" ? J.Str(f, "doing") : last == null ? ChatStateWord(f) : J.Yes(last, "gone") ? "Message deleted" : (J.Yes(last, "mine") ? "You: " : "") + J.Str(last, "text").Replace("\n", " ");
-            var line = TeamLine(sub, false); if (n > 0) Themed(line, TextBlock.ForegroundProperty, "Text"); if (plate != null) line.Foreground = Brush("#D6DBE2"); words.Children.Add(line);
+            var line = TeamLine(sub, false); if (n > 0) Themed(line, TextBlock.ForegroundProperty, "Text"); if (plate != null) { line.Foreground = Brush("#D6DBE2"); if (fl.Plate != "duo") line.Margin = new Thickness(line.Margin.Left, line.Margin.Top, n > 0 ? 34 : 62, 0); } words.Children.Add(line); // the drawing on the right stays free
             var dock = new DockPanel(); var av = ChatAvatar(f, 36, J.Str(f, "state")); DockPanel.SetDock(av, Dock.Left); dock.Children.Add(av);
             if (n > 0)
             {

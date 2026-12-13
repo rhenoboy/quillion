@@ -1,4 +1,16 @@
-<!-- silent -->
+<!-- no ping -->
+### ✨ New
+- **Dress up your profile.** Avatar decorations, name styles, effects, frames, nameplates and a second colour. Start with a whole look (Owner, Dev, Angel or Samurai) or pick every part yourself
+- **It moves.** Wings flap, petals fall, chrome shines. A GIF as your banner really plays now
+- **Your card is on Home.** Click it to change your profile
+- Moving parts pause when you are in a game or another window, so they cost no FPS
+
+### 💬 Chat (still a closed test)
+- Your friends and their last message are on Home too
+- Friends see your look in the chat
+- Do you wear the QLN server tag? Then you can choose your own invite code
+
 ### 🔧 Fixed
-- Choosing a picture now opens your own folders, also when Quillion runs as administrator with another account
-- A GIF works as a banner too (it shows the first picture)
+- Your own banner and avatar stay after closing or updating Quillion. There is a second copy now, which comes back by itself if the first one is gone
+- "Copy card" gives exactly the card, without an empty edge
+- If you chose a GIF as banner before this update, choose it once more to let it play

@@ -221,6 +221,7 @@ namespace Pulse
             enc.Frames.Add(BitmapFrame.Create(bi));
             Directory.CreateDirectory(Dir);
             using (var fs = File.Create(FilePath)) enc.Save(fs);
+            Spare.Keep(FilePath);
         }
 
         /// Looks up a Roblox username and downloads its avatar headshot. Returns the display name.
@@ -262,12 +263,13 @@ namespace Pulse
             SaveImage(File.ReadAllBytes(file));
         }
 
-        public static void Remove() { try { if (File.Exists(FilePath)) File.Delete(FilePath); } catch { } }
+        public static void Remove() { Spare.Drop(FilePath); try { if (File.Exists(FilePath)) File.Delete(FilePath); } catch { } }
 
         public static ImageSource Load()
         {
             try
             {
+                Spare.Check(FilePath);
                 if (!File.Exists(FilePath)) return null;
                 var bi = new BitmapImage();
                 using (var ms = new MemoryStream(File.ReadAllBytes(FilePath)))

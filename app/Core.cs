@@ -312,8 +312,9 @@ namespace Pulse
             file = IOPath.Combine(dir, "settings.ini");
             try
             {
-                if (!File.Exists(file)) return;
-                foreach (var line in File.ReadAllLines(file))
+                string from = File.Exists(file) && new FileInfo(file).Length > 0 ? file : file + ".bak"; // the copy of the time before, if the PC stopped while saving
+                if (!File.Exists(from)) return;
+                foreach (var line in File.ReadAllLines(from))
                 {
                     int i = line.IndexOf('=');
                     if (i > 0) data[line.Substring(0, i)] = line.Substring(i + 1);
@@ -333,7 +334,25 @@ namespace Pulse
         public static void Save()
         {
             if (Test) return;
-            try { File.WriteAllLines(file, data.Select(kv => kv.Key + "=" + kv.Value).ToArray()); } catch { }
+            var lines = data.Select(kv => kv.Key + "=" + kv.Value).ToArray();
+            // first next to it, then swap: a PC that stops halfway never leaves an empty file
+            try { if (File.Exists(file)) { File.WriteAllLines(file + ".tmp", lines); File.Replace(file + ".tmp", file, file + ".bak", true); return; } } catch { }
+            try { File.WriteAllLines(file, lines); } catch { }
+        }
+    }
+
+    // ------------------------------------------------------------------ your own pictures (avatar, banner)
+    /// Keeps a second copy in another folder. Is the first one gone (a cleaner, a moved folder)? Then it comes back by itself.
+    static class Spare
+    {
+        static string Of(string file) { return IOPath.Combine(Settings.Test ? IOPath.Combine(IOPath.GetDirectoryName(file), "spare") : DeskUser.Roaming + "\\Quillion", IOPath.GetFileName(file)); }
+        static void Copy(string from, string to) { Directory.CreateDirectory(IOPath.GetDirectoryName(to)); File.Copy(from, to + ".tmp", true); if (File.Exists(to)) File.Delete(to); File.Move(to + ".tmp", to); }
+        public static void Keep(string file) { try { Copy(file, Of(file)); } catch { } }
+        public static void Drop(string file) { try { File.Delete(Of(file)); } catch { } }
+        /// Call before reading: puts a missing picture back, and makes the second copy if there is none yet.
+        public static void Check(string file)
+        {
+            try { string s = Of(file); if (!File.Exists(file)) { if (File.Exists(s)) Copy(s, file); } else if (!File.Exists(s)) Copy(file, s); } catch { }
         }
     }
 
