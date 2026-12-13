@@ -21,7 +21,7 @@ namespace Pulse
             new[] { "Gaming", "Game", "Overlay", "Crosshair", "Lyrics" },
             new[] { "Apps", "Launcher", "Planner", "Music", "Discord" },
             new[] { "Tools", "Tools", "Activity" },
-            new[] { "Settings", "Settings", "Support" },
+            new[] { "Settings", "Settings", "Profile", "Support", "Team" },
         };
         /// Sub-tab label + icon per page.
         static readonly Dictionary<string, string[]> Tabs = new Dictionary<string, string[]>
@@ -31,7 +31,7 @@ namespace Pulse
             { "Game", new[] { "Game Boost", "" } }, { "Overlay", new[] { "FPS Overlay", "" } }, { "Crosshair", new[] { "Crosshair", "\uE710" } }, { "Lyrics", new[] { "Lyrics", "\uE720" } }, { "Launcher", new[] { "Launcher", "\uE7FC" } }, { "Planner", new[] { "Planner", "\uE787" } },
             { "Music", new[] { "Spotify", "" } }, { "Discord", new[] { "Discord", "" } },
             { "Tools", new[] { "Tools", "" } }, { "Activity", new[] { "Activity log", "" } },
-            { "Settings", new[] { "Settings", "\uE713" } }, { "Support", new[] { "Support", "\uE8BD" } },
+            { "Settings", new[] { "Settings", "\uE713" } }, { "Profile", new[] { "Profile", "\uE77B" } }, { "Support", new[] { "Support", "\uE8BD" } }, { "Team", new[] { "Team", "\uE83D" } },
         };
 
         string curGroup, curPage = "Dashboard";
@@ -73,7 +73,7 @@ namespace Pulse
             try
             {
                 E<RadioButton>("Grp" + g[0]).IsChecked = true;
-                bool newStrip = curGroup != g[0];
+                bool newStrip = curGroup != g[0] || g.Length > 2 && !tabButtons.ContainsKey(page);
                 curGroup = g[0];
                 var strip = E<Border>("SubTabs");
                 if (newStrip)
@@ -83,6 +83,7 @@ namespace Pulse
                     foreach (var p in g.Skip(1))
                     {
                         string pg = p;
+                        if (p == "Team" && page != "Team" && !TeamSignedIn) continue; // only the team sees this tab
                         var tb = new RadioButton { Style = (Style)win.FindResource("Tab"), Content = Tabs.ContainsKey(p) ? Tabs[p][0] : p, Tag = Tabs.ContainsKey(p) ? Tabs[p][1] : "" };
                         tb.Checked += (s, e) => { if (!syncingNav) E<RadioButton>("Nav" + pg).IsChecked = true; };
                         tabButtons[p] = tb;

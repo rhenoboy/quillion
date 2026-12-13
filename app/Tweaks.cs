@@ -142,7 +142,7 @@ namespace Pulse
             L.Add(new Tweak
             {
                 Id = "mem_edge", Cat = CatMemory, Name = "Stop Edge running in the background", Rec = true, Admin = true,
-                Desc = "Turns off Edge Startup Boost and background mode, which keep Edge loaded in memory even when it is closed. Edge may show \"managed by your organization\" - that is normal.",
+                Desc = "Turns off Edge Startup Boost and background mode, which keep Edge loaded in memory even when it is closed. Edge may show \"managed by your organization\", that is normal.",
                 Test = () => Reg.IsDword("HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge", "StartupBoostEnabled", 0) && Reg.IsDword("HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge", "BackgroundModeEnabled", 0),
                 Apply = () => { Reg.SetDword("HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge", "StartupBoostEnabled", 0); Reg.SetDword("HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge", "BackgroundModeEnabled", 0); },
                 Revert = () => { Reg.Remove("HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge", "StartupBoostEnabled"); Reg.Remove("HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge", "BackgroundModeEnabled"); }
@@ -229,7 +229,7 @@ namespace Pulse
             L.Add(new Tweak
             {
                 Id = "web_search", Cat = "Background & privacy", Name = "Disable web results in Start search", Rec = true, Admin = true, Note = "Restart Explorer",
-                Desc = "Start search only shows your own apps and files - faster and more private.",
+                Desc = "Start search only shows your own apps and files. Faster and more private.",
                 Test = () => Reg.IsDword("HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer", "DisableSearchBoxSuggestions", 1),
                 Apply = () => { Reg.SetDword("HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer", "DisableSearchBoxSuggestions", 1); Reg.SetDword("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search", "BingSearchEnabled", 0); },
                 Revert = () => { Reg.Remove("HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer", "DisableSearchBoxSuggestions"); Reg.Remove("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search", "BingSearchEnabled"); }
@@ -237,7 +237,7 @@ namespace Pulse
             L.Add(new Tweak
             {
                 Id = "telemetry", Cat = "Background & privacy", Name = "Minimize telemetry", Rec = true, Admin = true,
-                Desc = "Sets diagnostic data to the minimum (Required) level and turns off the advertising ID. Settings may show \"managed by your organization\" - that is normal.",
+                Desc = "Sets diagnostic data to the minimum (Required) level and turns off the advertising ID. Settings may show \"managed by your organization\", that is normal.",
                 Test = () => { object v = Reg.Get("HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "AllowTelemetry"); return v is int && (int)v <= 1 && Reg.IsDword("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "Enabled", 0); },
                 Apply = () => { Reg.SetDword("HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "AllowTelemetry", 1); Reg.SetDword("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "Enabled", 0); },
                 Revert = () => { Reg.Remove("HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "AllowTelemetry"); Reg.SetDword("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "Enabled", 1); }
@@ -247,7 +247,7 @@ namespace Pulse
             L.Add(new Tweak
             {
                 Id = "game_mode", Cat = "Gaming", Name = "Game Mode", Rec = true, DefaultOn = true,
-                Desc = "Windows pauses updates and gives games priority while you play. (On by default - keep it on.)",
+                Desc = "Windows pauses updates and gives games priority while you play. (On by default, keep it on.)",
                 Test = () => { object v = Reg.Get("HKCU\\Software\\Microsoft\\GameBar", "AutoGameModeEnabled"); return v == null || (v is int && (int)v == 1); },
                 Apply = () => Reg.SetDword("HKCU\\Software\\Microsoft\\GameBar", "AutoGameModeEnabled", 1),
                 Revert = () => Reg.SetDword("HKCU\\Software\\Microsoft\\GameBar", "AutoGameModeEnabled", 0)
@@ -287,7 +287,7 @@ namespace Pulse
             L.Add(new Tweak
             {
                 Id = "mouse_accel", Cat = "Gaming", Name = "Disable mouse acceleration",
-                Desc = "Turns off \"Enhance pointer precision\" for 1:1 mouse movement - preferred for gaming with a mouse.",
+                Desc = "Turns off \"Enhance pointer precision\" for 1:1 mouse movement, preferred for gaming with a mouse.",
                 Test = () => Reg.IsString(Mouse, "MouseSpeed", "0"),
                 Apply = () => { Native.SystemParametersInfo(0x0004, 0, new[] { 0, 0, 0 }, 3); Reg.SetString(Mouse, "MouseSpeed", "0"); Reg.SetString(Mouse, "MouseThreshold1", "0"); Reg.SetString(Mouse, "MouseThreshold2", "0"); },
                 Revert = () => { Native.SystemParametersInfo(0x0004, 0, new[] { 6, 10, 1 }, 3); Reg.SetString(Mouse, "MouseSpeed", "1"); Reg.SetString(Mouse, "MouseThreshold1", "6"); Reg.SetString(Mouse, "MouseThreshold2", "10"); }
@@ -317,7 +317,7 @@ namespace Pulse
             L.Add(new Tweak
             {
                 Id = "classic_menu", Cat = Hid, Name = "Full right-click menu", Note = Restart,
-                Desc = "Right-click shows every option straight away - no more \"Show more options\" step in Windows 11.",
+                Desc = "Right-click shows every option straight away, no more \"Show more options\" step in Windows 11.",
                 Test = () => Reg.Get(ClassicMenu + "\\InprocServer32", "") != null,
                 Apply = () => Reg.SetString(ClassicMenu + "\\InprocServer32", "", ""),
                 Revert = () => Reg.DeleteKey(ClassicMenu)
@@ -416,7 +416,7 @@ namespace Pulse
                 new Tool { Id = "battery", Glyph = "", Name = "Battery health report", Desc = "Shows design vs. current capacity and recent battery usage.", Button = "Generate" },
                 new Tool { Id = "explorer", Glyph = "", Name = "Restart Explorer", Desc = "Reloads the taskbar and desktop. Fixes glitches and applies some tweaks.", Button = "Restart" },
                 new Tool { Id = "sfc", Glyph = "", Name = "System File Checker", Desc = "Scans and repairs corrupted Windows system files (takes 5-15 min).", Admin = true, Button = "Run" },
-                new Tool { Id = "dism", Glyph = "", Name = "Repair Windows image", Desc = "DISM RestoreHealth - fixes the component store SFC uses (10-20 min).", Admin = true, Button = "Run" },
+                new Tool { Id = "dism", Glyph = "", Name = "Repair Windows image", Desc = "DISM RestoreHealth fixes the component store SFC uses (10-20 min).", Admin = true, Button = "Run" },
                 new Tool { Id = "components", Glyph = "", Name = "Clean up old updates", Desc = "Removes superseded update components (DISM StartComponentCleanup).", Admin = true, Button = "Run" },
                 new Tool { Id = "netreset", Glyph = "", Name = "Reset network stack", Desc = "Resets Winsock and TCP/IP. Use when the internet is broken. Needs a restart.", Admin = true, Button = "Reset" },
                 new Tool { Id = "cleanmgr", Glyph = "", Name = "Windows Disk Cleanup", Desc = "Opens the built-in Disk Cleanup tool for extra system files.", Button = "Open" },

@@ -48,12 +48,14 @@ $bw.Flush()
 # ---- compile
 $refs = @("$wpf\PresentationFramework.dll", "$wpf\PresentationCore.dll", "$wpf\WindowsBase.dll", "$fw\System.Xaml.dll",
           "$fw\System.dll", "$fw\System.Core.dll", "$fw\System.Xml.dll", "$fw\System.ServiceProcess.dll",
+          # team panel: JSON and the encryption of Windows, only loaded when the team uses it
+          "$fw\System.Security.dll", "$fw\System.Web.Extensions.dll",
           # Windows media controls (Spotify info) - metadata that ships with Windows 10/11
           "$fw\System.Runtime.dll", "$env:WINDIR\System32\WinMetadata\Windows.Media.winmd",
           "$env:WINDIR\System32\WinMetadata\Windows.Foundation.winmd", "$env:WINDIR\System32\WinMetadata\Windows.Storage.winmd") | ForEach-Object { "/reference:`"$_`"" }
-$res = 'main.xaml', 'row_tweak.xaml', 'row_clean.xaml', 'row_startup.xaml', 'card_tool.xaml', 'row_reco.xaml', 'row_proc.xaml', 'pulse.ico' | ForEach-Object { "/resource:`"$src\$_`",$_" }
+$res = 'main.xaml', 'row_tweak.xaml', 'row_clean.xaml', 'row_startup.xaml', 'card_tool.xaml', 'row_reco.xaml', 'row_proc.xaml', 'pulse.ico', 'key_news.png', 'key_giveaway.png', 'key_partner.png', 'key_tiktok.png' | ForEach-Object { "/resource:`"$src\$_`",$_" }
 $cscArgs = @('/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', '/langversion:5', "/out:`"$out\Quillion.exe`"",
-          "/win32icon:`"$src\pulse.ico`"", "/win32manifest:`"$src\app.manifest`"") + $refs + $res + @("`"$src\Core.cs`"", "`"$src\Tweaks.cs`"", "`"$src\Fps.cs`"", "`"$src\Theme.cs`"", "`"$src\GameBoost.cs`"", "`"$src\App.cs`"", "`"$src\AppLook.cs`"", "`"$src\AppGame.cs`"", "`"$src\Music.cs`"", "`"$src\AppMusic.cs`"", "`"$src\AppMusicExtra.cs`"", "`"$src\Discord.cs`"", "`"$src\Awake.cs`"", "`"$src\Nav.cs`"", "`"$src\Support.cs`"", "`"$src\Update.cs`"", "`"$src\Crosshair.cs`"", "`"$src\Launcher.cs`"", "`"$src\Planner.cs`"", "`"$src\Upscale.cs`"", "`"$src\FrameGen.cs`"", "`"$src\Motion.cs`"", "`"$src\Budget.cs`"", "`"$src\MediaHelper.cs`"", "`"$src\Zoom.cs`"", "`"$src\Wallpaper.cs`"", "`"$src\Lyrics.cs`"")
+          "/win32icon:`"$src\pulse.ico`"", "/win32manifest:`"$src\app.manifest`"") + $refs + $res + @("`"$src\Core.cs`"", "`"$src\Tweaks.cs`"", "`"$src\Fps.cs`"", "`"$src\Theme.cs`"", "`"$src\GameBoost.cs`"", "`"$src\App.cs`"", "`"$src\AppLook.cs`"", "`"$src\AppGame.cs`"", "`"$src\Music.cs`"", "`"$src\AppMusic.cs`"", "`"$src\AppMusicExtra.cs`"", "`"$src\Discord.cs`"", "`"$src\Awake.cs`"", "`"$src\Nav.cs`"", "`"$src\Support.cs`"", "`"$src\Update.cs`"", "`"$src\Crosshair.cs`"", "`"$src\Launcher.cs`"", "`"$src\Planner.cs`"", "`"$src\Upscale.cs`"", "`"$src\FrameGen.cs`"", "`"$src\Motion.cs`"", "`"$src\Budget.cs`"", "`"$src\MediaHelper.cs`"", "`"$src\Zoom.cs`"", "`"$src\Wallpaper.cs`"", "`"$src\Lyrics.cs`"", "`"$src\TeamApi.cs`"", "`"$src\Team.cs`"", "`"$src\TeamPosts.cs`"", "`"$src\Profile.cs`"")
 & "$fw\csc.exe" $cscArgs
 if ($LASTEXITCODE -ne 0) { throw "Compilation failed" }
 Get-Item "$out\Quillion.exe" | Select-Object Name, Length

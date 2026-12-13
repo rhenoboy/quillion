@@ -329,8 +329,10 @@ namespace Pulse
         }
         /// Changes a value in memory only (for sliders); call Save() when the user lets go.
         public static void SetMem(string key, string value) { if (value == null) data.Remove(key); else data[key] = value; }
+        public static bool Test; // a test run never writes to the settings of the person at this PC
         public static void Save()
         {
+            if (Test) return;
             try { File.WriteAllLines(file, data.Select(kv => kv.Key + "=" + kv.Value).ToArray()); } catch { }
         }
     }

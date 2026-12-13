@@ -25,6 +25,7 @@ namespace Pulse
         static string AccA(byte a) { return "#" + a.ToString("X2") + Acc.Substring(1); }
 
         static string S(string key, string def) { string v = Settings.Get(key); return string.IsNullOrEmpty(v) ? def : v; }
+        static string AuraDefault { get { return S("look", "Quillion") == "Quillion" ? "0" : "1"; } } // the calm look has no light behind the mouse, unless you want it
         static double SD(string key, double def)
         {
             double d;
@@ -36,8 +37,8 @@ namespace Pulse
         void ApplyLook()
         {
             Color a1, a2;
-            Theme.ResolveAccent(S("accent", "Crimson"), out a1, out a2);
-            string look = S("look", "Glass");
+            Theme.ResolveAccent(S("accent", "Sky"), out a1, out a2);
+            string look = S("look", "Quillion");
             Theme.Apply(win.Resources, look, a1, a2, S("corners", "Rounded") == "Sharp");
             Theme.ApplyHover(win.Resources, SD("hoverStrength", 60) / 100.0);
             ApplyGlow();
@@ -47,7 +48,7 @@ namespace Pulse
 
         void ApplyGlow()
         {
-            string look = S("look", "Glass");
+            string look = S("look", "Quillion");
             double glow = SD("glow", 70) / 100.0;
             if (look == "Solid") glow *= 0.35; else if (!Theme.Glows(look)) glow = 0;
             SetBlob("Blob1", Theme.Acc1, 0.62 * glow);
@@ -327,7 +328,7 @@ namespace Pulse
         void UpdateAuraBrush()
         {
             if (auraGlow == null) return;
-            auraOn = S("aura", "1") == "1";
+            auraOn = S("aura", AuraDefault) == "1";
             hoverOn = S("hover", "1") == "1";
             auraStyle = S("auraStyle", "Glow");
             auraColorMode = S("auraColor", "Accent");
@@ -416,14 +417,13 @@ namespace Pulse
                 E<Button>("Src" + s).Click += (o, e) =>
                 {
                     Settings.Set("avatarSrc", s);
-                    if (s == "None") { Avatar.Remove(); Settings.Set("avatarDisplay", null); Settings.Set("avatarName", null); Log("Avatar removed.", "ok"); }
+                    if (s == "None") { Avatar.Remove(); Settings.Set("avatarName", null); Log("Avatar removed.", "ok"); }
                     LoadAvatarUi();
                 };
             }
             E<Button>("BtnProfileLoad").Click += (o, e) => LoadAvatarClicked();
             E<TextBox>("ProfileName").KeyDown += (o, e) => { if (e.Key == Key.Enter) LoadAvatarClicked(); };
-            E<Border>("ProfileCard").MouseLeftButtonUp += (o, e) => E<RadioButton>("NavSettings").IsChecked = true;
-            E<Border>("DashProfile").MouseLeftButtonUp += (o, e) => E<RadioButton>("NavSettings").IsChecked = true;
+            WireProfile();
 
             InitSlider("GlowSlider", "GlowVal", "glow", 70, "%", ApplyGlow);
             InitSlider("AuraSize", "AuraSizeVal", "auraSize", 240, "", UpdateAuraBrush);
@@ -433,7 +433,7 @@ namespace Pulse
             InitToggle("AuraToggle", "aura", true, () => { UpdateAuraBrush(); E<FrameworkElement>("AuraOptions").Opacity = auraOn ? 1 : 0.45; });
             InitToggle("HoverToggle", "hover", true, UpdateAuraBrush);
             InitToggle("AnimToggle", "anim", true, null);
-            E<FrameworkElement>("AuraOptions").Opacity = S("aura", "1") == "1" ? 1 : 0.45;
+            E<FrameworkElement>("AuraOptions").Opacity = S("aura", AuraDefault) == "1" ? 1 : 0.45;
 
             var hexBox = E<TextBox>("AccentHex");
             Action useHex = () =>
@@ -490,7 +490,7 @@ namespace Pulse
             E<Slider>("AuraSize").Value = SD("auraSize", 240);
             E<Slider>("AuraStrength").Value = SD("auraStrength", 55);
             E<Slider>("HoverStrength").Value = SD("hoverStrength", 60);
-            E<ToggleButton>("AuraToggle").IsChecked = S("aura", "1") == "1";
+            E<ToggleButton>("AuraToggle").IsChecked = S("aura", AuraDefault) == "1";
             E<ToggleButton>("HoverToggle").IsChecked = S("hover", "1") == "1";
             E<ToggleButton>("AnimToggle").IsChecked = S("anim", "1") == "1";
             E<FrameworkElement>("AuraOptions").Opacity = 1;
@@ -518,7 +518,7 @@ namespace Pulse
             // ---- looks
             var looks = E<WrapPanel>("LookList");
             looks.Children.Clear();
-            string curLook = S("look", "Glass");
+            string curLook = S("look", "Quillion");
             foreach (var l in Theme.Looks)
             {
                 string name = l[0];
@@ -532,11 +532,11 @@ namespace Pulse
             // ---- accents
             var accents = E<WrapPanel>("AccentList");
             accents.Children.Clear();
-            string curAcc = S("accent", "Crimson");
+            string curAcc = S("accent", "Sky");
             foreach (var p in Theme.Accents)
             {
                 var pr = p;
-                var dot = new Ellipse { Width = 34, Height = 34, Fill = new LinearGradientBrush(Theme.C(pr.A1), Theme.C(pr.A2), 45) };
+                var dot = new Ellipse { Width = 34, Height = 34, Fill = S("look", "Quillion") == "Quillion" ? (Brush)CB(Theme.C(pr.A1)) : new LinearGradientBrush(Theme.C(pr.A1), Theme.C(pr.A2), 45) };
                 var sp = new StackPanel { Width = 62 };
                 sp.Children.Add(dot);
                 var tl = T(pr.Name, 11, false, "SubText"); tl.HorizontalAlignment = HorizontalAlignment.Center; tl.Margin = new Thickness(0, 5, 0, 0);
@@ -665,7 +665,7 @@ namespace Pulse
             string src = S("avatarSrc", "None");
             string name = S("avatarDisplay", "Gamer");
             string ini = name.Length > 0 ? name.Substring(0, 1).ToUpperInvariant() : "?";
-            foreach (var pair in new[] { new[] { "SideAvatar", "SideAvatarIni" }, new[] { "DashAvatar", "DashAvatarIni" }, new[] { "GameAvatar", "GameAvatarIni" }, new[] { "SetAvatar", "SetAvatarIni" } })
+            foreach (var pair in new[] { new[] { "SideAvatar", "SideAvatarIni" }, new[] { "GameAvatar", "GameAvatarIni" }, new[] { "SetAvatar", "SetAvatarIni" } })
             {
                 var el = E<Ellipse>(pair[0]);
                 var tx = E<TextBlock>(pair[1]);
@@ -674,22 +674,21 @@ namespace Pulse
                 else { el.Fill = null; tx.Visibility = Visibility.Visible; }
             }
             E<TextBlock>("SideName").Text = name;
-            E<TextBlock>("DashName").Text = name;
-            if (curGame == null) E<TextBlock>("SideSub").Text = src == "None" ? "Set your avatar" : (src == "Custom" ? "Gamer profile" : src + " player");
-            int h = DateTime.Now.Hour;
-            string greet = h < 6 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-            E<TextBlock>("Greeting").Text = Settings.Get("avatarDisplay") != null ? greet + ", " + name : greet;
+            if (curGame == null) E<TextBlock>("SideSub").Text = PfSideLine();
 
             foreach (var s in new[] { "Roblox", "Minecraft", "Custom", "None" }) SetButtonActive("Src" + s, s == src);
             var nameBox = E<TextBox>("ProfileName");
             var status = E<TextBlock>("ProfileStatus");
             var load = E<Button>("BtnProfileLoad");
             E<FrameworkElement>("ProfileNameRow").Visibility = src == "None" ? Visibility.Collapsed : Visibility.Visible;
+            nameBox.Visibility = src == "Custom" ? Visibility.Collapsed : Visibility.Visible; // your name is in its own field
+            load.Margin = new Thickness(src == "Custom" ? 0 : 10, 0, 0, 0);
             if (src == "Roblox") { status.Text = "Type your Roblox username and press Load avatar. Quillion gets your public avatar picture from Roblox."; load.Content = "Load avatar"; nameBox.Text = S("avatarName", ""); }
             else if (src == "Minecraft") { status.Text = "Type your Minecraft Java name and press Load avatar. Quillion shows your skin's face."; load.Content = "Load avatar"; nameBox.Text = S("avatarName", ""); }
-            else if (src == "Custom") { status.Text = "Type the name you want to show, then choose a picture (a screenshot of your character works great)."; load.Content = "Choose picture..."; nameBox.Text = S("avatarDisplay", ""); }
+            else if (src == "Custom") { status.Text = "Choose a picture. A screenshot of your character works great."; load.Content = "Choose picture..."; }
             else status.Text = "Pick your game (or your own picture) to show your avatar in Quillion and in the FPS overlay.";
-            E<TextBlock>("ProfileTitle").Text = avatarImg != null ? name : "Show your in-game avatar";
+            E<TextBlock>("ProfileTitle").Text = "Avatar";
+            PfDraw();
             if (overlay != null) overlay.SetLook(Theme.Acc1, avatarImg, Settings.Get("ovAvatar") == "1");
         }
 
@@ -703,7 +702,7 @@ namespace Pulse
                 var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Choose your avatar picture", Filter = "Pictures|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp|All files|*.*" };
                 if (dlg.ShowDialog(win) != true) return;
                 string file = dlg.FileName;
-                RunAvatarJob(() => { Avatar.SetCustom(file); return typed.Length > 0 ? typed : "Gamer"; }, null);
+                RunAvatarJob(() => { Avatar.SetCustom(file); return null; }, null);
                 return;
             }
             if (src != "Roblox" && src != "Minecraft") return;
@@ -729,10 +728,11 @@ namespace Pulse
                 var r = t.Result;
                 if (r[0] == "1")
                 {
-                    Settings.Set("avatarDisplay", r[1]);
+                    if (r[1] != null) Settings.Set("avatarDisplay", r[1]);
+                    if (pfCard != null) PfEditors(); // the name field shows the new name
                     if (username != null) Settings.Set("avatarName", username);
                     LoadAvatarUi();
-                    Log("Avatar loaded - welcome, " + r[1] + "!", "ok");
+                    Log(r[1] != null ? "Avatar loaded - welcome, " + r[1] + "!" : "Avatar set.", "ok");
                 }
                 else
                 {

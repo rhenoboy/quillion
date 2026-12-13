@@ -16,6 +16,7 @@ namespace Pulse
     {
         public static readonly AccentPreset[] Accents =
         {
+            new AccentPreset("Sky",     "#6CB6FF", "#3E7FC4"),
             new AccentPreset("Crimson", "#FF2E4D", "#A50E2A"),
             new AccentPreset("Ember",   "#FF7A1A", "#C2301A"),
             new AccentPreset("Sakura",  "#FF5CA8", "#B02C7E"),
@@ -30,17 +31,18 @@ namespace Pulse
         /// name, description
         public static readonly string[][] Looks =
         {
+            new[] { "Quillion", "Calm and flat, with one colour" },
             new[] { "Glass",  "Frosted see-through panels over a glowing background" },
             new[] { "Neon",   "Glass with glowing coloured edges" },
             new[] { "Solid",  "Clean, flat dark panels" },
-            new[] { "AMOLED", "Pure black - easy on the eyes and on OLED screens" },
+            new[] { "AMOLED", "Pure black, easy on the eyes and on OLED screens" },
             new[] { "Terminal", "Old-school computer screen: glowing letters, scanlines" },
             new[] { "Pop", "Bright and loud: thick outlines, bold colour blocks" },
             new[] { "Blueprint", "A technical drawing: blue grid paper, white ink" },
         };
 
         public static Color Acc1 = C("#FF2E4D"), Acc2 = C("#A50E2A");
-        public static string Look = "Glass";
+        public static string Look = "Quillion";
 
         public static Color C(string hex) { return (Color)ColorConverter.ConvertFromString(hex); }
         public static string Hex(Color c) { return "#" + c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2"); }
@@ -132,6 +134,17 @@ namespace Pulse
 
             switch (look)
             {
+                case "Quillion": // the look of the website: ink, flat surfaces, thin lines, and colour only where it means something
+                {
+                    Color card = C("#171B21"), key = C("#262E38");
+                    Set(r, surf, B("#101317"), C("#0C0F12"), C("#0C0F12"), B(card), B(card),
+                        C("#1F252D"), C("#262D36"), key, key, C("#313B47"), C("#1E252D"), C("#181D23"),
+                        C("#2A323C"), C("#3A4450"), B(Colors.Transparent), B(Colors.Transparent), C("#2A323C"));
+                    Set(r, text, C("#EEF1F5"), C("#EEF1F5"), C("#AEB7C3"), C("#84909D"), C("#AEB7C3"), C("#EEF1F5"));
+                    rc = sharp ? 2 : 12; rb = sharp ? 2 : 8; rr = sharp ? 2 : 8; thick = 0;
+                    grad = B(a1);
+                    break;
+                }
                 case "Terminal": // old-school phosphor screen: one colour glowing on black, scanlines, monospace, square
                 {
                     Color bg = C("#030503");
@@ -193,6 +206,17 @@ namespace Pulse
             Set(r, "Accent Accent2 AccentGrad AccentSoft AccentLine AccentText OnAccent CapHover", a1, a2, grad, A(a1, 0x2A), A(a1, 0xA0), accText, onAcc, cap);
             var nav = new LinearGradientBrush(A(a1, 0x30), A(a1, 0x06), new Point(0, 0.5), new Point(1, 0.5)); nav.Freeze();
             r["NavActive"] = nav;
+            // ---- chosen buttons, tabs, and lists: the Quillion look is quieter and draws lists with thin lines
+            bool calm = look == "Quillion";
+            Set(r, "OnBg OnLine OnText TabBg TabLine TabPillBg TabPillLine TabOn",
+                calm ? (Brush)B(Lerp(C("#171B21"), a1, 0.20)) : grad, calm ? Lerp(C("#171B21"), a1, 0.55) : A(a1, 0xA0), calm ? Lerp(a1, white, 0.35) : onAcc,
+                calm ? B(Colors.Transparent) : r["Inset"], calm ? B(Colors.Transparent) : r["Line"], calm ? (Brush)B("#262E38") : grad, calm ? C("#262E38") : A(a1, 0xA0), calm ? C("#EEF1F5") : onAcc);
+            if (calm) r["NavActive"] = B("#20262E");
+            r["RowBg"] = calm ? B(Colors.Transparent) : r["CardBg"]; r["RowLine"] = calm ? r["Line"] : r["CardBorder"]; r["RowThick"] = calm ? new Thickness(0, 0, 0, 1) : new Thickness(thick);
+            r["RowRadius"] = new CornerRadius(calm ? 0 : rc); r["RowPad"] = calm ? new Thickness(12, 14, 12, 14) : new Thickness(18, 14, 18, 14); r["RowGap"] = calm ? new Thickness(-12, 0, -12, 0) : new Thickness(0, 0, 0, 10);
+            r["SubBg"] = calm ? B(Colors.Transparent) : r["Inset"]; r["SubThick"] = new Thickness(0, 0, 0, calm ? 1 : 0); r["SubRadius"] = new CornerRadius(calm ? 0 : rr);
+            r["SubGap"] = calm ? new Thickness(0) : new Thickness(0, 0, 0, 8); r["SubPad"] = calm ? new Thickness(0, 11, 0, 11) : new Thickness(14, 10, 14, 10);
+            r["HeroPad"] = calm ? new Thickness(0, 4, 0, 12) : new Thickness(26, 22, 26, 22);
             // ---- type + shape
             r["HeadFont"] = new FontFamily(head); r["BodyFont"] = new FontFamily(body);
             r["CardThick"] = new Thickness(thick);

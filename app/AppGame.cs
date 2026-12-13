@@ -102,7 +102,7 @@ namespace Pulse
         void RenderGameHero()
         {
             var g = curGame;
-            E<TextBlock>("GbKicker").Text = g == null ? "LOOKING FOR GAMES" : g.Foreground ? "NOW PLAYING" : "GAME DETECTED";
+            E<TextBlock>("GbKicker").Text = g == null ? "Looking for games" : g.Foreground ? "Now playing" : "Game detected";
             E<TextBlock>("GbGame").Text = g == null ? "No game running" : g.Name;
             E<TextBlock>("GbSub").Text = g == null
                 ? "Start a game (Roblox, Minecraft, Fortnite, Steam games...) and Quillion finds it by itself. You can already press Analyze to check your laptop."

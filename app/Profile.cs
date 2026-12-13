@@ -1,0 +1,415 @@
+// Quillion - Profile page (Settings > Profile): your name, avatar, banner, colour, status and bio on one card.
+// Everything stays on this PC (settings.ini, avatar.png and banner.jpg in Quillion's own folder). Nothing is uploaded:
+// you share the card yourself, as a picture. The card is built when you open the page and thrown away when you leave.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+
+namespace Pulse
+{
+    public partial class PulseApp
+    {
+        const double PfWidth = 380;
+        static readonly string[] PfColors = { "#6CB6FF", "#5FD08A", "#F5B84A", "#FF7A7A", "#FF9AC8", "#C79BFF", "#E8ECF1", "#4A5563" };
+        static readonly string[][] PfBanners = { new[] { "Line", "Frame line" }, new[] { "Grid", "Grid" }, new[] { "Plain", "One colour" }, new[] { "Picture", "My picture" } };
+        static string PfPicture { get { return System.IO.Path.Combine(Avatar.Dir, "banner.jpg"); } }
+
+        Border pfCard; // null while the page is closed
+        ImageSource pfBannerImg;
+        DispatcherTimer pfSave;
+        TextBlock pfSay;
+
+        static string PfColor { get { string c = S("pfColor", PfColors[0]); return Regex.IsMatch(c, "^#[0-9A-Fa-f]{6}$") ? c : PfColors[0]; } }
+
+        void WireProfile()
+        {
+            Action open = () => E<RadioButton>("NavProfile").IsChecked = true;
+            E<Border>("ProfileCard").MouseLeftButtonUp += (o, e) => open();
+        }
+
+        // ------------------------------------------------------------ opening and leaving
+        void ShowProfile()
+        {
+            pfBannerImg = PfLoadBanner();
+            var left = E<StackPanel>("PfLeft");
+            left.Children.Clear();
+            pfCard = new Border { Width = PfWidth, HorizontalAlignment = HorizontalAlignment.Left };
+            left.Children.Add(pfCard);
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 16, 0, 0) };
+            row.Children.Add(TeamButton("Copy card", "Primary", b => PfCopy()));
+            var save = TeamButton("Save as picture", "Ghost", b => PfSaveAs());
+            save.Margin = new Thickness(10, 0, 0, 0);
+            row.Children.Add(save);
+            left.Children.Add(row);
+            pfSay = TeamText("Copy it and paste it in Discord with Ctrl+V.", "Small", 10);
+            AutomationProperties.SetLiveSetting(pfSay, AutomationLiveSetting.Polite);
+            left.Children.Add(pfSay);
+            PfEditors();
+            PfDraw();
+        }
+
+        void ProfileLeave()
+        {
+            PfFlush();
+            pfCard = null; pfBannerImg = null; pfSay = null;
+            E<StackPanel>("PfLeft").Children.Clear();
+            E<StackPanel>("PfEdit").Children.Clear();
+        }
+
+        /// Typing changes the card at once; the file is written when you pause.
+        void PfSet(string key, string value)
+        {
+            Settings.SetMem(key, string.IsNullOrWhiteSpace(value) ? null : value);
+            if (pfSave == null)
+            {
+                pfSave = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
+                pfSave.Tick += (s, e) => PfFlush();
+            }
+            pfSave.Stop(); pfSave.Start();
+            PfDraw();
+        }
+        void PfFlush() { if (pfSave == null || !pfSave.IsEnabled) return; pfSave.Stop(); if (!selfTest) Settings.Save(); }
+
+        // ------------------------------------------------------------ what you can change
+        void PfEditors()
+        {
+            var to = E<StackPanel>("PfEdit");
+            to.Children.Clear();
+
+            var who = PfSection(to, "About you");
+            var name = PfField(who, "Name", S("avatarDisplay", ""), 24, false);
+            name.TextChanged += (s, e) => { PfSet("avatarDisplay", name.Text.Trim()); PfNames(); };
+            var status = PfField(who, "Status", S("pfStatus", ""), 40, false);
+            status.TextChanged += (s, e) => { PfSet("pfStatus", status.Text.Trim()); PfNames(); };
+            var plays = PfField(who, "Games you play", S("pfPlays", ""), 60, false);
+            plays.TextChanged += (s, e) => PfSet("pfPlays", plays.Text.Trim());
+            var bio = PfField(who, "Bio", S("pfBio", ""), 190, true);
+            var left = TeamText("", "Small", 4);
+            left.HorizontalAlignment = HorizontalAlignment.Right;
+            Action count = () => left.Text = 190 - bio.Text.Length + " left";
+            bio.TextChanged += (s, e) => { PfSet("pfBio", Regex.Replace(bio.Text, @"\s*[\r\n]+\s*", " ")); count(); }; // one line in the settings file
+            count();
+            who.Children.Add(left);
+
+            var look = PfSection(to, "Colour and banner");
+            var colors = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            var hex = new TextBox { Style = (Style)win.FindResource("Input"), MaxLength = 7, Width = 96, Text = PfColor, VerticalAlignment = VerticalAlignment.Center };
+            AutomationProperties.SetName(hex, "Own colour, like #6CB6FF");
+            Action marks = () => { foreach (var b in colors.Children.OfType<Button>()) ((Border)b.Content).BorderBrush = string.Equals((string)b.Tag, PfColor, StringComparison.OrdinalIgnoreCase) ? (Brush)win.FindResource("Text") : Brushes.Transparent; };
+            foreach (var c in PfColors)
+            {
+                string col = c;
+                var b = new Button { Style = (Style)win.FindResource("Bare"), Tag = col, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+                b.Content = new Border { Width = 36, Height = 36, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(2), Padding = new Thickness(3), Child = new Border { CornerRadius = new CornerRadius(6), Background = Brush(col) } };
+                AutomationProperties.SetName(b, "Colour " + col);
+                b.Click += (s, e) => hex.Text = col;
+                colors.Children.Add(b);
+            }
+            hex.TextChanged += (s, e) => { if (Regex.IsMatch(hex.Text, "^#[0-9A-Fa-f]{6}$")) { PfSet("pfColor", hex.Text.ToUpperInvariant()); marks(); } };
+            hex.Margin = new Thickness(6, 0, 0, 0);
+            colors.Children.Add(hex);
+            marks();
+            look.Children.Add(colors);
+
+            var banners = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+            Action chosen = () => { foreach (var b in banners.Children.OfType<Button>()) b.Tag = AutomationProperties.GetHelpText(b) == S("pfBanner", "Line") ? "on" : null; };
+            foreach (var x in PfBanners)
+            {
+                string id = x[0];
+                var b = TeamButton(x[1], "Quiet", z =>
+                {
+                    if (id == "Picture" && !PfPickBanner()) return;
+                    PfSet("pfBanner", id); chosen();
+                });
+                AutomationProperties.SetHelpText(b, id);
+                b.Margin = new Thickness(0, 0, 20, 0);
+                banners.Children.Add(b);
+            }
+            chosen();
+            look.Children.Add(banners);
+
+            var pc = PfSection(to, null);
+            var words = new StackPanel();
+            words.Children.Add(TeamLine("Show my PC on the card", true));
+            words.Children.Add(TeamText("Adds your graphics card, processor and memory. Off unless you want it.", "Small", 2));
+            var sw = new ToggleButton { Style = (Style)win.FindResource("Switch"), IsChecked = Settings.Get("pfPc") == "1" };
+            AutomationProperties.SetName(sw, "Show my PC on the card");
+            sw.Click += (s, e) => PfSet("pfPc", sw.IsChecked == true ? "1" : null);
+            pc.Children.Add(TwoSides(words, sw));
+        }
+
+        StackPanel PfSection(Panel to, string title)
+        {
+            var p = new StackPanel();
+            if (title != null) p.Children.Add(TeamText(title, "CardTitle"));
+            to.Children.Add(new Border { Style = (Style)win.FindResource("Card"), Margin = new Thickness(0, 0, 0, 12), Child = p });
+            return p;
+        }
+
+        TextBox PfField(Panel to, string label, string value, int max, bool tall)
+        {
+            to.Children.Add(TeamText(label, "Small", 12));
+            var t = new TextBox { Style = (Style)win.FindResource(tall ? "InputArea" : "Input"), MaxLength = max, Text = value, Margin = new Thickness(0, 5, 0, 0) };
+            if (tall) { t.TextWrapping = TextWrapping.Wrap; t.AcceptsReturn = true; t.MinHeight = 76; }
+            AutomationProperties.SetName(t, label);
+            to.Children.Add(t);
+            return t;
+        }
+
+        /// The name and status also show in the menu.
+        void PfNames()
+        {
+            string name = S("avatarDisplay", "Gamer");
+            E<TextBlock>("SideName").Text = name;
+            string ini = name.Substring(0, 1).ToUpperInvariant();
+            foreach (var t in new[] { "SideAvatarIni", "GameAvatarIni", "SetAvatarIni" }) E<TextBlock>(t).Text = ini;
+            if (curGame == null) E<TextBlock>("SideSub").Text = PfSideLine();
+        }
+        static string PfSideLine()
+        {
+            string st = S("pfStatus", ""), src = S("avatarSrc", "None");
+            return st != "" ? st : src == "Roblox" || src == "Minecraft" ? src + " player" : "Your profile";
+        }
+
+        // ------------------------------------------------------------ banner picture
+        bool PfPickBanner()
+        {
+            string file = Environment.GetEnvironmentVariable("QUILLION_BANNERFILE"); // tests can't use the Windows file window
+            if (file == null)
+            {
+                var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Choose a banner", Filter = "Pictures|*.png;*.jpg;*.jpeg;*.bmp;*.webp|All files|*.*" };
+                if (dlg.ShowDialog(win) != true) return false;
+                file = dlg.FileName;
+            }
+            try
+            {
+                if (new FileInfo(file).Length > 25L << 20) throw new Exception("it is bigger than 25 MB");
+                // a small copy, so it keeps working when the original is moved
+                var bi = new BitmapImage();
+                bi.BeginInit(); bi.CacheOption = BitmapCacheOption.OnLoad; bi.CreateOptions = BitmapCreateOptions.IgnoreColorProfile; bi.DecodePixelWidth = (int)(PfWidth * 2); bi.UriSource = new Uri(file); bi.EndInit();
+                var enc = new JpegBitmapEncoder { QualityLevel = 88 };
+                enc.Frames.Add(BitmapFrame.Create(bi));
+                using (var fs = File.Create(PfPicture + ".tmp")) enc.Save(fs);
+                File.Delete(PfPicture); File.Move(PfPicture + ".tmp", PfPicture);
+                pfBannerImg = PfLoadBanner();
+                return pfBannerImg != null;
+            }
+            catch (Exception ex) { PfTell("This picture can't be used: " + ex.Message, true); return false; }
+        }
+
+        static ImageSource PfLoadBanner()
+        {
+            try
+            {
+                if (!File.Exists(PfPicture)) return null;
+                var bi = new BitmapImage();
+                using (var ms = new MemoryStream(File.ReadAllBytes(PfPicture))) { bi.BeginInit(); bi.CacheOption = BitmapCacheOption.OnLoad; bi.StreamSource = ms; bi.EndInit(); }
+                bi.Freeze();
+                return bi;
+            }
+            catch { return null; }
+        }
+
+        // ------------------------------------------------------------ the card
+        static TextBlock PfText(string text, double size, string color, bool bold, double top)
+        {
+            return new TextBlock { Text = text, FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"), FontSize = size, Foreground = Brush(color), FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, top, 0, 0) };
+        }
+
+        /// The card has its own colours, so it looks the same in every style and for everyone you share it with.
+        void PfDraw()
+        {
+            if (pfCard == null) return;
+            var col = (Color)ColorConverter.ConvertFromString(PfColor);
+            string name = S("avatarDisplay", "Gamer"), status = S("pfStatus", ""), bio = S("pfBio", ""), plays = S("pfPlays", "");
+            const string ink = "#F2F4F7", soft = "#B9C1CC", mute = "#8A94A1", back = "#14171C";
+
+            var body = new StackPanel { Margin = new Thickness(22, 0, 22, 20) };
+            var face = new Grid { Width = 92, Height = 92, Margin = new Thickness(-4, -48, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+            face.Children.Add(new Ellipse { Fill = Brush(back) });
+            face.Children.Add(new Ellipse { Margin = new Thickness(5), Fill = avatarImg != null ? (Brush)new ImageBrush(avatarImg) { Stretch = Stretch.UniformToFill } : new SolidColorBrush(Theme.Lerp(col, Colors.Black, 0.35)) });
+            if (avatarImg == null)
+            {
+                var ini = PfText(name.Substring(0, 1).ToUpperInvariant(), 36, ink, true, 0);
+                ini.HorizontalAlignment = HorizontalAlignment.Center; ini.VerticalAlignment = VerticalAlignment.Center;
+                face.Children.Add(ini);
+            }
+            body.Children.Add(face);
+            body.Children.Add(PfText(name, 25, ink, true, 8));
+            if (status != "") { var t = PfText(status, 14, PfColor, false, 1); t.Foreground = new SolidColorBrush(PfReadable(col)); body.Children.Add(t); }
+            if (bio != "") { var t = PfText(bio, 14, soft, false, 12); t.LineHeight = 21; body.Children.Add(t); }
+            if (plays != "") { body.Children.Add(PfText("Plays", 12.5, mute, false, 14)); body.Children.Add(PfText(plays, 14, ink, false, 1)); }
+            if (Settings.Get("pfPc") == "1")
+            {
+                body.Children.Add(PfText("PC", 12.5, mute, false, 14));
+                foreach (var f in new[] { "InfoGPU", "InfoCPU", "InfoRAM" }) { string x = E<TextBlock>(f).Text.Trim(); if (x.Length > 1) body.Children.Add(PfText(x, 14, ink, false, 1)); }
+            }
+            var brand = PfText("Quillion", 12.5, mute, false, 18);
+            brand.HorizontalAlignment = HorizontalAlignment.Right;
+            body.Children.Add(brand);
+
+            var all = new StackPanel();
+            all.Children.Add(PfBanner(col));
+            all.Children.Add(body);
+            pfCard.Background = Brush(back);
+            pfCard.CornerRadius = new CornerRadius(16);
+            pfCard.Child = all;
+        }
+
+        /// A dark colour would disappear on the dark card, so the status gets a lighter version of it.
+        static Color PfReadable(Color c) { double light = (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255; return light > 0.55 ? c : Theme.Lerp(c, Colors.White, Math.Min(0.7, 0.75 - light)); }
+
+        Border PfBanner(Color col)
+        {
+            var top = new CornerRadius(16, 16, 0, 0);
+            string kind = S("pfBanner", "Line");
+            var b = new Border { Height = 128, CornerRadius = top, Background = new SolidColorBrush(col) };
+            if (kind == "Picture" && pfBannerImg != null) { b.Background = new ImageBrush(pfBannerImg) { Stretch = Stretch.UniformToFill }; return b; }
+            var line = new SolidColorBrush(Theme.Lerp(col, Colors.Black, 0.62));
+            if (kind == "Grid")
+            {
+                var g = new GeometryGroup();
+                g.Children.Add(new LineGeometry(new Point(0, 0), new Point(0, 16))); g.Children.Add(new LineGeometry(new Point(0, 0), new Point(16, 0)));
+                var tile = new DrawingBrush(new GeometryDrawing(null, new Pen(line, 1), g)) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 16, 16), ViewportUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, 16, 16), ViewboxUnits = BrushMappingMode.Absolute, Opacity = 0.35 };
+                b.Child = new Border { CornerRadius = top, Background = tile };
+            }
+            else if (kind == "Line")
+            {
+                // the frame time line of Quillion: nervous on the left, calm on the right
+                var p = new Polyline { Stroke = line, StrokeThickness = 3, StrokeLineJoin = PenLineJoin.Round, IsHitTestVisible = false };
+                double[] y = { 60, 34, 78, 26, 70, 40, 82, 30, 64, 44, 58, 48, 54, 50, 52, 51, 51, 51, 51, 51 };
+                for (int i = 0; i < y.Length; i++) p.Points.Add(new Point(i * PfWidth / (y.Length - 1), y[i]));
+                b.Child = p;
+            }
+            return b;
+        }
+
+        // ------------------------------------------------------------ sharing
+        BitmapSource PfRender()
+        {
+            pfCard.UpdateLayout();
+            const double scale = 2;
+            var dv = new DrawingVisual();
+            using (var dc = dv.RenderOpen()) dc.DrawRectangle(new VisualBrush(pfCard) { Stretch = Stretch.Fill }, null, new Rect(0, 0, pfCard.ActualWidth, pfCard.ActualHeight));
+            var bmp = new RenderTargetBitmap((int)Math.Ceiling(pfCard.ActualWidth * scale), (int)Math.Ceiling(pfCard.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+            bmp.Render(dv);
+            bmp.Freeze();
+            return bmp;
+        }
+        static MemoryStream PfPng(BitmapSource b) { var ms = new MemoryStream(); var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(b)); enc.Save(ms); ms.Position = 0; return ms; }
+        void PfTell(string text, bool bad) { if (pfSay == null) return; pfSay.Text = text; if (bad) pfSay.Foreground = Brush("#F5A524"); else Themed(pfSay, TextBlock.ForegroundProperty, "SubText"); }
+
+        void PfCopy()
+        {
+            try
+            {
+                var b = PfRender();
+                var d = new DataObject();
+                d.SetData("PNG", PfPng(b)); // keeps the round corners in apps that know it
+                d.SetImage(b);
+                Clipboard.SetDataObject(d, true);
+                PfTell("Copied. Paste it in Discord with Ctrl+V.", false);
+            }
+            catch { PfTell("Windows is busy with the clipboard. Try it again.", true); }
+        }
+
+        void PfSaveAs()
+        {
+            string file = Environment.GetEnvironmentVariable("QUILLION_CARDFILE"); // tests can't use the Windows file window
+            if (file == null)
+            {
+                var dlg = new Microsoft.Win32.SaveFileDialog { Title = "Save your card", Filter = "Picture|*.png", FileName = "Quillion profile.png" };
+                string start = System.IO.Path.Combine(DeskUser.Profile, "Pictures");
+                if (Directory.Exists(start)) dlg.InitialDirectory = start;
+                if (dlg.ShowDialog(win) != true) return;
+                file = dlg.FileName;
+            }
+            try { using (var fs = File.Create(file)) using (var ms = PfPng(PfRender())) ms.CopyTo(fs); PfTell("Saved as " + System.IO.Path.GetFileName(file) + ".", false); }
+            catch (Exception ex) { PfTell("Could not save it: " + ex.Message, true); }
+        }
+
+        // ------------------------------------------------------------ --profiletest <folder>: pretend person, pictures of the page
+        void ProfileTest(string dir)
+        {
+            shotDir = dir;
+            string look0 = Environment.GetEnvironmentVariable("QUILLION_DEMO") != null ? Environment.GetEnvironmentVariable("QUILLION_LOOK") : null;
+            var rep = new StringBuilder();
+            Action<string, bool> ok = (n, c) => rep.AppendLine((c ? "ok   " : "FAIL ") + n);
+            Action<double> wait = sec => { var sw = Stopwatch.StartNew(); while (sw.Elapsed.TotalSeconds < sec || busy > 0 && sw.Elapsed.TotalSeconds < 30) { DoEvents(); System.Threading.Thread.Sleep(15); } };
+            var page = E<ScrollViewer>("PageProfile");
+            Func<string, TextBox> box = n => Below(page).OfType<TextBox>().First(t => AutomationProperties.GetName(t) == n);
+            Action<string> click = n => { var b = Below(page).OfType<Button>().FirstOrDefault(x => x.Content as string == n || AutomationProperties.GetName(x) == n); if (b == null) { ok("button '" + n + "' is there", false); return; } b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); wait(0.2); };
+            Action<string> go = p => { E<RadioButton>("Nav" + p).IsChecked = true; wait(0.5); };
+            Func<string, bool> says = x => Below(pfCard).OfType<TextBlock>().Any(t => t.Text.Contains(x));
+            try
+            {
+                foreach (var k in new[] { "avatarDisplay", "avatarSrc", "avatarName", "pfStatus", "pfBio", "pfPlays", "pfColor", "pfBanner", "pfPc" }) Settings.SetMem(k, null);
+                LoadAvatarUi();
+                win.WindowStartupLocation = WindowStartupLocation.Manual;
+                win.Left = -30000; win.Top = -30000; win.ShowActivated = false; win.ShowInTaskbar = false;
+                win.Width = 1260; win.Height = 900;
+                win.Show();
+                started = true;
+                Initialize();
+                wait(1.5);
+                E<FrameworkElement>("MiniPlayer").MaxWidth = 0; // not the music of whoever runs the test
+                E<TextBlock>("InfoDevice").Text = "Desktop"; E<TextBlock>("InfoOS").Text = "Windows 11"; E<TextBlock>("InfoGPU").Text = "GeForce RTX 4060"; E<TextBlock>("InfoCPU").Text = "Ryzen 5 7600"; E<TextBlock>("InfoRAM").Text = "16 GB";
+                go("Profile"); Shot("pf_empty");
+                ok("starts empty", says("Gamer") && pfCard.ActualHeight > 200);
+                box("Name").Text = "Milo"; box("Status").Text = "Ranked tonight, who joins?"; box("Games you play").Text = "Fortnite, Rocket League, Minecraft";
+                box("Bio").Text = "Laptop player from the couch.\r\nLooking for a calm squad in the evening."; wait(0.3);
+                ok("card follows what you type", says("Milo") && says("Ranked tonight") && says("couch. Looking"));
+                ok("menu shows the name and status", E<TextBlock>("SideName").Text == "Milo" && E<TextBlock>("SideSub").Text.StartsWith("Ranked"));
+                Shot("pf_line");
+                string pic = System.IO.Path.Combine(dir, "face.png");
+                if (File.Exists(pic)) { Avatar.SetCustom(pic); Settings.SetMem("avatarSrc", "Custom"); LoadAvatarUi(); wait(0.2); ok("avatar on the card", avatarImg != null); }
+                Shot("pf_face");
+                ok("name is asked once", Below(page).OfType<TextBox>().Count(t => t.IsVisible && t.Text == "Milo") == 1);
+                click("Colour #F5B84A"); ok("colour", PfColor == "#F5B84A"); Shot("pf_gold");
+                box("Own colour, like #6CB6FF").Text = "#zzz"; ok("odd colour is ignored", PfColor == "#F5B84A");
+                click("Colour #C79BFF"); click("Grid"); ok("grid", S("pfBanner", "") == "Grid"); Shot("pf_grid");
+                click("My picture"); ok("own banner", S("pfBanner", "") == "Picture" && pfBannerImg != null); click("Colour #6CB6FF"); Shot("pf_picture");
+                var sw = Below(page).OfType<ToggleButton>().First(t => AutomationProperties.GetName(t) == "Show my PC on the card");
+                ok("PC is off by default", !says("RTX")); sw.IsChecked = true; sw.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); wait(0.2); ok("PC can be shown", says("RTX 4060")); Shot("pf_pc");
+                click("Save as picture"); string file = Environment.GetEnvironmentVariable("QUILLION_CARDFILE"); ok("card is saved", file != null && File.Exists(file) && new FileInfo(file).Length > 5000);
+                box("Name").Text = ""; wait(0.2); ok("empty name is fine", says("Gamer")); box("Name").Text = new string('W', 24); box("Bio").Text = new string('m', 190); wait(0.3); Shot("pf_long");
+                box("Name").Text = "Milo"; box("Bio").Text = "Laptop player from the couch. Looking for a calm squad in the evening.";
+                click("None"); ok("None only removes the picture", avatarImg == null && says("Milo"));
+                if (File.Exists(pic)) { Avatar.SetCustom(pic); Settings.SetMem("avatarSrc", "Custom"); LoadAvatarUi(); }
+                go("Dashboard"); ok("nothing stays after leaving", pfCard == null && E<StackPanel>("PfLeft").Children.Count == 0); Shot("pf_dashboard");
+                go("Settings"); Shot("pf_settings"); go("Profile"); ok("everything is still there", says("Milo") && says("RTX"));
+                foreach (var vr in new[] { new[] { "Top", "Pop", "Ocean" }, new[] { "Compact", "Terminal", "Toxic" } })
+                {
+                    Settings.SetMem("layout", vr[0]); Settings.SetMem("look", vr[1]); Settings.SetMem("accent", vr[2]); ApplyLayout(); ThemeChanged();
+                    go("Dashboard"); go("Profile"); Shot("pf_look_" + vr[1]);
+                }
+                win.Width = win.MinWidth; wait(0.4); Shot("pf_small");
+                if (look0 != null) // pictures of the other pages, without anything of the person at this PC
+                {
+                    var l = look0.Split(','); Settings.SetMem("look", l[0]); Settings.SetMem("accent", l[1]); Settings.SetMem("layout", l[2]); ApplyLayout(); ThemeChanged();
+                    win.Width = 1260; go("Dashboard"); wait(60); Shot("demo_Home");
+                    foreach (var p in new[] { "Performance", "Memory", "Cleanup", "Game", "Crosshair", "Overlay", "Settings" }) { go(p); Shot("demo_" + p); }
+                }
+            }
+            catch (Exception ex) { rep.AppendLine("FAIL " + ex); }
+            ok("no errors in the window", uiErrors == 0);
+            foreach (var e in uiErrorList) rep.AppendLine(e);
+            File.WriteAllText(System.IO.Path.Combine(dir, "profile.txt"), rep.ToString());
+            win.Close();
+        }
+    }
+}

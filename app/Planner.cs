@@ -108,7 +108,7 @@ namespace Pulse
             {
                 var day = kv.Value;
                 bool on = day == planDay;
-                var b = new Button { Style = (Style)win.FindResource(on ? "Primary" : "Ghost"), Content = kv.Key, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 8, 8) };
+                var b = new Button { Style = (Style)win.FindResource(on ? "On" : "Ghost"), Content = kv.Key, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 8, 8) };
                 b.Click += (s, e) => { planDay = day; BuildPlanDays(); };
                 panel.Children.Add(b);
             }
@@ -160,7 +160,7 @@ namespace Pulse
             E<FrameworkElement>("PlEmpty").Visibility = plan.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             E<FrameworkElement>("PlClearDone").Visibility = done.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             int todayCount = groups[0].Item3.Count + groups[1].Item3.Count;
-            E<TextBlock>("PlSummary").Text = open.Count == 0 ? "Nothing to do - enjoy your free time!" : todayCount + " for today" + (groups[0].Item3.Count > 0 ? " (" + groups[0].Item3.Count + " overdue)" : "") + " · " + open.Count + " open in total";
+            E<TextBlock>("PlSummary").Text = open.Count == 0 ? "Nothing planned" : todayCount + " for today" + (groups[0].Item3.Count > 0 ? " (" + groups[0].Item3.Count + " overdue)" : "") + " · " + open.Count + " open in total";
         }
 
         FrameworkElement PlanGroup(string name, string color, List<PlanTask> tasks)

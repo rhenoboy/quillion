@@ -120,13 +120,13 @@ namespace Pulse
             {
                 string key = lv[0];
                 bool on = (Settings.Get("resLevel") ?? "balanced") == key;
-                var b = new Button { Style = (Style)win.FindResource(on ? "Primary" : "Ghost"), Content = lv[1], Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 8) };
+                var b = new Button { Style = (Style)win.FindResource(on ? "On" : "Ghost"), Content = lv[1], Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 8) };
                 b.Click += (s, e) => { Settings.Set("resLevel", key); if (resBoosted) ResBoostOn(false); RenderResBoost(); };
                 levels.Children.Add(b);
             }
             if (target == null)
             {
-                E<TextBlock>("ResState").Text = "Your screen offers no lower resolution with the same shape - Resolution Boost can't help here.";
+                E<TextBlock>("ResState").Text = "Your screen offers no lower resolution with the same shape, so Resolution Boost can't help here.";
                 E<Button>("ResTry").IsEnabled = false;
                 return;
             }

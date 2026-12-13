@@ -292,7 +292,7 @@ namespace Pulse
         void LyricsSpots()
         {
             foreach (var p in new[] { "top", "middle", "bottom", "own" })
-                E<Button>("Lyrics_" + p).Style = (Style)win.FindResource(S("lyricsSpot", "bottom") == p ? "Primary" : "Ghost");
+                E<Button>("Lyrics_" + p).Style = (Style)win.FindResource(S("lyricsSpot", "bottom") == p ? "On" : "Ghost");
             E<Button>("Lyrics_own").Content = lyricsWin != null && lyricsWin.Editing ? "✓ Done" : "Drag it yourself";
         }
 

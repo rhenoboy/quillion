@@ -1,5 +1,5 @@
 <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Background="{DynamicResource Inset}" Tag="glow" CornerRadius="{DynamicResource RRow}" Padding="12,9" Margin="0,0,0,6">
+        Style="{DynamicResource SubRow}">
   <Grid>
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="Auto"/>

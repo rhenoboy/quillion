@@ -140,7 +140,7 @@ namespace Pulse
             E<FrameworkElement>("FgGet").Visibility = have ? Visibility.Collapsed : Visibility.Visible;
             foreach (var n in new[] { "FgSetup", "FgNow", "FgAuto" }) E<FrameworkElement>(n).IsEnabled = have;
             string sum = have ? Lossless.Summary() : null;
-            E<TextBlock>("FgState").Text = !have ? "Lossless Scaling is not installed - it's a separate app on Steam (about €7) that does the frame generation."
+            E<TextBlock>("FgState").Text = !have ? "Lossless Scaling is not installed. It is a separate app on Steam (about €7) that does the frame generation."
                 : "Your Lossless Scaling: " + (sum ?? "found") + "  ·  hotkey " + Lossless.HotkeyText() + (Lossless.Running ? "  ·  running" : "");
         }
 

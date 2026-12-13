@@ -338,7 +338,7 @@ namespace Pulse
             xhLook.Draw(E<Canvas>("XhPreview"), 66, 66);
             foreach (var s in XhStyles) SetButtonActive("XhStyle_" + s, s == xhLook.Style);
             foreach (Button b in E<WrapPanel>("XhColorList").Children)
-                b.Style = (Style)win.FindResource(string.Equals((string)b.Tag, xhLook.Hex, StringComparison.OrdinalIgnoreCase) ? "Primary" : "Ghost");
+                b.Style = (Style)win.FindResource(string.Equals((string)b.Tag, xhLook.Hex, StringComparison.OrdinalIgnoreCase) ? "On" : "Ghost");
             XhPickProfile();
         }
 
@@ -350,7 +350,7 @@ namespace Pulse
             for (int n = 0; n < all.Count; n++)
             {
                 int idx = n;
-                var b = new Button { Style = (Style)win.FindResource(idx == Math.Min(XhScreen, all.Count - 1) ? "Primary" : "Ghost"), Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(0, 0, 8, 8),
+                var b = new Button { Style = (Style)win.FindResource(idx == Math.Min(XhScreen, all.Count - 1) ? "On" : "Ghost"), Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(0, 0, 8, 8),
                     Content = (idx == 0 ? "Main screen" : "Screen " + (idx + 1)) + "  (" + all[idx][2] + "×" + all[idx][3] + ")" };
                 b.Click += (o, e) => { Settings.Set("xhScreen", idx.ToString()); BuildXhScreens(); ShowXh(); };
                 panel.Children.Add(b);

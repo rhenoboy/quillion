@@ -257,7 +257,7 @@ namespace Pulse
         {
             bool running = Discord.Running;
             bool saver = Settings.Get("discordRam") != "0";
-            E<TextBlock>("DiscordKicker").Text = running ? "DISCORD IS RUNNING" : "DISCORD IS OFF";
+            E<TextBlock>("DiscordKicker").Text = running ? "Discord is running" : "Discord is off";
             E<FrameworkElement>("DiscordDot").Opacity = running ? 1 : 0.35;
             long now = running ? Discord.RamInUse() : 0;
             E<TextBlock>("DiscordRam").Text = running ? Bytes(now) : "--";

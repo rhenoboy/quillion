@@ -26,8 +26,8 @@ using IOPath = System.IO.Path;
 [assembly: AssemblyCompany("Quillion contributors")]
 [assembly: AssemblyProduct("Quillion")]
 [assembly: AssemblyCopyright("Copyright (c) The Quillion contributors - MIT license")]
-[assembly: AssemblyVersion("2.7.1.0")]
-[assembly: AssemblyFileVersion("2.7.1.0")]
+[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyFileVersion("3.0.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace Pulse
@@ -35,9 +35,9 @@ namespace Pulse
     public partial class PulseApp
     {
         const string AppName = "Quillion";
-        const string Version = "2.7.1";
+        const string Version = "3.0.0";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Lyrics", "Launcher", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Support" };
+        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Lyrics", "Launcher", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Profile", "Support", "Team" };
 
         // game overlay
         OverlayWindow overlay;
@@ -116,7 +116,7 @@ namespace Pulse
                 return 0;
             }
             Mutex mutex = null;
-            bool test = args.Length > 0 && (args[0] == "--selftest" || args[0] == "--ramtest" || args[0] == "--stresstest");
+            bool test = args.Length > 0 && (args[0] == "--selftest" || args[0] == "--teamtest" || args[0] == "--profiletest" || args[0] == "--ramtest" || args[0] == "--stresstest");
             if (!test)
             {
                 bool created;
@@ -209,7 +209,8 @@ namespace Pulse
         int Run(string[] args)
         {
             AppDomain.CurrentDomain.ProcessExit += (s, e) => FpsMonitor.Stop();
-            selfTest = args.Length > 0 && args[0] == "--selftest";
+            bool teamTest = args.Length > 2 && args[0] == "--teamtest", profileTest = args.Length > 1 && args[0] == "--profiletest";
+            selfTest = args.Length > 0 && args[0] == "--selftest" || teamTest || profileTest;
             if (selfTest && args.Length > 1) shotDir = args[1];
             isAdmin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
             modernStandby = Native.IsModernStandby();
@@ -219,6 +220,9 @@ namespace Pulse
             try { Directory.CreateDirectory(logDir); } catch { }
             logFile = IOPath.Combine(logDir, "activity.log");
             Settings.Load(logDir);
+            Settings.Test = selfTest || args.Length > 0 && (args[0] == "--ramtest" || args[0] == "--stresstest");
+            string testLook = selfTest ? Environment.GetEnvironmentVariable("QUILLION_LOOK") : null; // "Solid,Ocean,Sidebar", in memory only
+            if (testLook != null) { var l = testLook.Split(','); Settings.SetMem("look", l[0]); Settings.SetMem("accent", l[1]); Settings.SetMem("layout", l[2]); Settings.SetMem("wall", null); }
 
             // Low-memory mode: software rendering avoids the GPU driver's large memory footprint,
             // and batch GC keeps the managed heap small. The UI is simple, so it stays smooth.
@@ -252,13 +256,15 @@ namespace Pulse
             tweaks = Catalog.BuildTweaks();
             cleanTargets = Catalog.BuildCleanTargets();
             tools = Catalog.BuildTools();
-            Avatar.Dir = logDir;
+            Avatar.Dir = profileTest ? args[1] : logDir;
             ApplyLook();
             WireUp();
             ApplyLayout();
             SetupAura();
             LoadAvatarUi();
 
+            if (profileTest) { ProfileTest(args[1]); return 0; }
+            if (teamTest) { TeamTest(args[1], args[2]); return 0; }
             if (selfTest) { RunSelfTest(); return 0; }
 
             win.ContentRendered += (s, e) => { if (!started) { started = true; Initialize(); } };
@@ -372,6 +378,12 @@ namespace Pulse
                 case "red": bg = "#3A1A1F"; fg = "#FF7A7A"; break;
                 case "blue": bg = "#172A45"; fg = "#7FB2FF"; break;
             }
+            if (Theme.Look == "Quillion")
+                return new Border
+                {
+                    Margin = new Thickness(10, 1, 0, 1), VerticalAlignment = VerticalAlignment.Center,
+                    Child = new TextBlock { Text = text, FontSize = 12, Foreground = kind == "red" || kind == "orange" ? Brush(fg) : (Brush)Application.Current.MainWindow.FindResource("Muted") }
+                };
             return new Border
             {
                 Background = Brush(bg), CornerRadius = new CornerRadius(4), Padding = new Thickness(7, 2, 7, 2),
@@ -413,6 +425,7 @@ namespace Pulse
             WireMusic();
             WireDiscord();
             WireSupport();
+            WireTeam();
             WireCrosshair();
             WireLauncher();
             WirePlanner();
@@ -428,7 +441,7 @@ namespace Pulse
             {
                 Settings.Set("ovAvatar", ovAvatar.IsChecked == true ? "1" : "0");
                 if (overlay != null) overlay.SetLook(Theme.Acc1, avatarImg, ovAvatar.IsChecked == true);
-                if (ovAvatar.IsChecked == true && avatarImg == null) Log("Set your avatar in Settings first - then it shows up in the overlay.", "info");
+                if (ovAvatar.IsChecked == true && avatarImg == null) Log("Set your avatar on your Profile page first - then it shows up in the overlay.", "info");
             };
             E<Button>("BtnMin").Click += (s, e) => win.WindowState = WindowState.Minimized;
             E<Button>("BtnMax").Click += (s, e) => win.WindowState = win.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
@@ -541,6 +554,8 @@ namespace Pulse
             foreach (var p in Pages)
                 E<FrameworkElement>("Page" + p).Visibility = p == name ? Visibility.Visible : Visibility.Collapsed;
             SetHover(null);
+            if (curPage == "Team" && name != "Team") TeamLeave();
+            if (curPage == "Profile" && name != "Profile") ProfileLeave();
             SyncNav(name);
             ReleaseWaiting();
             if (Budget.CacheAlways) CachePage(name);
@@ -549,6 +564,8 @@ namespace Pulse
             if (Motion && pageSv != null) win.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => { if (pageSv.IsVisible) HideBelowFold(pageSv, 0); }));
             if (name == "Game") { RenderGameHero(); if (started) ScanGames(true); }
             if (name == "Settings") BuildSettingsLists();
+            if (name == "Team") ShowTeam();
+            if (name == "Profile") ShowProfile();
             if (name == "Crosshair") { BuildXhProfiles(); BuildXhScreens(); }
             if (name == "Launcher" && lnItems == null) ScanApps();
             if (name == "Planner") { BuildPlanDays(); RenderPlanner(); }
@@ -559,6 +576,28 @@ namespace Pulse
             if (name == "Laptop") { UpdatePowerUi(); SyncToggles(); BuildAwake(); }
             if (name == "Performance") { SyncToggles(); BuildPc(); }
             if (name == "Memory") { UpdateMemoryHero(); BuildProcList(); SyncToggles(); }
+        }
+
+        /// Once, in version 3: who chose a style or colour before keeps it, unless they want to try the new look.
+        void OfferNewLook()
+        {
+            if (selfTest || Settings.Get("v3") != null) return;
+            string look = Settings.Get("look"), accent = Settings.Get("accent");
+            if (look == "Quillion" || look == null && accent == null) { Settings.Set("v3", "1"); return; }
+            // only when you are looking at Quillion, so it never jumps up during a game
+            if (!win.IsVisible || win.WindowState == WindowState.Minimized || !win.IsActive)
+            {
+                EventHandler again = null;
+                again = (s, e) => { win.Activated -= again; win.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(OfferNewLook)); };
+                win.Activated += again;
+                return;
+            }
+            Settings.Set("v3", "1");
+            if (Ask("Quillion 3 has a new look: calm, flat and with one colour.\n\nDo you want to try it? Your old style stays in Settings, so you can always go back.", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            foreach (var k in new[] { "look", "accent", "aura" }) { Settings.SetMem(k + "Old", Settings.Get(k)); Settings.SetMem(k, null); }
+            Settings.Save();
+            ThemeChanged();
+            Log("The new look is on. Your old style was " + (look ?? "Glass") + (accent != null ? " with " + accent : "") + ". You can pick it again in Settings.", "ok");
         }
 
         // ------------------------------------------------------------ init
@@ -584,7 +623,7 @@ namespace Pulse
                 liveTick++;
                 bool dash = E<FrameworkElement>("PageDashboard").Visibility == Visibility.Visible;
                 bool mem = E<FrameworkElement>("PageMemory").Visibility == Visibility.Visible;
-                if (dash || mem) UpdateLive();
+                if (dash || mem) UpdateLive(); else SampleCpu();
                 if (mem) UpdateMemoryHero();
                 if (dash && liveTick % 40 == 0) UpdateHealth();
                 if (liveTick % 4 == 0) UpdateSelfRam();
@@ -608,6 +647,7 @@ namespace Pulse
             StartMusic();
             StartAwake();
             BuildSettingsLists();
+            win.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(OfferNewLook));
 
             // keep the app itself light
             ScheduleCompact();
@@ -661,22 +701,60 @@ namespace Pulse
         void SetInfo(string name, string text) { var t = E<TextBlock>(name); t.Text = string.IsNullOrEmpty(text) ? "Unknown" : text; t.ToolTip = t.Text; }
 
         // ------------------------------------------------------------ live dashboard
+        // the last two minutes of processor load, one point per 1.5 seconds
+        const int CpuPoints = 80;
+        readonly Queue<double> cpuPast = new Queue<double>();
+        double SampleCpu()
+        {
+            double v = Native.CpuUsage();
+            cpuPast.Enqueue(v);
+            while (cpuPast.Count > CpuPoints) cpuPast.Dequeue();
+            return v;
+        }
+        void DrawCpuLine()
+        {
+            var c = E<Canvas>("CpuCanvas");
+            double w = c.ActualWidth, h = c.ActualHeight;
+            if (w <= 0 || h <= 0) return;
+            // not enough history yet: the line starts calm on the left
+            var past = cpuPast.ToArray();
+            // the scale follows the busiest moment, so small changes stay visible too
+            double top = Math.Max(30, past.Length > 0 ? past.Max() * 1.1 : 0);
+            var p = new PointCollection(CpuPoints);
+            for (int i = 0; i < CpuPoints; i++)
+            {
+                int k = i - (CpuPoints - past.Length);
+                double v = k < 0 ? (past.Length > 0 ? Math.Min(past[0], 12) : 0) : past[k];
+                p.Add(new Point(i * w / (CpuPoints - 1), h - 4 - Math.Max(0, Math.Min(1, v / top)) * (h - 12)));
+            }
+            p.Freeze();
+            E<System.Windows.Shapes.Polyline>("CpuLine").Points = p;
+        }
+        /// A thin bar under a figure. color null = the accent colour.
+        void SetBar(string name, double pct, string color)
+        {
+            pct = Math.Max(0, Math.Min(100, pct));
+            E<ColumnDefinition>(name + "On").Width = new GridLength(pct, GridUnitType.Star);
+            E<ColumnDefinition>(name + "Off").Width = new GridLength(100 - pct, GridUnitType.Star);
+            var b = E<Border>(name + "Bar");
+            if (color == null) b.SetResourceReference(Border.BackgroundProperty, "Accent"); else b.Background = Brush(color);
+        }
+
         void UpdateLive()
         {
-            double cpu = Native.CpuUsage();
-            SetRing(E<Ellipse>("CpuRing"), cpu, 112, 10);
+            double cpu = SampleCpu();
+            DrawCpuLine();
+            SetBar("Cpu", cpu, cpu >= 75 ? LoadColor(cpu, Acc) : null);
             Num(E<TextBlock>("CpuVal"), cpu, "%");
-            E<Ellipse>("CpuRing").Stroke = Brush(LoadColor(cpu, Acc));
 
             var m = Native.Memory();
             if (m.ullTotalPhys > 0)
             {
                 double used = m.ullTotalPhys - m.ullAvailPhys;
                 ramPct = used * 100.0 / m.ullTotalPhys;
-                SetRing(E<Ellipse>("RamRing"), ramPct, 112, 10);
+                SetBar("Ram", ramPct, ramPct >= 75 ? LoadColor(ramPct, Acc) : null);
                 Num(E<TextBlock>("RamVal"), ramPct, "%");
                 E<TextBlock>("RamSub").Text = Bytes(used) + " of " + Bytes(m.ullTotalPhys) + " used";
-                E<Ellipse>("RamRing").Stroke = Brush(LoadColor(ramPct, AccL));
             }
 
             try
@@ -685,11 +763,10 @@ namespace Pulse
                 var d = new DriveInfo(sys);
                 double usedPct = (d.TotalSize - d.AvailableFreeSpace) * 100.0 / d.TotalSize;
                 diskFreePct = 100 - usedPct;
-                SetRing(E<Ellipse>("DiskRing"), usedPct, 112, 10);
+                SetBar("Disk", usedPct, usedPct >= 75 ? LoadColor(usedPct, Acc) : null);
                 E<TextBlock>("DiskTitle").Text = "Disk " + sys.TrimEnd('\\');
                 Num(E<TextBlock>("DiskVal"), usedPct, "%");
                 E<TextBlock>("DiskSub").Text = Bytes(d.AvailableFreeSpace) + " free of " + Bytes(d.TotalSize);
-                E<Ellipse>("DiskRing").Stroke = Brush(LoadColor(usedPct, Acc2L));
             }
             catch { }
 
@@ -697,17 +774,16 @@ namespace Pulse
             if (Native.GetSystemPowerStatus(out ps) && (ps.BatteryFlag & 128) == 0 && ps.BatteryLifePercent <= 100)
             {
                 double bp = ps.BatteryLifePercent;
-                SetRing(E<Ellipse>("BatRing"), bp, 112, 10);
+                SetBar("Bat", bp, bp <= 20 && ps.ACLineStatus != 1 ? "#FF5C5C" : null);
                 Num(E<TextBlock>("BatVal"), bp, "%");
                 string state = "On battery";
                 if (ps.ACLineStatus == 1) state = (ps.BatteryFlag & 8) != 0 ? "Plugged in, charging" : "Plugged in";
                 else if (ps.BatteryLifeTime > 0) state = "About " + (ps.BatteryLifeTime / 3600) + "h " + ((ps.BatteryLifeTime % 3600) / 60).ToString("00", Inv) + "m left";
                 E<TextBlock>("BatSub").Text = state;
-                E<Ellipse>("BatRing").Stroke = Brush(bp <= 20 && ps.ACLineStatus != 1 ? "#FF5C5C" : "#F5A524");
             }
             else
             {
-                SetRing(E<Ellipse>("BatRing"), 0, 112, 10);
+                SetBar("Bat", 0, null);
                 E<TextBlock>("BatVal").Text = "AC";
                 E<TextBlock>("BatSub").Text = "No battery (desktop PC)";
             }
@@ -734,30 +810,29 @@ namespace Pulse
             else if (junkBytes > 200L << 20) { score -= 5; add("info", Bytes(junkBytes) + " of junk files can be removed.", "Clean up", "Cleanup"); }
 
             int lapPending = tweaks.Count(t => t.Cat == Catalog.CatLaptop && CanUse(t) && !t.IsOn);
-            if (lapPending > 0) { score -= Math.Min(12, 2 * lapPending); add("warn", lapPending + " zero-delay laptop tweak(s) are not active yet.", "Laptop Optimize", "Laptop"); }
+            if (lapPending > 0) { score -= Math.Min(12, 2 * lapPending); add("warn", lapPending + (lapPending == 1 ? " laptop tweak is" : " laptop tweaks are") + " not on yet.", "Laptop Optimize", "Laptop"); }
             int memPending = tweaks.Count(t => t.Cat == Catalog.CatMemory && t.Rec && CanUse(t) && !t.IsOn);
-            if (memPending > 0) { score -= Math.Min(8, 2 * memPending); add("info", memPending + " memory-saving tweak(s) can free up RAM.", "Memory", "Memory"); }
+            if (memPending > 0) { score -= Math.Min(8, 2 * memPending); add("info", memPending + (memPending == 1 ? " memory tweak" : " memory tweaks") + " can free up RAM.", "Memory", "Memory"); }
             int pending = tweaks.Count(t => t.Rec && t.Cat != Catalog.CatLaptop && t.Cat != Catalog.CatMemory && CanUse(t) && !t.IsOn);
-            if (pending > 0) { score -= Math.Min(15, 3 * pending); add("warn", pending + " recommended performance tweak(s) are not applied yet.", "Review", "Performance"); }
+            if (pending > 0) { score -= Math.Min(15, 3 * pending); add("warn", pending + (pending == 1 ? " recommended tweak is" : " recommended tweaks are") + " not on yet.", "Review", "Performance"); }
 
             if (startupEnabled > 10) { score -= 10; add("warn", startupEnabled + " apps start with Windows. Disable the ones you do not need.", "Manage", "Startup"); }
             else if (startupEnabled > 5) { score -= 5; add("info", startupEnabled + " apps start with Windows.", "Manage", "Startup"); }
             if (uptimeH >= 168) { score -= 10; add("warn", "Your PC has not fully restarted for " + (int)(uptimeH / 24) + " days. A restart clears memory and finishes updates.", null, null); }
             else if (uptimeH >= 72) { score -= 3; add("info", "Last full restart was " + (int)(uptimeH / 24) + " days ago.", null, null); }
             if (ramPct >= 85) { score -= 8; add("warn", "Memory is " + ramPct.ToString("0", Inv) + "% full. Free up RAM or close apps.", "Free RAM", "Memory"); }
-            if (!isAdmin) add("info", "Running in limited mode. Restart as administrator to unlock all features (FPS counter, deep RAM cleaning, system tweaks).", "Restart as admin", "Elevate");
+            if (!isAdmin) add("info", "Quillion runs without administrator rights. The FPS counter, deep RAM cleaning and system tweaks need them.", "Restart as admin", "Elevate");
 
             score = Math.Max(0, Math.Min(100, score));
             Num(E<TextBlock>("HealthScore"), score, "");
-            SetRing(E<Ellipse>("HealthRing"), score, 148, 12);
             string label, color, hint;
-            if (score >= 90) { label = "Excellent"; color = "#3DDC84"; hint = "Your PC is in great shape."; }
-            else if (score >= 75) { label = "Good"; color = Acc; hint = "A few quick fixes will make it even faster."; }
-            else if (score >= 55) { label = "Fair"; color = "#F5A524"; hint = "Some issues are slowing your PC down."; }
-            else { label = "Needs attention"; color = "#FF5C5C"; hint = "Several issues found. Press Optimize now to fix most of them."; }
+            if (score >= 90) { label = "Excellent"; color = "#3DDC84"; hint = "Your PC is in great shape"; }
+            else if (score >= 75) { label = "Good"; color = Acc; hint = "A few quick fixes are left"; }
+            else if (score >= 55) { label = "Fair"; color = "#F5A524"; hint = "Some things slow your PC down"; }
+            else { label = "Needs attention"; color = "#FF5C5C"; hint = "Your PC needs some attention"; }
             E<TextBlock>("HealthLabel").Text = label;
             E<TextBlock>("HealthHint").Text = hint;
-            E<Ellipse>("HealthRing").Stroke = Brush(color);
+            E<Ellipse>("HealthDot").Fill = Brush(color);
 
             var list = E<StackPanel>("RecoList");
             list.Children.Clear();
@@ -823,7 +898,7 @@ namespace Pulse
             string lastCat = null;
             foreach (var t in items)
             {
-                string header = singleHeader ?? t.Cat.ToUpperInvariant();
+                string header = singleHeader ?? t.Cat;
                 if (header != lastCat)
                 {
                     { var hdr = new TextBlock { Text = header, FontSize = 11, FontWeight = FontWeights.Bold, Margin = new Thickness(2, 14, 0, 8) }; hdr.SetResourceReference(TextBlock.ForegroundProperty, "AccentText"); panel.Children.Add(hdr); }
@@ -933,7 +1008,7 @@ namespace Pulse
             Settings.Set("overlay", on ? "1" : "0");
             if (on)
             {
-                if (!isAdmin) E<TextBlock>("OvStatus").Text = "FPS needs administrator rights - click 'Restart as admin' in the sidebar. CPU/RAM still work.";
+                if (!isAdmin) E<TextBlock>("OvStatus").Text = "FPS needs administrator rights. Click 'Restart as admin' in the menu. CPU/RAM still work.";
                 else if (!FpsMonitor.Running && !FpsMonitor.Start()) { E<TextBlock>("OvStatus").Text = "Could not start FPS capture: " + FpsMonitor.LastError; Log("FPS capture failed: " + FpsMonitor.LastError, "warn"); }
                 if (overlay == null) { overlay = new OverlayWindow(); overlay.SetLook(Theme.Acc1, avatarImg, Settings.Get("ovAvatar") == "1"); }
                 overlay.UpdateView(0, null, 0, 0, Settings.Get("ovStats") != "0", false, "Waiting for a game...");
@@ -998,7 +1073,7 @@ namespace Pulse
         // ------------------------------------------------------------ power
         void SetButtonActive(string name, bool active)
         {
-            E<Button>(name).Style = (Style)win.FindResource(active ? "Primary" : "Ghost");
+            E<Button>(name).Style = (Style)win.FindResource(active ? "On" : "Ghost");
         }
 
         void UpdatePowerUi()
@@ -1474,6 +1549,7 @@ namespace Pulse
             Dispatcher.PushFrame(f);
         }
 
+        static readonly double ShotScale = Environment.GetEnvironmentVariable("QUILLION_SHOTSCALE") == "2" ? 2 : 1; // sharp pictures for the website and videos
         void Shot(string name)
         {
             var stop = Stopwatch.StartNew();
@@ -1481,7 +1557,7 @@ namespace Pulse
             DoEvents();
             var root = E<Border>("Root");
             root.UpdateLayout();
-            var bmp = new RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            var bmp = new RenderTargetBitmap((int)(root.ActualWidth * ShotScale), (int)(root.ActualHeight * ShotScale), 96 * ShotScale, 96 * ShotScale, PixelFormats.Pbgra32);
             bmp.Render(root);
             var encd = new PngBitmapEncoder();
             encd.Frames.Add(BitmapFrame.Create(bmp));
@@ -1628,7 +1704,7 @@ namespace Pulse
                     DoEvents();
                     var root = E<Border>("Root");
                     root.UpdateLayout();
-                    var bmp = new RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                    var bmp = new RenderTargetBitmap((int)(root.ActualWidth * ShotScale), (int)(root.ActualHeight * ShotScale), 96 * ShotScale, 96 * ShotScale, PixelFormats.Pbgra32);
                     bmp.Render(root);
                     var encd = new PngBitmapEncoder();
                     encd.Frames.Add(BitmapFrame.Create(bmp));

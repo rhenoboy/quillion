@@ -34,7 +34,7 @@ namespace Pulse
                 uint? cur = get();
                 now.Text = cur == null ? "Not available on this laptop" : "Now: " + describe(cur.Value);
                 for (int i = 0; i < values.Length; i++)
-                    ((Button)buttons.Children[i]).Style = (Style)win.FindResource(cur == values[i] ? "Primary" : "Ghost");
+                    ((Button)buttons.Children[i]).Style = (Style)win.FindResource(cur == values[i] ? "On" : "Ghost");
             };
             for (int i = 0; i < values.Length; i++)
             {

@@ -1205,8 +1205,9 @@ async function panelWrite(env, q) {
 function aiCheck(before, after) {
   const links = (x) => [...new Set((x.match(/https?:\/\/[^\s)>\]]+|discord\.gg\/[\w-]+/gi) || []).map((l) => l.replace(/[.,!?*_]+$/, '')))], bare = (x) => x.replace(/https?:\/\/\S+|discord\.gg\/\S+/gi, ' ');
   const numbers = (x) => [...new Set(bare(x).match(/\d+(?:[.,:]\d+)*/g) || [])];
+  const said = (x) => { const w = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][x]; return Boolean(w) && new RegExp(`\\b${w}\\b`, 'i').test(after); }; // "2" became "two": fine
   const la = links(before), lb = links(after), na = numbers(before), nb = numbers(after);
-  return { added: [...lb.filter((x) => !la.includes(x)), ...nb.filter((x) => !na.includes(x))].slice(0, 5), lost: [...la.filter((x) => !lb.includes(x)), ...na.filter((x) => !nb.includes(x))].slice(0, 5) };
+  return { added: [...lb.filter((x) => !la.includes(x)), ...nb.filter((x) => !na.includes(x))].slice(0, 5), lost: [...la.filter((x) => !lb.includes(x)), ...na.filter((x) => !nb.includes(x) && !said(x))].slice(0, 5) };
 }
 
 /** Runs one of the existing actions and gives its answer back to the page. */

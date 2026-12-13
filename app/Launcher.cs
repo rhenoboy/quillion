@@ -310,7 +310,7 @@ namespace Pulse
             }
             var stack = new StackPanel();
             stack.Children.Add(grid); stack.Children.Add(buttons);
-            return new Border { Style = (Style)win.FindResource("Card"), Width = 250, Padding = new Thickness(14, 12, 14, 12), Margin = new Thickness(0, 0, 10, 10), Child = stack };
+            return new Border { Style = (Style)win.FindResource("Card"), Width = 285, Padding = new Thickness(14, 12, 14, 12), Margin = new Thickness(0, 0, 10, 10), Child = stack };
         }
 
         /// Starts an app or game as the signed-in user. With boost: free RAM + best performance first.

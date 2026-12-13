@@ -192,10 +192,7 @@ namespace Pulse
 
         FrameworkElement MusicRow(MusicItem m)
         {
-            var row = new Border { Padding = new Thickness(8), Margin = new Thickness(0, 0, 0, 8), BorderThickness = new Thickness(1), Tag = "glow" };
-            row.SetResourceReference(Border.BackgroundProperty, "Inset");
-            row.SetResourceReference(Border.BorderBrushProperty, "Line");
-            row.SetResourceReference(Border.CornerRadiusProperty, "RRow");
+            var row = new Border { Style = (Style)win.FindResource("SubRow") };
             var g = new Grid();
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });

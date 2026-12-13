@@ -513,35 +513,35 @@ namespace Pulse
             {
                 E<TextBlock>("MusicKicker").Text = "SPOTIFY";
                 E<TextBlock>("MusicTitle").Text = "Spotify is not installed";
-                E<TextBlock>("MusicArtist").Text = "Install the Spotify app - then Quillion can play it in the background.";
+                E<TextBlock>("MusicArtist").Text = "Install the Spotify app, then Quillion can play it in the background.";
                 start.Content = "Get Spotify"; start.Visibility = Visibility.Visible;
                 dot.Fill = (Brush)win.FindResource("Muted");
             }
             else if (!musicRunning)
             {
-                E<TextBlock>("MusicKicker").Text = "SPOTIFY IS OFF";
+                E<TextBlock>("MusicKicker").Text = "Spotify is off";
                 E<TextBlock>("MusicTitle").Text = "Music without the Spotify window";
-                E<TextBlock>("MusicArtist").Text = "Start Spotify in the background - no window, just music.";
+                E<TextBlock>("MusicArtist").Text = "Start Spotify in the background. No window, just music.";
                 start.Content = "Start Spotify (hidden)"; start.Visibility = Visibility.Visible;
                 dot.Fill = (Brush)win.FindResource("Muted");
             }
             else if (!hasSes && musicTitleSong != null)
             {
-                E<TextBlock>("MusicKicker").Text = musicPlaying ? "NOW PLAYING" : "PAUSED";
+                E<TextBlock>("MusicKicker").Text = musicPlaying ? "Now playing" : "Paused";
                 start.Visibility = Visibility.Collapsed;
                 dot.Fill = Brush(musicPlaying ? "#1DB954" : "#F5A524");
             }
             else if (!hasSes)
             {
-                E<TextBlock>("MusicKicker").Text = "SPOTIFY IS READY";
+                E<TextBlock>("MusicKicker").Text = "Spotify is ready";
                 E<TextBlock>("MusicTitle").Text = "Press play";
-                E<TextBlock>("MusicArtist").Text = "Continue where you left off - or search for music below.";
+                E<TextBlock>("MusicArtist").Text = "Continue where you left off, or search for music below.";
                 start.Visibility = Visibility.Collapsed;
                 dot.Fill = Brush("#F5A524");
             }
             else
             {
-                E<TextBlock>("MusicKicker").Text = musicPlaying ? "NOW PLAYING" : "PAUSED";
+                E<TextBlock>("MusicKicker").Text = musicPlaying ? "Now playing" : "Paused";
                 start.Visibility = Visibility.Collapsed;
                 dot.Fill = Brush(musicPlaying ? "#1DB954" : "#F5A524");
             }

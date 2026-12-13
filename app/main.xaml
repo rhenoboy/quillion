@@ -29,9 +29,26 @@
       <Setter Property="Padding" Value="20"/>
       <Setter Property="Tag" Value="glow"/>
     </Style>
+    <Style x:Key="Row" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource RowBg}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource RowLine}"/>
+      <Setter Property="BorderThickness" Value="{DynamicResource RowThick}"/>
+      <Setter Property="CornerRadius" Value="{DynamicResource RowRadius}"/>
+      <Setter Property="Padding" Value="{DynamicResource RowPad}"/>
+      <Setter Property="Margin" Value="{DynamicResource RowGap}"/>
+      <Setter Property="Tag" Value="glow"/>
+    </Style>
+    <Style x:Key="SubRow" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource SubBg}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="BorderThickness" Value="{DynamicResource SubThick}"/>
+      <Setter Property="CornerRadius" Value="{DynamicResource SubRadius}"/>
+      <Setter Property="Padding" Value="{DynamicResource SubPad}"/>
+      <Setter Property="Margin" Value="{DynamicResource SubGap}"/>
+    </Style>
     <Style x:Key="Hero" TargetType="Border">
       <Setter Property="CornerRadius" Value="{DynamicResource RHero}"/>
-      <Setter Property="Padding" Value="26,22"/>
+      <Setter Property="Padding" Value="{DynamicResource HeroPad}"/>
       <Setter Property="BorderThickness" Value="{DynamicResource CardThick}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource HeroBorder}"/>
       <Setter Property="Background" Value="{DynamicResource HeroBg}"/>
@@ -39,7 +56,7 @@
     </Style>
     <Style x:Key="H1" TargetType="TextBlock">
       <Setter Property="FontSize" Value="30"/>
-      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="FontFamily" Value="{DynamicResource HeadFont}"/>
     </Style>
@@ -64,9 +81,8 @@
       <Setter Property="Foreground" Value="{DynamicResource Title}"/>
     </Style>
     <Style x:Key="Kicker" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="11"/>
-      <Setter Property="FontWeight" Value="Bold"/>
-      <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{DynamicResource HeroSub}"/>
     </Style>
     <Style x:Key="Label" TargetType="TextBlock">
       <Setter Property="FontSize" Value="12.5"/>
@@ -129,6 +145,25 @@
       </Setter>
     </Style>
 
+    <Style x:Key="On" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource OnText}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Padding" Value="18,9"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" CornerRadius="{DynamicResource RBtn}" Padding="{TemplateBinding Padding}" Background="{DynamicResource OnBg}" BorderBrush="{DynamicResource OnLine}" BorderThickness="1">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.35"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="Ghost" TargetType="Button">
       <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
@@ -334,7 +369,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
-              <Trigger Property="IsChecked" Value="True"><Setter Property="Foreground" Value="{DynamicResource OnAccent}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter Property="Foreground" Value="{DynamicResource TabOn}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -453,6 +488,75 @@
       </Setter>
     </Style>
 
+    <Style x:Key="InputArea" TargetType="TextBox" BasedOn="{StaticResource Input}">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="Bd" CornerRadius="{DynamicResource RBtn}" Background="{DynamicResource Inset}" BorderBrush="{DynamicResource GhostBorder}" BorderThickness="1">
+              <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalScrollBarVisibility="Auto"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- team panel: a key that goes down, a quiet text button (Tag="on" = chosen) and a row you can click -->
+    <Style x:Key="Key" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Height" Value="96"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid Background="Transparent">
+              <Border CornerRadius="10" Background="{DynamicResource Track}" Margin="0,5,0,0"/>
+              <Border x:Name="Cap" CornerRadius="10" Background="{DynamicResource GhostBg}" BorderBrush="{DynamicResource GhostBorder}" BorderThickness="1" Margin="0,0,0,5">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Cap" Property="Background" Value="{DynamicResource GhostHover}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Cap" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Cap" Property="Margin" Value="0,4,0,1"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Quiet" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource SubText}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="0,7,0,5">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+              <Trigger Property="Tag" Value="on"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Bare" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Background="Transparent"><ContentPresenter HorizontalAlignment="Stretch"/></Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style TargetType="ScrollBar">
       <Setter Property="Width" Value="8"/>
       <Setter Property="MinWidth" Value="8"/>
@@ -538,8 +642,7 @@
                 <TextBlock Text="&#xE945;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="19" Foreground="{DynamicResource OnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <StackPanel x:Name="LogoText" Margin="12,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="QUILLION" FontSize="18" FontWeight="Black" Foreground="{DynamicResource Text}" FontFamily="{DynamicResource HeadFont}"/>
-                <TextBlock Text="OPTIMIZER" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentText}" Margin="1,-3,0,0"/>
+                <TextBlock Text="Quillion" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource Text}" FontFamily="{DynamicResource HeadFont}"/>
               </StackPanel>
             </StackPanel>
 
@@ -554,7 +657,7 @@
               </StackPanel>
             </Border>
 
-            <Border x:Name="ProfileCard" DockPanel.Dock="Bottom" Margin="16,0,16,10" Padding="10" CornerRadius="{DynamicResource RRow}" Background="{DynamicResource Inset}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Cursor="Hand" Tag="glow" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Your gamer profile - click to change">
+            <Border x:Name="ProfileCard" DockPanel.Dock="Bottom" Margin="16,0,16,10" Padding="10" CornerRadius="{DynamicResource RRow}" Background="{DynamicResource Inset}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Cursor="Hand" Tag="glow" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Open your profile">
               <StackPanel Orientation="Horizontal">
                 <Grid Width="38" Height="38">
                   <Ellipse Fill="{DynamicResource AccentGrad}"/>
@@ -570,13 +673,13 @@
 
             <ScrollViewer x:Name="NavScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
               <StackPanel x:Name="NavPanel">
-                <TextBlock x:Name="MenuLabel1" Text="MENU" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Muted}" Margin="30,0,0,6"/>
+                <TextBlock x:Name="MenuLabel1" Text="Menu" FontSize="12" Foreground="{DynamicResource Muted}" Margin="30,0,0,6"/>
                 <RadioButton x:Name="GrpHome" Style="{StaticResource Nav}" Tag="&#xE80F;" Content="Home" IsChecked="True"/>
                 <RadioButton x:Name="GrpOptimize" Style="{StaticResource Nav}" Tag="&#xE945;" Content="Optimize"/>
                 <RadioButton x:Name="GrpGaming" Style="{StaticResource Nav}" Tag="&#xE7FC;" Content="Gaming"/>
                 <RadioButton x:Name="GrpApps" Style="{StaticResource Nav}" Tag="&#xE8A9;" Content="Apps"/>
                 <RadioButton x:Name="GrpTools" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Tools"/>
-                <TextBlock x:Name="MenuLabel2" Text="APP" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Muted}" Margin="30,10,0,6"/>
+                <TextBlock x:Name="MenuLabel2" Text="App" FontSize="12" Foreground="{DynamicResource Muted}" Margin="30,10,0,6"/>
                 <RadioButton x:Name="GrpSettings" Style="{StaticResource Nav}" Tag="&#xE713;" Content="Settings"/>
                 <!-- one hidden switch per page: everything that opens a page (links, tests) still uses these -->
                 <StackPanel Visibility="Collapsed">
@@ -597,7 +700,9 @@
                   <RadioButton x:Name="NavTools" GroupName="pages"/>
                   <RadioButton x:Name="NavActivity" GroupName="pages"/>
                   <RadioButton x:Name="NavSettings" GroupName="pages"/>
+                  <RadioButton x:Name="NavProfile" GroupName="pages"/>
                   <RadioButton x:Name="NavSupport" GroupName="pages"/>
+                  <RadioButton x:Name="NavTeam" GroupName="pages"/>
                 </StackPanel>
               </StackPanel>
             </ScrollViewer>
@@ -620,9 +725,9 @@
 
           <Grid x:Name="PageHost" Grid.Row="1">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-            <Border x:Name="SubTabs" Grid.Row="0" Margin="36,6,36,12" HorizontalAlignment="Left" Padding="4" CornerRadius="13" Background="{DynamicResource Inset}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Visibility="Collapsed">
+            <Border x:Name="SubTabs" Grid.Row="0" Margin="36,6,36,12" HorizontalAlignment="Left" Padding="4" CornerRadius="13" Background="{DynamicResource TabBg}" BorderBrush="{DynamicResource TabLine}" BorderThickness="1" Visibility="Collapsed">
               <Grid>
-                <Border x:Name="TabPill" HorizontalAlignment="Left" CornerRadius="9" Background="{DynamicResource AccentGrad}" BorderBrush="{DynamicResource AccentLine}" BorderThickness="1">
+                <Border x:Name="TabPill" HorizontalAlignment="Left" CornerRadius="9" Background="{DynamicResource TabPillBg}" BorderBrush="{DynamicResource TabPillLine}" BorderThickness="1">
                   <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
                 </Border>
                 <StackPanel x:Name="TabRow" Orientation="Horizontal"/>
@@ -632,161 +737,102 @@
             <!-- ============ DASHBOARD ============ -->
             <ScrollViewer x:Name="PageDashboard" VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="36,0,36,28">
-                <Grid Margin="0,0,0,22">
+                <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <StackPanel>
-                    <TextBlock x:Name="Greeting" Text="Welcome back" Style="{StaticResource H1}"/>
-                    <TextBlock x:Name="GreetingSub" Text="A live overview of your laptop's health and performance." Style="{StaticResource Sub}" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="HealthHint" Text="Checking your PC" Style="{StaticResource H1}" TextWrapping="Wrap"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                      <Ellipse x:Name="HealthDot" Width="8" Height="8" Fill="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,1,9,0"/>
+                      <TextBlock x:Name="HealthLabel" Text="Looking around" Style="{StaticResource Sub}"/>
+                      <TextBlock Text=", health " Style="{StaticResource Sub}"/>
+                      <TextBlock x:Name="HealthScore" Text="--" Style="{StaticResource Sub}"/>
+                      <TextBlock Text=" of 100" Style="{StaticResource Sub}"/>
+                      <TextBlock x:Name="DashGame" Text="No game running" Style="{StaticResource Sub}" Margin="20,0,0,0"/>
+                    </StackPanel>
                   </StackPanel>
-                  <Border x:Name="DashProfile" Grid.Column="1" VerticalAlignment="Center" Padding="8,8,18,8" CornerRadius="30" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" Cursor="Hand" Tag="glow">
-                    <StackPanel Orientation="Horizontal">
-                      <Grid Width="44" Height="44">
-                        <Ellipse Fill="{DynamicResource AccentGrad}"/>
-                        <TextBlock x:Name="DashAvatarIni" Text="?" FontWeight="Bold" FontSize="18" Foreground="{DynamicResource OnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        <Ellipse x:Name="DashAvatar" Stroke="{DynamicResource AccentLine}" StrokeThickness="2"/>
-                      </Grid>
-                      <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="DashName" Text="Gamer" FontWeight="SemiBold" FontSize="14"/>
-                        <TextBlock x:Name="DashGame" Text="No game running" Foreground="{DynamicResource Muted}" FontSize="11.5"/>
-                      </StackPanel>
-                    </StackPanel>
-                  </Border>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
+                    <Button x:Name="BtnDashGame" Style="{StaticResource Ghost}" Padding="18,11" Margin="0,0,10,0" Content="Game Boost"/>
+                    <Button x:Name="BtnOptimize" Style="{StaticResource Primary}" Padding="22,11" Content="Optimize now"/>
+                  </StackPanel>
                 </Grid>
 
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.25*"/>
-                    <ColumnDefinition Width="16"/>
-                    <ColumnDefinition Width="*"/>
-                  </Grid.ColumnDefinitions>
+                <!-- how busy the processor is, live: nervous when the PC works hard, calm when it is not -->
+                <Grid Height="140" Margin="-36,22,-36,0">
+                  <TextBlock Text="How busy your processor is, last two minutes" Style="{StaticResource Small}" Foreground="{DynamicResource Muted}" Margin="36,0,0,0" VerticalAlignment="Top" IsHitTestVisible="False"/>
+                  <Canvas x:Name="CpuCanvas" ClipToBounds="True" Margin="0,22,0,0">
+                    <Polyline x:Name="CpuLine" Stroke="{DynamicResource Accent}" StrokeThickness="2.2" StrokeLineJoin="Round"/>
+                  </Canvas>
+                </Grid>
 
-                  <Border Style="{StaticResource Hero}">
-                    <Grid>
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                      </Grid.ColumnDefinitions>
-                      <Grid Width="148" Height="148" VerticalAlignment="Center">
-                        <Ellipse Stroke="{DynamicResource HeroTrack}" StrokeThickness="12"/>
-                        <Ellipse x:Name="HealthRing" Stroke="{DynamicResource Accent}" StrokeThickness="12" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5" StrokeDashArray="0 1000">
-                          <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-                        </Ellipse>
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                          <TextBlock x:Name="HealthScore" Text="--" FontSize="44" FontWeight="Bold" Foreground="{DynamicResource HeroText}" HorizontalAlignment="Center" FontFamily="{DynamicResource HeadFont}"/>
-                          <TextBlock Text="HEALTH" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource HeroSub}" HorizontalAlignment="Center" Margin="0,-4,0,0"/>
-                        </StackPanel>
-                      </Grid>
-                      <StackPanel Grid.Column="1" Margin="28,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="SYSTEM STATUS" Style="{StaticResource Kicker}"/>
-                        <TextBlock x:Name="HealthLabel" Text="Analyzing..." FontSize="26" FontWeight="Bold" Foreground="{DynamicResource HeroText}" FontFamily="{DynamicResource HeadFont}" Margin="0,2,0,0"/>
-                        <TextBlock x:Name="HealthHint" Text="Checking your system" Foreground="{DynamicResource HeroSub}" TextWrapping="Wrap" Margin="0,6,0,18"/>
-                        <WrapPanel>
-                          <Button x:Name="BtnOptimize" Style="{StaticResource Primary}" Padding="22,11" Margin="0,0,10,8">
-                            <StackPanel Orientation="Horizontal">
-                              <TextBlock Text="&#xE945;" Style="{StaticResource Glyph}" Margin="0,0,9,0"/>
-                              <TextBlock Text="Optimize now" VerticalAlignment="Center"/>
-                            </StackPanel>
-                          </Button>
-                          <Button x:Name="BtnDashGame" Style="{StaticResource Ghost}" Padding="16,11" Margin="0,0,0,8">
-                            <StackPanel Orientation="Horizontal">
-                              <TextBlock Text="&#xE7FC;" Style="{StaticResource Glyph}" Margin="0,0,9,0"/>
-                              <TextBlock Text="Game Boost" VerticalAlignment="Center"/>
-                            </StackPanel>
-                          </Button>
-                        </WrapPanel>
-                      </StackPanel>
+                <UniformGrid Columns="4" Margin="0,18,-28,0">
+                  <StackPanel Margin="0,0,28,0">
+                    <TextBlock Text="Processor" Style="{StaticResource Small}"/>
+                    <TextBlock x:Name="CpuVal" Text="--" FontSize="30" FontWeight="SemiBold" FontFamily="{DynamicResource HeadFont}" Foreground="{DynamicResource Text}" Margin="0,2,0,8"/>
+                    <Grid Height="4">
+                      <Grid.ColumnDefinitions><ColumnDefinition x:Name="CpuOn" Width="0*"/><ColumnDefinition x:Name="CpuOff" Width="1*"/></Grid.ColumnDefinitions>
+                      <Border Grid.ColumnSpan="2" CornerRadius="2" Background="{DynamicResource Track}"/>
+                      <Border x:Name="CpuBar" CornerRadius="2" Background="{DynamicResource Accent}"/>
                     </Grid>
-                  </Border>
-
-                  <Border Grid.Column="2" Style="{StaticResource Card}">
-                    <StackPanel>
-                      <TextBlock Text="This device" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="Auto"/>
-                          <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                          <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
-                        </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Text="Device" Style="{StaticResource Label}"/>
-                        <TextBlock Grid.Row="0" Grid.Column="1" x:Name="InfoDevice" Text="..." Style="{StaticResource Value}"/>
-                        <TextBlock Grid.Row="1" Text="Windows" Style="{StaticResource Label}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="1" x:Name="InfoOS" Text="..." Style="{StaticResource Value}"/>
-                        <TextBlock Grid.Row="2" Text="Processor" Style="{StaticResource Label}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="InfoCPU" Text="..." Style="{StaticResource Value}"/>
-                        <TextBlock Grid.Row="3" Text="Graphics" Style="{StaticResource Label}"/>
-                        <TextBlock Grid.Row="3" Grid.Column="1" x:Name="InfoGPU" Text="..." Style="{StaticResource Value}"/>
-                        <TextBlock Grid.Row="4" Text="Memory" Style="{StaticResource Label}"/>
-                        <TextBlock Grid.Row="4" Grid.Column="1" x:Name="InfoRAM" Text="..." Style="{StaticResource Value}"/>
-                        <TextBlock Grid.Row="5" Text="Uptime" Style="{StaticResource Label}"/>
-                        <TextBlock Grid.Row="5" Grid.Column="1" x:Name="InfoUptime" Text="..." Style="{StaticResource Value}"/>
-                      </Grid>
-                    </StackPanel>
-                  </Border>
-                </Grid>
-
-                <UniformGrid Columns="4" Margin="0,16,0,0">
-                  <Border Style="{StaticResource Card}" Margin="0,0,12,0">
-                    <StackPanel>
-                      <TextBlock Text="CPU" Style="{StaticResource CardTitle}"/>
-                      <Grid Width="112" Height="112" Margin="0,14,0,12">
-                        <Ellipse Stroke="{DynamicResource Track}" StrokeThickness="10"/>
-                        <Ellipse x:Name="CpuRing" Stroke="{DynamicResource Accent}" StrokeThickness="10" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5" StrokeDashArray="0 1000">
-                          <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-                        </Ellipse>
-                        <TextBlock x:Name="CpuVal" Text="0%" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                      </Grid>
-                      <TextBlock x:Name="CpuSub" Text="Processor load" Foreground="{DynamicResource SubText}" FontSize="12" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                  </Border>
-                  <Border Style="{StaticResource Card}" Margin="6,0,6,0">
-                    <StackPanel>
-                      <TextBlock Text="Memory" Style="{StaticResource CardTitle}"/>
-                      <Grid Width="112" Height="112" Margin="0,14,0,12">
-                        <Ellipse Stroke="{DynamicResource Track}" StrokeThickness="10"/>
-                        <Ellipse x:Name="RamRing" Stroke="{DynamicResource Accent}" StrokeThickness="10" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5" StrokeDashArray="0 1000">
-                          <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-                        </Ellipse>
-                        <TextBlock x:Name="RamVal" Text="0%" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                      </Grid>
-                      <TextBlock x:Name="RamSub" Text="..." Foreground="{DynamicResource SubText}" FontSize="12" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                  </Border>
-                  <Border Style="{StaticResource Card}" Margin="6,0,6,0">
-                    <StackPanel>
-                      <TextBlock x:Name="DiskTitle" Text="Disk" Style="{StaticResource CardTitle}"/>
-                      <Grid Width="112" Height="112" Margin="0,14,0,12">
-                        <Ellipse Stroke="{DynamicResource Track}" StrokeThickness="10"/>
-                        <Ellipse x:Name="DiskRing" Stroke="{DynamicResource Accent}" StrokeThickness="10" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5" StrokeDashArray="0 1000">
-                          <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-                        </Ellipse>
-                        <TextBlock x:Name="DiskVal" Text="0%" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                      </Grid>
-                      <TextBlock x:Name="DiskSub" Text="..." Foreground="{DynamicResource SubText}" FontSize="12" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                  </Border>
-                  <Border Style="{StaticResource Card}" Margin="12,0,0,0">
-                    <StackPanel>
-                      <TextBlock Text="Battery" Style="{StaticResource CardTitle}"/>
-                      <Grid Width="112" Height="112" Margin="0,14,0,12">
-                        <Ellipse Stroke="{DynamicResource Track}" StrokeThickness="10"/>
-                        <Ellipse x:Name="BatRing" Stroke="#F5A524" StrokeThickness="10" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5" StrokeDashArray="0 1000">
-                          <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-                        </Ellipse>
-                        <TextBlock x:Name="BatVal" Text="--" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                      </Grid>
-                      <TextBlock x:Name="BatSub" Text="..." Foreground="{DynamicResource SubText}" FontSize="12" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                  </Border>
+                    <TextBlock x:Name="CpuSub" Text="" Style="{StaticResource Small}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,8,0,0"/>
+                  </StackPanel>
+                  <StackPanel Margin="0,0,28,0">
+                    <TextBlock Text="Memory" Style="{StaticResource Small}"/>
+                    <TextBlock x:Name="RamVal" Text="--" FontSize="30" FontWeight="SemiBold" FontFamily="{DynamicResource HeadFont}" Foreground="{DynamicResource Text}" Margin="0,2,0,8"/>
+                    <Grid Height="4">
+                      <Grid.ColumnDefinitions><ColumnDefinition x:Name="RamOn" Width="0*"/><ColumnDefinition x:Name="RamOff" Width="1*"/></Grid.ColumnDefinitions>
+                      <Border Grid.ColumnSpan="2" CornerRadius="2" Background="{DynamicResource Track}"/>
+                      <Border x:Name="RamBar" CornerRadius="2" Background="{DynamicResource Accent}"/>
+                    </Grid>
+                    <TextBlock x:Name="RamSub" Text="" Style="{StaticResource Small}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,8,0,0"/>
+                  </StackPanel>
+                  <StackPanel Margin="0,0,28,0">
+                    <TextBlock x:Name="DiskTitle" Text="Disk" Style="{StaticResource Small}"/>
+                    <TextBlock x:Name="DiskVal" Text="--" FontSize="30" FontWeight="SemiBold" FontFamily="{DynamicResource HeadFont}" Foreground="{DynamicResource Text}" Margin="0,2,0,8"/>
+                    <Grid Height="4">
+                      <Grid.ColumnDefinitions><ColumnDefinition x:Name="DiskOn" Width="0*"/><ColumnDefinition x:Name="DiskOff" Width="1*"/></Grid.ColumnDefinitions>
+                      <Border Grid.ColumnSpan="2" CornerRadius="2" Background="{DynamicResource Track}"/>
+                      <Border x:Name="DiskBar" CornerRadius="2" Background="{DynamicResource Accent}"/>
+                    </Grid>
+                    <TextBlock x:Name="DiskSub" Text="" Style="{StaticResource Small}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,8,0,0"/>
+                  </StackPanel>
+                  <StackPanel Margin="0,0,28,0">
+                    <TextBlock Text="Battery" Style="{StaticResource Small}"/>
+                    <TextBlock x:Name="BatVal" Text="--" FontSize="30" FontWeight="SemiBold" FontFamily="{DynamicResource HeadFont}" Foreground="{DynamicResource Text}" Margin="0,2,0,8"/>
+                    <Grid Height="4">
+                      <Grid.ColumnDefinitions><ColumnDefinition x:Name="BatOn" Width="0*"/><ColumnDefinition x:Name="BatOff" Width="1*"/></Grid.ColumnDefinitions>
+                      <Border Grid.ColumnSpan="2" CornerRadius="2" Background="{DynamicResource Track}"/>
+                      <Border x:Name="BatBar" CornerRadius="2" Background="{DynamicResource Accent}"/>
+                    </Grid>
+                    <TextBlock x:Name="BatSub" Text="" Style="{StaticResource Small}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,8,0,0"/>
+                  </StackPanel>
                 </UniformGrid>
 
-                <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                <Grid Margin="0,40,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="1.55*"/><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                   <StackPanel>
-                    <TextBlock Text="Recommendations" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                    <TextBlock Text="What you can do" Style="{StaticResource H2}" Margin="0,0,0,8"/>
                     <StackPanel x:Name="RecoList"/>
                   </StackPanel>
-                </Border>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="This PC" Style="{StaticResource H2}" Margin="0,0,0,12"/>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                      <TextBlock Grid.Row="0" Text="Device" Style="{StaticResource Label}"/>
+                      <TextBlock Grid.Row="0" Grid.Column="1" x:Name="InfoDevice" Text="..." Style="{StaticResource Value}"/>
+                      <TextBlock Grid.Row="1" Text="Windows" Style="{StaticResource Label}"/>
+                      <TextBlock Grid.Row="1" Grid.Column="1" x:Name="InfoOS" Text="..." Style="{StaticResource Value}"/>
+                      <TextBlock Grid.Row="2" Text="Processor" Style="{StaticResource Label}"/>
+                      <TextBlock Grid.Row="2" Grid.Column="1" x:Name="InfoCPU" Text="..." Style="{StaticResource Value}"/>
+                      <TextBlock Grid.Row="3" Text="Graphics" Style="{StaticResource Label}"/>
+                      <TextBlock Grid.Row="3" Grid.Column="1" x:Name="InfoGPU" Text="..." Style="{StaticResource Value}"/>
+                      <TextBlock Grid.Row="4" Text="Memory" Style="{StaticResource Label}"/>
+                      <TextBlock Grid.Row="4" Grid.Column="1" x:Name="InfoRAM" Text="..." Style="{StaticResource Value}"/>
+                      <TextBlock Grid.Row="5" Text="Uptime" Style="{StaticResource Label}"/>
+                      <TextBlock Grid.Row="5" Grid.Column="1" x:Name="InfoUptime" Text="..." Style="{StaticResource Value}"/>
+                    </Grid>
+                  </StackPanel>
+                </Grid>
               </StackPanel>
             </ScrollViewer>
 
@@ -809,7 +855,7 @@
                       <Ellipse x:Name="GameAvatar" Stroke="{DynamicResource Accent}" StrokeThickness="3"/>
                     </Grid>
                     <StackPanel Grid.Column="1" Margin="26,0,16,0" VerticalAlignment="Center">
-                      <TextBlock x:Name="GbKicker" Text="LOOKING FOR GAMES" Style="{StaticResource Kicker}"/>
+                      <TextBlock x:Name="GbKicker" Text="Looking for games" Style="{StaticResource Kicker}"/>
                       <TextBlock x:Name="GbGame" Text="No game running" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource HeroText}" FontFamily="{DynamicResource HeadFont}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                       <TextBlock x:Name="GbSub" Text="Start a game, then press Analyze." Foreground="{DynamicResource HeroSub}" TextWrapping="Wrap" Margin="0,4,0,16"/>
                       <WrapPanel>
@@ -835,7 +881,7 @@
                       </Ellipse>
                       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <TextBlock x:Name="GbScore" Text="--" FontSize="36" FontWeight="Bold" Foreground="{DynamicResource HeroText}" HorizontalAlignment="Center" FontFamily="{DynamicResource HeadFont}"/>
-                        <TextBlock Text="GAME READY" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource HeroSub}" HorizontalAlignment="Center" Margin="0,-3,0,0"/>
+                        <TextBlock Text="Game ready" FontSize="12" Foreground="{DynamicResource HeroSub}" HorizontalAlignment="Center" Margin="0,-3,0,0"/>
                       </StackPanel>
                     </Grid>
                   </Grid>
@@ -853,7 +899,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel>
                       <TextBlock Text="Auto-boost when a game starts" FontSize="14" FontWeight="SemiBold"/>
-                      <TextBlock Text="While Quillion is open (minimized is fine) it switches to Best performance, gives the game priority and frees RAM when it sees a game - and switches back when you stop playing." Style="{StaticResource Small}" Margin="0,3,20,0"/>
+                      <TextBlock Text="While Quillion is open (minimized is fine) it switches to Best performance, gives the game priority and frees RAM when it sees a game, and switches back when you stop playing." Style="{StaticResource Small}" Margin="0,3,20,0"/>
                     </StackPanel>
                     <ToggleButton Grid.Column="1" x:Name="GbAuto" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
                   </Grid>
@@ -864,8 +910,8 @@
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                       <StackPanel>
-                        <TextBlock Text="⚡ Resolution Boost - DLSS-style FPS for any game" FontSize="14" FontWeight="SemiBold"/>
-                        <TextBlock Text="While a game runs, Quillion lowers the screen resolution so your graphics draw far fewer pixels - and Windows scales the picture back up to fill the screen. Works in every game, also on Intel and AMD. It switches back by itself when you stop playing." Style="{StaticResource Small}" Margin="0,3,20,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="Resolution Boost, DLSS-style FPS for any game" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="While a game runs, Quillion lowers the screen resolution so your graphics draw far fewer pixels, and Windows scales the picture back up to fill the screen. Works in every game, also on Intel and AMD. It switches back by itself when you stop playing." Style="{StaticResource Small}" Margin="0,3,20,0" TextWrapping="Wrap"/>
                       </StackPanel>
                       <ToggleButton Grid.Column="1" x:Name="ResToggle" Style="{StaticResource Switch}" VerticalAlignment="Center" ToolTip="Use Resolution Boost when a game starts (with Auto-boost or Boost &amp; play)"/>
                     </Grid>
@@ -883,8 +929,8 @@
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                       <StackPanel>
-                        <TextBlock Text="🎞️ Frame Gen - with Lossless Scaling" FontSize="14" FontWeight="SemiBold"/>
-                        <TextBlock Text="Lossless Scaling (a separate app on Steam) makes extra frames in any game - 40 FPS feels like 80. Quillion sets it up for your PC, starts it with your game and turns frame gen on for you. Play in windowed or borderless mode." Style="{StaticResource Small}" Margin="0,3,20,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="Frame Gen, with Lossless Scaling" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="Lossless Scaling (a separate app on Steam) makes extra frames in any game. 40 FPS feels like 80. Quillion sets it up for your PC, starts it with your game and turns frame gen on for you. Play in windowed or borderless mode." Style="{StaticResource Small}" Margin="0,3,20,0" TextWrapping="Wrap"/>
                       </StackPanel>
                       <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
                         <ToggleButton x:Name="FgAuto" Style="{StaticResource Switch}" HorizontalAlignment="Right" ToolTip="Turn on frame gen when a game comes to the front"/>
@@ -895,7 +941,7 @@
                     <WrapPanel>
                       <Button x:Name="FgGet" Style="{StaticResource Primary}" Content="Get Lossless Scaling" Padding="14,6" Margin="0,0,8,0"/>
                       <Button x:Name="FgSetup" Style="{StaticResource Ghost}" Content="Set up for my PC" Padding="14,6" Margin="0,0,8,0" ToolTip="LSFG 3.1, X2 and performance mode for laptop graphics (Lossless Scaling restarts if it is open)"/>
-                      <Button x:Name="FgNow" Style="{StaticResource Ghost}" Content="Turn on now" Padding="14,6" ToolTip="Switch to your game - frame gen turns on a few seconds later"/>
+                      <Button x:Name="FgNow" Style="{StaticResource Ghost}" Content="Turn on now" Padding="14,6" ToolTip="Switch to your game, frame gen turns on a few seconds later"/>
                     </WrapPanel>
                   </StackPanel>
                 </Border>
@@ -905,7 +951,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel>
                       <TextBlock Text="〰️ Smooth Play" FontSize="14" FontWeight="SemiBold"/>
-                      <TextBlock Text="Windows' own variable refresh rate (your screen follows the game's FPS if it supports it - no judder between 40 and 60) and optimizations for windowed games (smoother, less delay in borderless). Restart the game after switching." Style="{StaticResource Small}" Margin="0,3,20,0" TextWrapping="Wrap"/>
+                      <TextBlock Text="Windows' own variable refresh rate (your screen follows the game's FPS if it supports it, no judder between 40 and 60) and optimizations for windowed games (smoother, less delay in borderless). Restart the game after switching." Style="{StaticResource Small}" Margin="0,3,20,0" TextWrapping="Wrap"/>
                     </StackPanel>
                     <ToggleButton Grid.Column="1" x:Name="SmoothToggle" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
                   </Grid>
@@ -946,9 +992,9 @@
                       <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                      <TextBlock Text="LOW-LATENCY PROFILE" Style="{StaticResource Kicker}"/>
+                      <TextBlock Text="Low latency" Style="{StaticResource Kicker}"/>
                       <TextBlock x:Name="LaptopScore" Text="0 of 0 active" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource HeroText}" Margin="0,2,0,0" FontFamily="{DynamicResource HeadFont}"/>
-                      <TextBlock Text="Instant CPU response, no USB and Wi-Fi sleep delays, instant keyboard - every change can be undone." Foreground="{DynamicResource HeroSub}" TextWrapping="Wrap" Margin="0,2,20,0"/>
+                      <TextBlock Text="Instant CPU response, no USB and Wi-Fi sleep delays, instant keyboard. Every change can be undone." Foreground="{DynamicResource HeroSub}" TextWrapping="Wrap" Margin="0,2,20,0"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                       <Button x:Name="BtnLaptopUndo" Style="{StaticResource Ghost}" Content="Undo all" Margin="0,0,10,0"/>
@@ -989,7 +1035,7 @@
                       <TextBlock Text="Stay awake &amp; sleep" Style="{StaticResource CardTitle}"/>
                       <TextBlock x:Name="AwakeState" Text="" Foreground="{DynamicResource AccentText}" FontWeight="SemiBold" Margin="10,0,0,0"/>
                     </StackPanel>
-                    <TextBlock Text="Decide yourself when your laptop sleeps. These are the real Windows power settings (also the hidden ones, like what closing the lid does) - change them back here any time." Style="{StaticResource Small}" Margin="0,3,0,6" TextWrapping="Wrap"/>
+                    <TextBlock Text="Decide yourself when your laptop sleeps. These are the real Windows power settings (also the hidden ones, like what closing the lid does), change them back here any time." Style="{StaticResource Small}" Margin="0,3,0,6" TextWrapping="Wrap"/>
                     <StackPanel x:Name="AwakeList"/>
                   </StackPanel>
                 </Border>
@@ -1017,7 +1063,7 @@
                       </Ellipse>
                       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <TextBlock x:Name="MemPct" Text="--" FontSize="38" FontWeight="Bold" Foreground="{DynamicResource HeroText}" HorizontalAlignment="Center" FontFamily="{DynamicResource HeadFont}"/>
-                        <TextBlock Text="IN USE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource HeroSub}" HorizontalAlignment="Center" Margin="0,-4,0,0"/>
+                        <TextBlock Text="in use" FontSize="12" Foreground="{DynamicResource HeroSub}" HorizontalAlignment="Center" Margin="0,-4,0,0"/>
                       </StackPanel>
                     </Grid>
                     <StackPanel Grid.Column="1" Margin="28,0,0,0" VerticalAlignment="Center">
@@ -1065,7 +1111,7 @@
             <ScrollViewer x:Name="PageOverlay" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">
                 <TextBlock Text="FPS Overlay" Style="{StaticResource H1}"/>
-                <TextBlock Text="A small FPS counter on top of your games. Quillion never touches the game itself - Windows reports every frame - so it is safe with anti-cheat." Style="{StaticResource Sub}" Margin="0,4,0,22"/>
+                <TextBlock Text="A small FPS counter on top of your games. Quillion never touches the game itself. Windows reports every frame, so it is safe with anti-cheat." Style="{StaticResource Sub}" Margin="0,4,0,22"/>
 
                 <Border Style="{StaticResource Hero}" Margin="0,0,0,16">
                   <Grid>
@@ -1138,7 +1184,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel>
                       <TextBlock Text="Show my avatar" FontSize="14" FontWeight="SemiBold"/>
-                      <TextBlock Text="Puts your game avatar (set it in Settings) next to the FPS." Style="{StaticResource Small}" Margin="0,3,0,0"/>
+                      <TextBlock Text="Puts your avatar (from your Profile) next to the FPS." Style="{StaticResource Small}" Margin="0,3,0,0"/>
                     </StackPanel>
                     <ToggleButton Grid.Column="1" x:Name="OvAvatar" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
                   </Grid>
@@ -1246,7 +1292,7 @@
             <ScrollViewer x:Name="PageCrosshair" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">
                 <TextBlock Text="Crosshair" Style="{StaticResource H1}"/>
-                <TextBlock Text="Your own crosshair on top of any game - with a profile per game that switches by itself. It is only a see-through window: Quillion never touches the game, and your clicks go straight through." Style="{StaticResource Sub}" Margin="0,4,0,22" TextWrapping="Wrap"/>
+                <TextBlock Text="Your own crosshair on top of any game, with a profile per game that switches by itself. It is only a see-through window: Quillion never touches the game, and your clicks go straight through." Style="{StaticResource Sub}" Margin="0,4,0,22" TextWrapping="Wrap"/>
 
                 <Border Style="{StaticResource Hero}" Margin="0,0,0,16">
                   <Grid>
@@ -1257,7 +1303,7 @@
                     <StackPanel Grid.Column="1" Margin="28,0,16,0" VerticalAlignment="Center">
                       <TextBlock x:Name="XhTitle" Text="Crosshair is off" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource HeroText}" FontFamily="{DynamicResource HeadFont}"/>
                       <TextBlock x:Name="XhProfileState" Text="Showing your default crosshair" Foreground="{DynamicResource AccentText}" Margin="0,4,0,0"/>
-                      <TextBlock Text="Works in borderless and windowed games. In exclusive fullscreen Windows draws the game over everything - switch the game to borderless." Foreground="{DynamicResource HeroSub}" TextWrapping="Wrap" Margin="0,6,0,12"/>
+                      <TextBlock Text="Works in borderless and windowed games. In exclusive fullscreen Windows draws the game over everything. Switch the game to borderless." Foreground="{DynamicResource HeroSub}" TextWrapping="Wrap" Margin="0,6,0,12"/>
                       <StackPanel Orientation="Horizontal">
                         <Border Background="{DynamicResource AccentSoft}" CornerRadius="{DynamicResource RSmall}" Padding="10,4">
                           <TextBlock Text="Ctrl + Shift + X" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}" FontSize="12"/>
@@ -1386,7 +1432,7 @@
                       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                       <StackPanel>
                         <TextBlock Text="Profiles per game" Style="{StaticResource CardTitle}"/>
-                        <TextBlock Text="Save a crosshair for a game - it switches by itself when that game is in front. Other games use your default crosshair." Style="{StaticResource Small}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="Save a crosshair for a game. It switches by itself when that game is in front. Other games use your default crosshair." Style="{StaticResource Small}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                       </StackPanel>
                       <ToggleButton Grid.Column="1" x:Name="XhAutoProfile" Style="{StaticResource Switch}" VerticalAlignment="Center" ToolTip="Switch profiles automatically"/>
                     </Grid>
@@ -1413,7 +1459,7 @@
                       <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                      <TextBlock Text="RECLAIMABLE SPACE" Style="{StaticResource Kicker}"/>
+                      <TextBlock Text="Space you can free up" Style="{StaticResource Kicker}"/>
                       <TextBlock x:Name="CleanTotal" Text="Scanning..." FontSize="36" FontWeight="Bold" Foreground="{DynamicResource HeroText}" Margin="0,2,0,0" FontFamily="{DynamicResource HeadFont}"/>
                       <TextBlock x:Name="CleanHint" Text="Measuring temp files and caches" Foreground="{DynamicResource HeroSub}"/>
                     </StackPanel>
@@ -1435,7 +1481,7 @@
                 <Border Style="{StaticResource Card}" Margin="0,0,0,18">
                   <StackPanel>
                     <TextBlock Text="PC behaviour" Style="{StaticResource CardTitle}"/>
-                    <TextBlock Text="How your PC reacts to buttons, sleep, notifications and shutting down - including settings Windows hides. Pick what you like, change it back any time." Style="{StaticResource Small}" Margin="0,3,0,6" TextWrapping="Wrap"/>
+                    <TextBlock Text="How your PC reacts to buttons, sleep, notifications and shutting down, including settings Windows hides. Pick what you like, change it back any time." Style="{StaticResource Small}" Margin="0,3,0,6" TextWrapping="Wrap"/>
                     <StackPanel x:Name="PcList"/>
                   </StackPanel>
                 </Border>
@@ -1478,7 +1524,7 @@
             <ScrollViewer x:Name="PageTools" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">
                 <TextBlock Text="Tools" Style="{StaticResource H1}"/>
-                <TextBlock Text="Repair and maintenance tools built into Windows, one click away. They run silently in the background - no command windows." Style="{StaticResource Sub}" Margin="0,4,0,22"/>
+                <TextBlock Text="Repair and maintenance tools built into Windows, one click away. They run silently in the background. No command windows." Style="{StaticResource Sub}" Margin="0,4,0,22"/>
                 <UniformGrid x:Name="ToolList" Columns="3" Margin="0,0,-14,0"/>
               </StackPanel>
             </ScrollViewer>
@@ -1488,7 +1534,7 @@
             <ScrollViewer x:Name="PageLauncher" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">
                 <TextBlock Text="Launcher" Style="{StaticResource H1}"/>
-                <TextBlock Text="All your games and apps in one place - from Steam, Epic Games and the Start menu. Boost &amp; play frees RAM and switches to best performance before the game starts." Style="{StaticResource Sub}" Margin="0,4,0,18" TextWrapping="Wrap"/>
+                <TextBlock Text="All your games and apps in one place, from Steam, Epic Games and the Start menu. Boost &amp; play frees RAM and switches to best performance before the game starts." Style="{StaticResource Sub}" Margin="0,4,0,18" TextWrapping="Wrap"/>
                 <Grid Margin="0,0,0,14">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <StackPanel Orientation="Horizontal">
@@ -1520,7 +1566,7 @@
                     <Grid Margin="0,10,0,10">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                       <TextBox x:Name="PlTitle" Style="{StaticResource Input}" ToolTip="What do you need to do?"/>
-                      <TextBox Grid.Column="1" x:Name="PlTime" Style="{StaticResource Input}" Width="90" Margin="10,0,0,0" ToolTip="Time (optional), like 18:30 - you get a reminder then"/>
+                      <TextBox Grid.Column="1" x:Name="PlTime" Style="{StaticResource Input}" Width="90" Margin="10,0,0,0" ToolTip="Time (optional), like 18:30, you get a reminder then"/>
                       <Button Grid.Column="2" x:Name="PlAdd" Style="{StaticResource Primary}" Content="Add" Padding="18,7" Margin="10,0,0,0"/>
                     </Grid>
                     <TextBlock Text="When?  (type a time like 18:30 in the small box for a reminder)" Style="{StaticResource Small}" Margin="0,0,0,8"/>
@@ -1528,7 +1574,7 @@
                   </StackPanel>
                 </Border>
                 <StackPanel x:Name="PlGroups"/>
-                <TextBlock x:Name="PlEmpty" Text="No tasks yet - add your first one above." Style="{StaticResource Small}"/>
+                <TextBlock x:Name="PlEmpty" Text="No tasks yet, add your first one above." Style="{StaticResource Small}"/>
                 <Button x:Name="PlClearDone" Style="{StaticResource Ghost}" Content="Remove done tasks" HorizontalAlignment="Left" Padding="14,6" Margin="0,4,0,0"/>
               </StackPanel>
             </ScrollViewer>
@@ -1536,7 +1582,7 @@
             <ScrollViewer x:Name="PageMusic" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">
                 <TextBlock Text="Spotify" Style="{StaticResource H1}"/>
-                <TextBlock Text="Listen to Spotify without the Spotify window. Quillion runs Spotify invisibly in the background - you control everything from here." Style="{StaticResource Sub}" Margin="0,4,0,22" TextWrapping="Wrap"/>
+                <TextBlock Text="Listen to Spotify without the Spotify window. Quillion runs Spotify invisibly in the background. You control everything from here." Style="{StaticResource Sub}" Margin="0,4,0,22" TextWrapping="Wrap"/>
 
                 <Border Style="{StaticResource Hero}" Margin="0,0,0,16">
                   <Grid>
@@ -1553,7 +1599,7 @@
                     <StackPanel Grid.Column="1" Margin="30,0,4,0" VerticalAlignment="Center">
                       <StackPanel Orientation="Horizontal">
                         <Ellipse x:Name="MusicDot" Width="8" Height="8" Fill="#1DB954" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock x:Name="MusicKicker" Text="SPOTIFY" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/>
+                        <TextBlock x:Name="MusicKicker" Text="Spotify" FontSize="13" Foreground="{DynamicResource AccentText}"/>
                       </StackPanel>
                       <TextBlock x:Name="MusicTitle" Text="Spotify" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource HeroText}" FontFamily="{DynamicResource HeadFont}" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
                       <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
@@ -1611,7 +1657,7 @@
                       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                       <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Recently played" FontSize="14" FontWeight="SemiBold"/>
-                        <TextBlock Text="Your last songs - from any playlist. Quillion remembers them on this laptop." Style="{StaticResource Small}" Margin="0,3,0,0"/>
+                        <TextBlock Text="Your last songs, from any playlist. Quillion remembers them on this laptop." Style="{StaticResource Small}" Margin="0,3,0,0"/>
                       </StackPanel>
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="BtnMusicLiked" Style="{StaticResource Ghost}" Margin="0,0,8,0" Padding="14,8" ToolTip="Opens your Liked Songs in Spotify">
@@ -1623,7 +1669,7 @@
                       </StackPanel>
                     </Grid>
                     <StackPanel x:Name="MusicRecent" Margin="0,12,0,0"/>
-                    <TextBlock x:Name="MusicRecentEmpty" Text="Nothing yet - the songs you play show up here." Style="{StaticResource Small}" Margin="0,12,0,2"/>
+                    <TextBlock x:Name="MusicRecentEmpty" Text="Nothing yet. The songs you play show up here." Style="{StaticResource Small}" Margin="0,12,0,2"/>
                   </StackPanel>
                 </Border>
 
@@ -1645,7 +1691,7 @@
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="18,14">
                   <StackPanel>
                     <TextBlock Text="Find music" FontSize="14" FontWeight="SemiBold"/>
-                    <TextBlock Text="Search for a song, artist or playlist. Spotify opens on the results - pick something, then come back to Quillion." Style="{StaticResource Small}" Margin="0,3,0,10" TextWrapping="Wrap"/>
+                    <TextBlock Text="Search for a song, artist or playlist. Spotify opens on the results. Pick something, then come back to Quillion." Style="{StaticResource Small}" Margin="0,3,0,10" TextWrapping="Wrap"/>
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                       <TextBox x:Name="MusicSearch" Style="{StaticResource Input}" Height="38" VerticalAlignment="Center" VerticalContentAlignment="Center"/>
@@ -1699,7 +1745,7 @@
                   <StackPanel>
                     <TextBlock Text="Good to know" Style="{StaticResource CardTitle}"/>
                     <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="19"
-                               Text="- Works with Spotify Free and Premium. Quillion only uses the Windows media controls - it never sees your account or password.&#10;- The volume slider only changes Spotify, not your game or other sounds.&#10;- The media keys on your keyboard keep working while Spotify is hidden.&#10;- Artist photos come from Deezer's public music database - only the artist's name is sent."/>
+                               Text="- Works with Spotify Free and Premium. Quillion only uses the Windows media controls. It never sees your account or password.&#10;- The volume slider only changes Spotify, not your game or other sounds.&#10;- The media keys on your keyboard keep working while Spotify is hidden.&#10;- Artist photos come from Deezer's public music database, only the artist's name is sent."/>
                   </StackPanel>
                 </Border>
               </StackPanel>
@@ -1708,7 +1754,7 @@
             <ScrollViewer x:Name="PageDiscord" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">
                 <TextBlock Text="Discord" Style="{StaticResource H1}"/>
-                <TextBlock Text="Keep Discord on for your friends and voice chat - Quillion keeps its memory small so your game gets the RAM." Style="{StaticResource Sub}" Margin="0,4,0,22" TextWrapping="Wrap"/>
+                <TextBlock Text="Keep Discord on for your friends and voice chat. Quillion keeps its memory small so your game gets the RAM." Style="{StaticResource Sub}" Margin="0,4,0,22" TextWrapping="Wrap"/>
 
                 <Border Style="{StaticResource Hero}" Margin="0,0,0,16">
                   <Grid>
@@ -1720,13 +1766,13 @@
                       <Ellipse Stroke="{DynamicResource AccentLine}" StrokeThickness="2" Fill="#33000000"/>
                       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <TextBlock x:Name="DiscordRam" Text="--" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource HeroText}" HorizontalAlignment="Center" FontFamily="{DynamicResource HeadFont}"/>
-                        <TextBlock Text="RAM NOW" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource HeroSub}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                        <TextBlock Text="RAM now" FontSize="12" Foreground="{DynamicResource HeroSub}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                       </StackPanel>
                     </Grid>
                     <StackPanel Grid.Column="1" Margin="30,0,4,0" VerticalAlignment="Center">
                       <StackPanel Orientation="Horizontal">
                         <Ellipse x:Name="DiscordDot" Width="8" Height="8" Fill="#5865F2" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock x:Name="DiscordKicker" Text="DISCORD" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/>
+                        <TextBlock x:Name="DiscordKicker" Text="Discord" FontSize="13" Foreground="{DynamicResource AccentText}"/>
                       </StackPanel>
                       <TextBlock x:Name="DiscordTitle" Text="Discord with less RAM" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource HeroText}" FontFamily="{DynamicResource HeadFont}" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
                       <TextBlock x:Name="DiscordSub" Text="" FontSize="14" Foreground="{DynamicResource HeroSub}" TextWrapping="Wrap" Margin="0,4,0,0"/>
@@ -1745,7 +1791,7 @@
                       <TextBlock Text="Discord window" FontSize="14" FontWeight="SemiBold"/>
                       <TextBlock x:Name="DiscordWinState" Text="Discord is not running." Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <Button Grid.Column="1" x:Name="BtnDiscordTray" Style="{StaticResource Ghost}" Content="Minimize Discord" VerticalAlignment="Center" ToolTip="Puts the Discord window away. Calls and chats keep running - 'Open Discord' brings it back."/>
+                    <Button Grid.Column="1" x:Name="BtnDiscordTray" Style="{StaticResource Ghost}" Content="Minimize Discord" VerticalAlignment="Center" ToolTip="Puts the Discord window away. Calls and chats keep running. 'Open Discord' brings it back."/>
                   </Grid>
                 </Border>
 
@@ -1775,7 +1821,7 @@
                   <StackPanel>
                     <TextBlock Text="Make Discord even lighter" Style="{StaticResource CardTitle}"/>
                     <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="19"
-                               Text="These are Discord's own settings (gear icon at the bottom left in Discord):&#10;- Game Overlay: turn off 'Enable in-game overlay' - saves RAM and FPS in every game.&#10;- Accessibility: turn off 'Automatically play GIFs' and 'Play animated emoji'.&#10;- Windows Settings: turn off 'Open Discord' if you don't need it the moment Windows starts.&#10;- Quillion never logs in to Discord and never reads your messages - it only manages the Discord app's memory and window."/>
+                               Text="These are Discord's own settings (gear icon at the bottom left in Discord):&#10;- Game Overlay: turn off 'Enable in-game overlay', saves RAM and FPS in every game.&#10;- Accessibility: turn off 'Automatically play GIFs' and 'Play animated emoji'.&#10;- Windows Settings: turn off 'Open Discord' if you don't need it the moment Windows starts.&#10;- Quillion never logs in to Discord and never reads your messages. It only manages the Discord app's memory and window."/>
                   </StackPanel>
                 </Border>
               </StackPanel>
@@ -1803,38 +1849,50 @@
               </Border>
             </Grid>
 
+            <!-- ============ PROFILE (the card and the fields are made in Profile.cs) ============ -->
+            <ScrollViewer x:Name="PageProfile" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+              <StackPanel Margin="36,0,36,28">
+                <TextBlock Text="Profile" Style="{StaticResource H1}"/>
+                <TextBlock Text="This is your card. It stays on this PC until you share it yourself." Style="{StaticResource Sub}" Margin="0,4,0,22"/>
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="380"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                  <StackPanel x:Name="PfLeft"/>
+                  <StackPanel Grid.Column="1" Margin="32,0,0,0">
+                  <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                      <Grid Width="72" Height="72" VerticalAlignment="Top">
+                        <Ellipse Fill="{DynamicResource AccentGrad}"/>
+                        <TextBlock x:Name="SetAvatarIni" Text="?" FontWeight="Bold" FontSize="28" Foreground="{DynamicResource OnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Ellipse x:Name="SetAvatar" Stroke="{DynamicResource Accent}" StrokeThickness="3"/>
+                      </Grid>
+                      <StackPanel Grid.Column="1" Margin="20,0,0,0">
+                        <TextBlock x:Name="ProfileTitle" Text="Show your in-game avatar" Style="{StaticResource CardTitle}"/>
+                        <TextBlock x:Name="ProfileStatus" Text="Pick your game and type your username. Quillion loads your avatar from the game's public profile picture service." Style="{StaticResource Small}" Margin="0,4,0,12"/>
+                        <WrapPanel Margin="0,0,0,8">
+                          <Button x:Name="SrcRoblox" Style="{StaticResource Ghost}" Content="Roblox" Padding="14,7" Margin="0,0,8,6"/>
+                          <Button x:Name="SrcMinecraft" Style="{StaticResource Ghost}" Content="Minecraft" Padding="14,7" Margin="0,0,8,6"/>
+                          <Button x:Name="SrcCustom" Style="{StaticResource Ghost}" Content="Own picture" Padding="14,7" Margin="0,0,8,6"/>
+                          <Button x:Name="SrcNone" Style="{StaticResource Ghost}" Content="None" Padding="14,7" Margin="0,0,8,6"/>
+                        </WrapPanel>
+                        <StackPanel x:Name="ProfileNameRow" Orientation="Horizontal">
+                          <TextBox x:Name="ProfileName" Style="{StaticResource Input}" Width="200"/>
+                          <Button x:Name="BtnProfileLoad" Style="{StaticResource Primary}" Content="Load avatar" Margin="10,0,0,0" Padding="18,8"/>
+                        </StackPanel>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                    <StackPanel x:Name="PfEdit"/>
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </ScrollViewer>
+
             <!-- ============ SETTINGS ============ -->
             <ScrollViewer x:Name="PageSettings" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">
                 <TextBlock Text="Settings" Style="{StaticResource H1}"/>
-                <TextBlock Text="Make Quillion yours: style, colours, layout, cursor effects and your gamer profile. Changes apply instantly." Style="{StaticResource Sub}" Margin="0,4,0,22"/>
-
-                <!-- profile -->
-                <Border Style="{StaticResource Hero}" Margin="0,0,0,16">
-                  <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <Grid Width="104" Height="104" VerticalAlignment="Top">
-                      <Ellipse Fill="{DynamicResource AccentGrad}"/>
-                      <TextBlock x:Name="SetAvatarIni" Text="?" FontWeight="Bold" FontSize="40" Foreground="{DynamicResource OnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                      <Ellipse x:Name="SetAvatar" Stroke="{DynamicResource Accent}" StrokeThickness="3"/>
-                    </Grid>
-                    <StackPanel Grid.Column="1" Margin="24,0,0,0">
-                      <TextBlock Text="GAMER PROFILE" Style="{StaticResource Kicker}"/>
-                      <TextBlock x:Name="ProfileTitle" Text="Show your in-game avatar" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource HeroText}" Margin="0,2,0,0"/>
-                      <TextBlock x:Name="ProfileStatus" Text="Pick your game and type your username. Quillion loads your avatar from the game's public profile picture service." Foreground="{DynamicResource HeroSub}" TextWrapping="Wrap" Margin="0,4,0,12"/>
-                      <WrapPanel Margin="0,0,0,8">
-                        <Button x:Name="SrcRoblox" Style="{StaticResource Ghost}" Content="Roblox" Padding="14,7" Margin="0,0,8,6"/>
-                        <Button x:Name="SrcMinecraft" Style="{StaticResource Ghost}" Content="Minecraft" Padding="14,7" Margin="0,0,8,6"/>
-                        <Button x:Name="SrcCustom" Style="{StaticResource Ghost}" Content="Own picture" Padding="14,7" Margin="0,0,8,6"/>
-                        <Button x:Name="SrcNone" Style="{StaticResource Ghost}" Content="None" Padding="14,7" Margin="0,0,8,6"/>
-                      </WrapPanel>
-                      <StackPanel x:Name="ProfileNameRow" Orientation="Horizontal">
-                        <TextBox x:Name="ProfileName" Style="{StaticResource Input}" Width="260"/>
-                        <Button x:Name="BtnProfileLoad" Style="{StaticResource Primary}" Content="Load avatar" Margin="10,0,0,0" Padding="18,8"/>
-                      </StackPanel>
-                    </StackPanel>
-                  </Grid>
-                </Border>
+                <TextBlock Text="Make Quillion yours: style, colours, layout and cursor effects. Changes apply instantly." Style="{StaticResource Sub}" Margin="0,4,0,22"/>
 
                 <!-- look -->
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
@@ -1973,7 +2031,7 @@
                   <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                      <TextBlock Text="🔍 App size" FontSize="14" FontWeight="SemiBold"/>
+                      <TextBlock Text="App size" FontSize="14" FontWeight="SemiBold"/>
                       <TextBlock Text="Make everything in Quillion smaller or bigger. Also with Ctrl and + or -, or Ctrl and the mouse wheel." Style="{StaticResource Small}" Margin="0,3,20,0" TextWrapping="Wrap"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -1990,8 +2048,8 @@
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                       <StackPanel>
-                        <TextBlock Text="⚡ Smoothness &amp; RAM" FontSize="14" FontWeight="SemiBold"/>
-                        <TextBlock Text="How much RAM Quillion may use. More RAM makes everything smoother - up to 1 GB for the smoothest Quillion." Style="{StaticResource Small}" Margin="0,3,20,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="Smoothness &amp; RAM" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="How much RAM Quillion may use. More RAM makes everything smoother. Up to 1 GB for the smoothest Quillion." Style="{StaticResource Small}" Margin="0,3,20,0" TextWrapping="Wrap"/>
                       </StackPanel>
                       <TextBlock Grid.Column="1" x:Name="RamBudgetValue" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center"/>
                     </Grid>
@@ -2017,7 +2075,7 @@
             <ScrollViewer x:Name="PageSupport" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">
                 <TextBlock Text="Support" Style="{StaticResource H1}"/>
-                <TextBlock Text="Stuck, found a bug or got an idea? The Quillion community on Discord is where you get help - from the team and from other players." Style="{StaticResource Sub}" Margin="0,4,0,22"/>
+                <TextBlock Text="Stuck, found a bug or got an idea? The Quillion community on Discord is where you get help, from the team and from other players." Style="{StaticResource Sub}" Margin="0,4,0,22"/>
 
                 <Border Style="{StaticResource Hero}" Margin="0,0,0,16">
                   <Grid>
@@ -2027,7 +2085,7 @@
                       <TextBlock Text="&#xE8BD;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="42" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
                     <StackPanel Grid.Column="1" Margin="26,0,4,0" VerticalAlignment="Center">
-                      <TextBlock Text="QUILLION COMMUNITY" Style="{StaticResource Kicker}"/>
+                      <TextBlock Text="Community" Style="{StaticResource Kicker}"/>
                       <TextBlock Text="Join the Discord server" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource HeroText}" FontFamily="{DynamicResource HeadFont}" Margin="0,4,0,0"/>
                       <TextBlock Text="Free to join. Ask questions, report bugs, vote on ideas and be the first to know about new versions." FontSize="13.5" Foreground="{DynamicResource HeroSub}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                       <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
@@ -2046,7 +2104,7 @@
                       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="#" FontWeight="Bold" Foreground="{DynamicResource AccentText}" Width="16"/>
                         <TextBlock Text="help" FontWeight="SemiBold" Foreground="{DynamicResource Text}" Width="112"/>
-                        <TextBlock Text="Answers to the most common problems - check here first." Style="{StaticResource Small}" TextWrapping="Wrap" MaxWidth="460"/>
+                        <TextBlock Text="Answers to the most common problems. Check here first." Style="{StaticResource Small}" TextWrapping="Wrap" MaxWidth="460"/>
                       </StackPanel>
                       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="#" FontWeight="Bold" Foreground="{DynamicResource AccentText}" Width="16"/>
@@ -2061,7 +2119,7 @@
                       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="#" FontWeight="Bold" Foreground="{DynamicResource AccentText}" Width="16"/>
                         <TextBlock Text="downloads" FontWeight="SemiBold" Foreground="{DynamicResource Text}" Width="112"/>
-                        <TextBlock Text="The newest version - the only place to download it, besides GitHub." Style="{StaticResource Small}" TextWrapping="Wrap" MaxWidth="460"/>
+                        <TextBlock Text="The newest version, the only place to download it, besides GitHub." Style="{StaticResource Small}" TextWrapping="Wrap" MaxWidth="460"/>
                       </StackPanel>
                       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <TextBlock Text="#" FontWeight="Bold" Foreground="{DynamicResource AccentText}" Width="16"/>
@@ -2086,7 +2144,7 @@
                     <TextBlock Text="Asking for help? Add this and you get an answer faster" Style="{StaticResource CardTitle}"/>
                     <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="19"
                                Text="- Your Quillion version (bottom right in this window)&#10;- Your Windows version, and laptop or PC&#10;- What you did, what happened and what you expected&#10;- A screenshot if you can"/>
-                    <Button x:Name="BtnSupportCopyInfo" Style="{StaticResource Ghost}" Content="Copy my system info" HorizontalAlignment="Left" Margin="0,12,0,0" ToolTip="Copies your Quillion and Windows version - paste it in your message"/>
+                    <Button x:Name="BtnSupportCopyInfo" Style="{StaticResource Ghost}" Content="Copy my system info" HorizontalAlignment="Left" Margin="0,12,0,0" ToolTip="Copies your Quillion and Windows version, paste it in your message"/>
                   </StackPanel>
                 </Border>
 
@@ -2106,7 +2164,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,12,0">
                       <TextBlock Text="Check for updates" FontSize="14" FontWeight="SemiBold"/>
-                      <TextBlock Text="Once a day Quillion reads the newest version number from GitHub - nothing about you is sent. A new version shows an Update button at the bottom right." Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                      <TextBlock Text="Once a day Quillion reads the newest version number from GitHub. Nothing about you is sent. A new version shows an Update button at the bottom right." Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                       <TextBlock x:Name="UpdateState" Text="" Style="{StaticResource Small}" Margin="0,6,0,0" Foreground="{DynamicResource AccentText}"/>
                     </StackPanel>
                     <Button Grid.Column="1" x:Name="BtnUpdateCheck" Style="{StaticResource Ghost}" Content="Check now" VerticalAlignment="Center" Margin="0,0,12,0"/>
@@ -2114,14 +2172,30 @@
                   </Grid>
                 </Border>
 
+                <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="18,14">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,12,0">
+                      <TextBlock Text="Team panel" FontSize="14" FontWeight="SemiBold"/>
+                      <TextBlock Text="Only for the Owner and Moderators of our Discord server. You need a code from the admin channel." Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" x:Name="BtnSupportTeam" Style="{StaticResource Ghost}" Content="Open" VerticalAlignment="Center"/>
+                  </Grid>
+                </Border>
+
                 <Border Style="{StaticResource Card}" Margin="0,12,0,0">
                   <StackPanel>
                     <TextBlock Text="Stay safe" Style="{StaticResource CardTitle}"/>
                     <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="19"
-                               Text="- The Quillion team will never DM you a download - only get Quillion from #downloads or GitHub.&#10;- Nobody from the team will ever ask for your password, a code or your account.&#10;- Got a weird DM? Don't click it - report it in the server."/>
+                               Text="- The Quillion team will never DM you a download. Only get Quillion from #downloads or GitHub.&#10;- Nobody from the team will ever ask for your password, a code or your account.&#10;- Got a weird DM? Don't click it. Report it in the server."/>
                   </StackPanel>
                 </Border>
               </StackPanel>
+            </ScrollViewer>
+
+            <!-- ============ TEAM (built in Team.cs, empty until you open it) ============ -->
+            <ScrollViewer x:Name="PageTeam" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+              <StackPanel x:Name="TeamRoot" Margin="36,0,36,28"/>
             </ScrollViewer>
           </Grid>
 

@@ -81,7 +81,7 @@ namespace Pulse
                     updateBusy = false;
                     if (tag == null)
                     {
-                        E<TextBlock>("UpdateState").Text = "Could not reach GitHub" + (manual ? " - check your internet." : ".");
+                        E<TextBlock>("UpdateState").Text = "Could not reach GitHub" + (manual ? ", check your internet." : ".");
                         if (manual && error != null) Log("Update check failed: " + error, "warn");
                         return;
                     }
@@ -101,7 +101,7 @@ namespace Pulse
         {
             long dl;
             if (long.TryParse(Settings.Get("downloads"), out dl) && dl > 0)
-                E<TextBlock>("SupportDownloads").Text = "⬇️  Quillion has been downloaded " + dl.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-US")) + " times - thank you!";
+                E<TextBlock>("SupportDownloads").Text = "Quillion has been downloaded " + dl.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-US")) + " times. Thank you.";
             string tag = Settings.Get("updateTag");
             var pill = E<Button>("UpdatePill");
             if (tag != null && IsNewer(tag))
@@ -109,7 +109,7 @@ namespace Pulse
                 updateUrl = Settings.Get("updateUrl") ?? "https://github.com/rhenoboy/quillion/releases/latest";
                 pill.Content = "Update to v" + tag;
                 pill.Visibility = Visibility.Visible;
-                E<TextBlock>("UpdateState").Text = "Quillion v" + tag + " is out - click Update at the bottom right.";
+                E<TextBlock>("UpdateState").Text = "Quillion v" + tag + " is out. Click Update at the bottom right.";
                 if (Settings.Get("updateToldTag") != tag) { Settings.Set("updateToldTag", tag); Log("Quillion v" + tag + " is out - click Update at the bottom right.", "ok"); }
                 AskToUpdate(tag);
             }
