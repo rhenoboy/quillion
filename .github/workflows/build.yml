@@ -1,6 +1,7 @@
 # Builds Quillion for Windows (from app/) and Android (from android/) on fresh GitHub machines and signs a
 # build provenance attestation for both, so anyone can verify a download came from this exact code.
-# A pushed tag like v2.5.0 also publishes a release with both files and posts it in Discord.
+# A pushed tag like v2.5.0 also makes a release with both files: two days for the Beta testers, then for everyone (beta.yml).
+# In a hurry, for example with a bad bug? Put <!-- no beta --> in app/RELEASE_NOTES.md and it is public at once.
 name: Build Quillion
 
 on:
@@ -12,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
   id-token: write
   attestations: write
 
@@ -31,9 +33,12 @@ jobs:
           subject-path: |
             Quillion.exe
             Quillion Setup.exe
+      # everyone with a GitHub account can download these files, so only for a release, and the last step deletes them again
       - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
         with:
           name: quillion-windows
+          retention-days: 1
           path: |
             Quillion.exe
             Quillion Setup.exe
@@ -62,9 +67,10 @@ jobs:
         with:
           subject-path: Quillion.apk
       - uses: actions/upload-artifact@v4
-        if: env.HAS_KEY == 'true'
+        if: env.HAS_KEY == 'true' && startsWith(github.ref, 'refs/tags/v')
         with:
           name: quillion-android
+          retention-days: 1
           path: Quillion.apk
 
   release:
@@ -77,25 +83,45 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Publish the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          files=("dist/Quillion Setup.exe")
-          [ -f dist/Quillion.apk ] && files+=("dist/Quillion.apk")
-          gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "Quillion $GITHUB_REF_NAME" --notes-file app/RELEASE_NOTES.md
-      - name: Read the release notes
-        id: notes
-        run: grep -q '<!-- silent -->' app/RELEASE_NOTES.md && echo "text=silent" >> "$GITHUB_OUTPUT" || echo "text=announce" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Beta first, or public at once?
+        id: how
+        run: |
+          grep -q '<!-- no beta -->' app/RELEASE_NOTES.md && echo "beta=no" >> "$GITHUB_OUTPUT" || echo "beta=yes" >> "$GITHUB_OUTPUT"
+          grep -q '<!-- silent -->' app/RELEASE_NOTES.md && echo "text=silent" >> "$GITHUB_OUTPUT" || echo "text=announce" >> "$GITHUB_OUTPUT"
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BETA: ${{ steps.how.outputs.beta }}
+        run: |
+          files=("dist/Quillion Setup.exe")
+          [ -f dist/Quillion.apk ] && files+=("dist/Quillion.apk")
+          if [ "$BETA" = yes ]; then
+            node discord/beta.mjs mark app/RELEASE_NOTES.md
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --draft --verify-tag --title "Quillion $GITHUB_REF_NAME" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "Quillion $GITHUB_REF_NAME" --notes-file app/RELEASE_NOTES.md
+          fi
+      - name: Give it to the Beta testers
+        if: steps.how.outputs.beta == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        run: node discord/beta.mjs post
       # a release with <!-- silent --> in its notes is not announced in Discord (apps still find it as an update)
       - name: Post the release in Discord
-        if: ${{ !contains(steps.notes.outputs.text, 'silent') }}
+        if: steps.how.outputs.beta == 'no' && steps.how.outputs.text != 'silent'
         env:
           GH_TOKEN: ${{ github.token }}
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
         run: |
           gh api "repos/${{ github.repository }}/releases/tags/$GITHUB_REF_NAME" | jq '{release: .}' > event.json
           GITHUB_EVENT_PATH=event.json node discord/release.mjs
+      - name: Delete the build files of this run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in $(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq '.artifacts[].id'); do gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id"; done

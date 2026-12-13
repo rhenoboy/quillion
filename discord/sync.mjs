@@ -120,6 +120,20 @@ await ensureChannel('website', '🌐｜website', /info|start here/i, 'Our websit
 // 0m. #tiktok: every new Quillion TikTok (posted from the admin panel), read-only
 await ensureChannel('tiktok', '📱｜tiktok', /info|start here/i, 'Every new Quillion TikTok - follow us: https://www.tiktok.com/@quillion_optemizer');
 
+// 0o. #beta-testers: private. New versions are here two days before everyone gets them (discord/beta.mjs)
+if (!ctx.guild.roles.some((r) => /beta tester/i.test(r.name))) {
+  await api('POST', `/guilds/${ctx.guild.id}/roles`, { name: '🧪 | Beta tester', color: 0x35d07f, hoist: false, mentionable: false, permissions: '0' });
+  console.log('Made the Beta tester role.'); ctx = await context();
+}
+if (!ctx.ch['beta-testers']) {
+  const all = await api('GET', `/guilds/${ctx.guild.id}/channels`), cat = all.find((c) => c.type === 4 && /\| QUILLION/.test(c.name)), can = String(0x400 | 0x800 | 0x10000 | 0x8000 | 0x4000 | 0x40);
+  await api('POST', `/guilds/${ctx.guild.id}/channels`, {
+    name: '🧪｜beta-testers', type: 0, parent_id: cat ? cat.id : undefined, topic: 'Only for Beta testers: new versions two days early, for Windows and Android.',
+    permission_overwrites: [{ id: ctx.guild.id, type: 0, allow: '0', deny: '1024' }, ...ctx.guild.roles.filter((r) => /beta tester|owner|moderator/i.test(r.name)).map((r) => ({ id: r.id, type: 0, allow: can, deny: '0' })), ...(ctx.role ? [{ id: ctx.role.id, type: 0, allow: String(Number(can) | 0x2000), deny: '0' }] : [])],
+  });
+  console.log('Made the #beta-testers channel.'); ctx = await context();
+}
+
 // 0i. download counter: a read-only text channel whose name is the total ("⬇️｜downloads-123"), kept up to date by the Worker.
 // (A locked voice channel can't be an onboarding default, so new members would not see it.)
 {

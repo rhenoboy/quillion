@@ -1,0 +1,40 @@
+# A new version is two days only for the Beta testers (see discord/beta.mjs). This looks every 15 minutes if the time is
+# over, and then makes the release public and posts it in Discord. GitHub sometimes starts a timer late, so it can be a bit later.
+# In a hurry? Actions > Beta to everyone > Run workflow > tick "now".
+name: Beta to everyone
+
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+  workflow_dispatch:
+    inputs:
+      now:
+        description: 'Do not wait, release the beta now'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: beta
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+      NOW: ${{ inputs.now && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - id: beta
+        run: node discord/beta.mjs publish
+      # a release with <!-- silent --> in its notes is not announced in Discord
+      - name: Post the release in Discord
+        if: steps.beta.outputs.out == 'yes'
+        run: |
+          if grep -q '<!-- silent -->' event.json; then echo "Silent release."; else GITHUB_EVENT_PATH=event.json node discord/release.mjs; fi

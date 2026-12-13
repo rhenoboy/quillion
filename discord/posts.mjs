@@ -108,6 +108,12 @@ export function infoPosts({ L, REPO, REPO_URL }) {
       '### 📋 What we look for', 'A friendly and active server that follows the Discord rules and shares Quillion too.',
     ]), [], [row(btn('tk:open:partner', 'Become a partner', '🤝', 3))]],
 
+    ['beta-testers', card('downloads', '🧪 Beta testers', [
+      'You get every new version **two days before everyone else**, for Windows and Android.', '',
+      '### 🔍 How it works', '**1.** A new beta is posted here, with a timer', '**2.** Download it and use it like you always do', '**3.** Something wrong? Tell us here, with your Windows or Android version', '**4.** When the timer is done, it comes out for everyone by itself', '',
+      'A beta can still have bugs. Please do not share the files.',
+    ]), []],
+
     ['setups', card('setups', '📸 Show your setup', ['Post a photo of your laptop, PC or desk.', '', '**Tell us:**', '**1.** What do you play on it?', '**2.** What is your FPS before and after Quillion?', '**3.** Which Quillion look do you use?']), []],
 
     ['dont-type-here', card('trap', '🚫 Do not type here', [
@@ -120,7 +126,7 @@ export function infoPosts({ L, REPO, REPO_URL }) {
 export const LAYOUT = [
   ['⚡ | START HERE', /info|start here/i, ['welcome', 'rules', 'roles', 'new-members']],
   ['📢 | NEWS', /\| NEWS/, ['announcements', 'changelog', ['giveaways', '🎁｜giveaways'], ['tiktok', '🎬｜tiktok']]],
-  ['📦 | QUILLION', /\| QUILLION/, ['downloads', 'website', 'is-it-safe', 'open-source']],
+  ['📦 | QUILLION', /\| QUILLION/, ['downloads', 'beta-testers', 'website', 'is-it-safe', 'open-source']],
   ['🛟 | SUPPORT', /\| SUPPORT/, ['help', 'tickets', 'bug-reports']],
   ['💬 | COMMUNITY', /\| COMMUNITY/, ['general', 'setups', 'ideas', 'boosters']],
   ['🤝 | PARTNERS', /\| PARTNERS/, ['partners', ['partner-chat', '🔐｜partner-chat']]],
