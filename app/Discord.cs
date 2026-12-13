@@ -255,6 +255,7 @@ namespace Pulse
 
         void DiscordUi()
         {
+            PresenceUi();
             bool running = Discord.Running;
             bool saver = Settings.Get("discordRam") != "0";
             E<TextBlock>("DiscordKicker").Text = running ? "Discord is running" : "Discord is off";

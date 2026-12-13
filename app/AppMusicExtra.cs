@@ -39,7 +39,7 @@ namespace Pulse
             E<Button>("BtnMusicLiked").Click += (s, e) => MusicOpen("spotify:collection:tracks", "Liked Songs");
             E<Button>("BtnMusicLibrary").Click += (s, e) => MusicOpen("spotify:collection:playlists", "your playlists");
             MusicToggle("MusicRamToggle", "musicRam", true, on => { if (on) MusicSaveSpotifyRam(true); });
-            MusicToggle("OvMusic", "ovMusic", true, on => MusicPushOverlay());
+            MusicToggle("OvMusic", "ovMusic", true, on => { MusicPushOverlay(); OvPartsUpdate(); });
             MusicHistoryLoad();
             MusicHistoryRender();
         }
@@ -81,7 +81,7 @@ namespace Pulse
         void MusicPushOverlay()
         {
             if (overlay == null) return;
-            bool show = Settings.Get("ovMusic") != "0" && (musicSes != null || musicTitleSong != null) && musicPlaying && !string.IsNullOrEmpty(musicNowTitle);
+            bool show = Settings.Get("ovMusic") != "0" && OvAt("Music") == "" && MusicToShow;
             overlay.SetMusic(musicCoverImg, show ? musicNowTitle : null, musicNowArtist);
         }
 

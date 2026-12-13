@@ -197,7 +197,7 @@ namespace Pulse
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
         readonly TextBlock fps, unit, frame, stats, game;
-        readonly StackPanel statsRow;
+        readonly StackPanel statsRow, fpsRow, mainRow;
         readonly Border accentBar, frameBorder;
         readonly System.Windows.Shapes.Ellipse avatar;
         readonly Border musicRow, musicCover;
@@ -248,7 +248,7 @@ namespace Pulse
             fps = new TextBlock { Text = "--", FontSize = 26, FontWeight = FontWeights.Bold, Foreground = B("#3DDC84"), FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI") };
             unit = new TextBlock { Text = "FPS", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = B("#AEB3C2"), Margin = new Thickness(5, 0, 0, 5), VerticalAlignment = VerticalAlignment.Bottom };
             frame = new TextBlock { Text = "", FontSize = 11, Foreground = B("#7F8699"), Margin = new Thickness(10, 0, 0, 5), VerticalAlignment = VerticalAlignment.Bottom };
-            var top = new StackPanel { Orientation = Orientation.Horizontal };
+            var top = fpsRow = new StackPanel { Orientation = Orientation.Horizontal };
             top.Children.Add(fps); top.Children.Add(unit); top.Children.Add(frame);
             stats = new TextBlock { FontSize = 11, Foreground = B("#C9CDD8") };
             statsRow = new StackPanel { Margin = new Thickness(0, 1, 0, 0) };
@@ -258,7 +258,7 @@ namespace Pulse
             stack.Children.Add(top); stack.Children.Add(statsRow); stack.Children.Add(game);
             accentBar = new Border { Width = 3, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 2, 10, 2), Background = B("#FF2E4D") };
             avatar = new System.Windows.Shapes.Ellipse { Width = 34, Height = 34, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed, StrokeThickness = 1.5 };
-            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            var row = mainRow = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(accentBar); row.Children.Add(avatar); row.Children.Add(stack);
 
             // now playing (Spotify): small cover + song + artist
@@ -303,12 +303,21 @@ namespace Pulse
             game.Visibility = string.IsNullOrEmpty(game.Text) ? Visibility.Collapsed : Visibility.Visible;
         }
 
-        public void Place(string corner)
+        /// A window for one part: "Music" or "Stats" (see OverlayParts.cs).
+        public void Only(string part)
+        {
+            Title = "Quillion " + part;
+            if (part == "Music") { mainRow.Visibility = Visibility.Collapsed; musicRow.Margin = new Thickness(2, 1, 0, 1); musicRow.Padding = new Thickness(0); musicRow.BorderThickness = new Thickness(0); }
+            else { fpsRow.Visibility = Visibility.Collapsed; stats.FontSize = 13; }
+        }
+
+        public void Place(string corner) { Place(corner, 0); }
+        public void Place(string corner, double offset)
         {
             UpdateLayout();
             double w = ActualWidth, h = ActualHeight, sw = SystemParameters.PrimaryScreenWidth, sh = SystemParameters.PrimaryScreenHeight;
             Left = corner.EndsWith("Left") ? 14 : sw - w - 14;
-            Top = corner.StartsWith("Top") ? 14 : sh - h - 14;
+            Top = corner.StartsWith("Top") ? 14 + offset : sh - h - 14 - offset;
         }
 
         public void KeepOnTop()

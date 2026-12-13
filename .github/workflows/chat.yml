@@ -32,3 +32,7 @@ jobs:
             cat deploy.txt; echo "::error::Cloudflare: $(grep -iE 'error|authentication' deploy.txt | head -4 | tr '\n' ' ' | cut -c1-800)"; exit 1
           fi
           node -e "process.stdout.write(require('crypto').createHmac('sha256', process.env.DISCORD_TOKEN.trim()).update('quillion chat v1').digest('base64url'))" | npx --yes wrangler@4 secret put CHAT_KEY > /dev/null && echo "Chat key saved as a Worker secret."
+      - name: Try the live chat
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        run: node chat/check.mjs "$(grep -o '[a-zA-Z0-9.-]*\.workers\.dev' chat/deploy.txt | head -1)"

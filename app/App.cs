@@ -26,8 +26,8 @@ using IOPath = System.IO.Path;
 [assembly: AssemblyCompany("Quillion contributors")]
 [assembly: AssemblyProduct("Quillion")]
 [assembly: AssemblyCopyright("Copyright (c) The Quillion contributors - MIT license")]
-[assembly: AssemblyVersion("3.0.0.0")]
-[assembly: AssemblyFileVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyFileVersion("3.1.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace Pulse
@@ -35,9 +35,9 @@ namespace Pulse
     public partial class PulseApp
     {
         const string AppName = "Quillion";
-        const string Version = "3.0.0";
+        const string Version = "3.1.0";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Lyrics", "Launcher", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Profile", "Support", "Team" };
+        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Lyrics", "Launcher", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
 
         // game overlay
         OverlayWindow overlay;
@@ -97,6 +97,7 @@ namespace Pulse
                 return 0;
             }
             if (args.Length > 0 && args[0] == "--fpstest") return FpsTest(args.Length > 1 ? args[1] : ".");
+            if (args.Length > 2 && args[0] == "--presencetest") return Presence.Test(args[1], int.Parse(args[2]));
             if (args.Length > 0 && args[0] == "--avatartest") return AvatarTest(args.Length > 1 ? args[1] : ".");
             if (args.Length > 1 && args[0] == "--spotpath") { File.WriteAllText(args[1], "exe=" + Spotify.Exe + " other=" + DeskUser.IsOther + " sid=" + DeskUser.Sid + " profile=" + DeskUser.Profile + " temp=" + DeskUser.Temp + " startup=" + DeskUser.StartupFolder); return 0; }
             if (args.Length > 1 && args[0] == "--disctest")
@@ -116,7 +117,7 @@ namespace Pulse
                 return 0;
             }
             Mutex mutex = null;
-            bool test = args.Length > 0 && (args[0] == "--selftest" || args[0] == "--teamtest" || args[0] == "--profiletest" || args[0] == "--ramtest" || args[0] == "--stresstest");
+            bool test = args.Length > 0 && (args[0] == "--selftest" || args[0] == "--teamtest" || args[0] == "--profiletest" || args[0] == "--chattest" || args[0] == "--ramtest" || args[0] == "--stresstest");
             if (!test)
             {
                 bool created;
@@ -208,9 +209,9 @@ namespace Pulse
 
         int Run(string[] args)
         {
-            AppDomain.CurrentDomain.ProcessExit += (s, e) => FpsMonitor.Stop();
-            bool teamTest = args.Length > 2 && args[0] == "--teamtest", profileTest = args.Length > 1 && args[0] == "--profiletest";
-            selfTest = args.Length > 0 && args[0] == "--selftest" || teamTest || profileTest;
+            AppDomain.CurrentDomain.ProcessExit += (s, e) => FpsMonitor.Stop(); // Discord removes Playing Quillion by itself when Quillion closes
+            bool teamTest = args.Length > 2 && args[0] == "--teamtest", profileTest = args.Length > 1 && args[0] == "--profiletest", chatTest = args.Length > 3 && args[0] == "--chattest";
+            selfTest = args.Length > 0 && args[0] == "--selftest" || teamTest || profileTest || chatTest;
             if (selfTest && args.Length > 1) shotDir = args[1];
             isAdmin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
             modernStandby = Native.IsModernStandby();
@@ -256,7 +257,7 @@ namespace Pulse
             tweaks = Catalog.BuildTweaks();
             cleanTargets = Catalog.BuildCleanTargets();
             tools = Catalog.BuildTools();
-            Avatar.Dir = profileTest ? args[1] : logDir;
+            Avatar.Dir = profileTest || chatTest ? args[1] : logDir;
             ApplyLook();
             WireUp();
             ApplyLayout();
@@ -264,6 +265,7 @@ namespace Pulse
             LoadAvatarUi();
 
             if (profileTest) { ProfileTest(args[1]); return 0; }
+            if (chatTest) { ChatTest(args[1], args[2], args[3]); return 0; }
             if (teamTest) { TeamTest(args[1], args[2]); return 0; }
             if (selfTest) { RunSelfTest(); return 0; }
 
@@ -424,6 +426,8 @@ namespace Pulse
             WireSettings();
             WireMusic();
             WireDiscord();
+            WirePresence();
+            WireChat();
             WireSupport();
             WireTeam();
             WireCrosshair();
@@ -464,10 +468,12 @@ namespace Pulse
                 if (!string.IsNullOrEmpty(Settings.Get("gbPrevOverlay"))) RestoreBoost(false);
                 FpsMonitor.Stop();
                 if (overlay != null) overlay.Close();
+                OvPartsClose();
                 try { UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(win).Handle, HotkeyId); } catch { }
                 try { UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(win).Handle, HotkeyId + 1); } catch { }
                 try { UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(win).Handle, HotkeyId + 2); LyricsHide(); } catch { }
                 if (crosshair != null) crosshair.Close();
+                ChatHotkey(false); ChatPopClose(); ChatNewsClose(); if (chat != null) chat.Stop();
                 if (resBoosted || Settings.Get("resActive") == "1") { Screen.Restore(); Settings.Set("resActive", null); }
             };
             win.SourceInitialized += (s, e) =>
@@ -485,6 +491,7 @@ namespace Pulse
                     if (msg == 0x0312 && wp.ToInt32() == HotkeyId) { SetOverlay(overlay == null || !overlay.IsVisible); handled = true; }
                     if (msg == 0x0312 && wp.ToInt32() == HotkeyId + 1) { CrosshairHotkey(); handled = true; }
                     if (msg == 0x0312 && wp.ToInt32() == HotkeyId + 2) { LyricsHotkey(); handled = true; }
+                    if (msg == 0x0312 && wp.ToInt32() == HotkeyId + 3) { ChatPopToggle(); handled = true; }
                     if (msg == ExitMsg && msg != 0) { handled = true; win.Dispatcher.BeginInvoke(new Action(() => win.Close())); }
                     if (msg == ShowMeMsg && msg != 0)
                     {
@@ -506,7 +513,8 @@ namespace Pulse
             }
             var ovStats = E<ToggleButton>("OvStats");
             ovStats.IsChecked = Settings.Get("ovStats") != "0";
-            ovStats.Click += (s, e) => Settings.Set("ovStats", ovStats.IsChecked == true ? "1" : "0");
+            ovStats.Click += (s, e) => { Settings.Set("ovStats", ovStats.IsChecked == true ? "1" : "0"); OvPartsUpdate(); };
+            WireOverlayParts();
             var ovFrame = E<ToggleButton>("OvFrame");
             ovFrame.IsChecked = Settings.Get("ovFrame") == "1";
             ovFrame.Click += (s, e) => Settings.Set("ovFrame", ovFrame.IsChecked == true ? "1" : "0");
@@ -556,7 +564,10 @@ namespace Pulse
             SetHover(null);
             if (curPage == "Team" && name != "Team") TeamLeave();
             if (curPage == "Profile" && name != "Profile") ProfileLeave();
+            bool leftChat = curPage == "Chat" && name != "Chat";
+            if (leftChat) ChatLeave();
             SyncNav(name);
+            if (leftChat) ChatNav();
             ReleaseWaiting();
             if (Budget.CacheAlways) CachePage(name);
             AnimatePage(E<FrameworkElement>("Page" + name));
@@ -566,6 +577,7 @@ namespace Pulse
             if (name == "Settings") BuildSettingsLists();
             if (name == "Team") ShowTeam();
             if (name == "Profile") ShowProfile();
+            if (name == "Chat") ShowChat();
             if (name == "Crosshair") { BuildXhProfiles(); BuildXhScreens(); }
             if (name == "Launcher" && lnItems == null) ScanApps();
             if (name == "Planner") { BuildPlanDays(); RenderPlanner(); }
@@ -643,9 +655,11 @@ namespace Pulse
 
             if (!isAdmin) E<TextBlock>("OvStatus").Text = "FPS counting needs administrator rights (Windows rule). Use 'Restart as admin' in the sidebar.";
             if (Settings.Get("overlay") == "1" && !selfTest) SetOverlay(true);
+            if (!selfTest) OvPartsUpdate();
             StartGameWatcher();
             StartMusic();
             StartAwake();
+            StartChat();
             BuildSettingsLists();
             win.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(OfferNewLook));
 
@@ -1011,7 +1025,7 @@ namespace Pulse
                 if (!isAdmin) E<TextBlock>("OvStatus").Text = "FPS needs administrator rights. Click 'Restart as admin' in the menu. CPU/RAM still work.";
                 else if (!FpsMonitor.Running && !FpsMonitor.Start()) { E<TextBlock>("OvStatus").Text = "Could not start FPS capture: " + FpsMonitor.LastError; Log("FPS capture failed: " + FpsMonitor.LastError, "warn"); }
                 if (overlay == null) { overlay = new OverlayWindow(); overlay.SetLook(Theme.Acc1, avatarImg, Settings.Get("ovAvatar") == "1"); }
-                overlay.UpdateView(0, null, 0, 0, Settings.Get("ovStats") != "0", false, "Waiting for a game...");
+                overlay.UpdateView(0, null, 0, 0, Settings.Get("ovStats") != "0" && OvAt("Stats") == "", false, "Waiting for a game...");
                 overlay.Show();
                 overlay.Place(OverlayCorner);
                 if (ovTimer == null)
@@ -1053,11 +1067,11 @@ namespace Pulse
                 procNames[pid] = name;
             }
             bool self = pid == selfPid;
-            double cpu = Native.CpuUsage();
+            double cpu = ovCpu = Native.CpuUsage();
             var m = Native.Memory();
             double ram = m.ullTotalPhys > 0 ? (m.ullTotalPhys - m.ullAvailPhys) * 100.0 / m.ullTotalPhys : 0;
             string note = !isAdmin ? "FPS needs admin" : fps < 1 ? (self ? "Switch to your game" : "Waiting for a game...") : null;
-            overlay.UpdateView(fps, fps >= 1 ? name : null, cpu, ram, Settings.Get("ovStats") != "0", Settings.Get("ovFrame") == "1", note);
+            overlay.UpdateView(fps, fps >= 1 ? name : null, cpu, ram, Settings.Get("ovStats") != "0" && OvAt("Stats") == "", Settings.Get("ovFrame") == "1", note);
             overlay.Place(OverlayCorner);
             overlay.KeepOnTop();
 

@@ -1,4 +1,4 @@
-// Quillion - navigation: 6 main categories, each with its own sub-tabs (a sliding pill shows where you are).
+// Quillion - navigation: 8 main categories, each with its own sub-tabs (a sliding pill shows where you are).
 // To add a page: add its ScrollViewer "Page<Name>" + hidden "Nav<Name>" in main.xaml, then one line in Groups and Tabs below.
 using System;
 using System.Collections.Generic;
@@ -21,7 +21,9 @@ namespace Pulse
             new[] { "Gaming", "Game", "Overlay", "Crosshair", "Lyrics" },
             new[] { "Apps", "Launcher", "Planner", "Music", "Discord" },
             new[] { "Tools", "Tools", "Activity" },
-            new[] { "Settings", "Settings", "Profile", "Support", "Team" },
+            new[] { "Chat", "Chat" },
+            new[] { "Profile", "Profile" },
+            new[] { "Settings", "Settings", "Support", "Team" },
         };
         /// Sub-tab label + icon per page.
         static readonly Dictionary<string, string[]> Tabs = new Dictionary<string, string[]>

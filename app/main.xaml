@@ -680,6 +680,8 @@
                 <RadioButton x:Name="GrpApps" Style="{StaticResource Nav}" Tag="&#xE8A9;" Content="Apps"/>
                 <RadioButton x:Name="GrpTools" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Tools"/>
                 <TextBlock x:Name="MenuLabel2" Text="App" FontSize="12" Foreground="{DynamicResource Muted}" Margin="30,10,0,6"/>
+                <RadioButton x:Name="GrpChat" Style="{StaticResource Nav}" Tag="&#xE8F2;" Content="Chat" Visibility="Collapsed"/>
+                <RadioButton x:Name="GrpProfile" Style="{StaticResource Nav}" Tag="&#xE77B;" Content="Profile"/>
                 <RadioButton x:Name="GrpSettings" Style="{StaticResource Nav}" Tag="&#xE713;" Content="Settings"/>
                 <!-- one hidden switch per page: everything that opens a page (links, tests) still uses these -->
                 <StackPanel Visibility="Collapsed">
@@ -700,6 +702,7 @@
                   <RadioButton x:Name="NavTools" GroupName="pages"/>
                   <RadioButton x:Name="NavActivity" GroupName="pages"/>
                   <RadioButton x:Name="NavSettings" GroupName="pages"/>
+                  <RadioButton x:Name="NavChat" GroupName="pages"/>
                   <RadioButton x:Name="NavProfile" GroupName="pages"/>
                   <RadioButton x:Name="NavSupport" GroupName="pages"/>
                   <RadioButton x:Name="NavTeam" GroupName="pages"/>
@@ -1178,6 +1181,13 @@
                     </StackPanel>
                     <ToggleButton Grid.Column="1" x:Name="OvFrame" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
                   </Grid>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="18,14">
+                  <StackPanel>
+                    <TextBlock Text="Separate overlays" FontSize="14" FontWeight="SemiBold"/>
+                    <TextBlock Text="Give the music and the CPU and RAM line their own place. They then also work without the FPS counter." Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                    <StackPanel x:Name="OvParts"/>
+                  </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="18,14">
                   <Grid>
@@ -1799,6 +1809,18 @@
                   <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,12,0">
+                      <TextBlock Text="Show Quillion on my Discord profile" FontSize="14" FontWeight="SemiBold"/>
+                      <TextBlock Text="Others see Playing Quillion under your name while Quillion is open, with a button to the website." Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="PresenceState" Text="" Style="{StaticResource Small}" Foreground="{DynamicResource AccentText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ToggleButton Grid.Column="1" x:Name="PresenceToggle" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
+                  </Grid>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="18,14">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,12,0">
                       <TextBlock Text="Discord RAM saver" FontSize="14" FontWeight="SemiBold"/>
                       <TextBlock Text="Gives Discord low memory priority and clears its unused memory every 20 seconds, so your game gets the RAM first. Voice calls and chats keep working. Quillion skips it while you are using the Discord window." Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
@@ -1849,6 +1871,9 @@
               </Border>
             </Grid>
 
+            <!-- ============ CHAT (built in Chat.cs, empty until you open it) ============ -->
+            <Grid x:Name="PageChat" Visibility="Collapsed" Margin="36,0,28,20"/>
+
             <!-- ============ PROFILE (the card and the fields are made in Profile.cs) ============ -->
             <ScrollViewer x:Name="PageProfile" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">
@@ -1883,6 +1908,16 @@
                     </Grid>
                   </Border>
                     <StackPanel x:Name="PfEdit"/>
+                    <Border Style="{StaticResource Card}" Padding="18,14">
+                      <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,12,0">
+                          <TextBlock Text="Friends and chat" FontSize="14" FontWeight="SemiBold"/>
+                          <TextBlock Text="Private messages, also on top of your game. This is a closed test for our Discord team." Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" x:Name="BtnChatOpen" Style="{StaticResource Ghost}" Content="Open chat" VerticalAlignment="Center"/>
+                      </Grid>
+                    </Border>
                   </StackPanel>
                 </Grid>
               </StackPanel>
