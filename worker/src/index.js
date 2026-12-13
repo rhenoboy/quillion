@@ -1162,14 +1162,23 @@ const AI_FOR = {
   partner: ['a short introduction of a partner server', 600], tiktok: ['one or two sentences above a TikTok video', 300],
 };
 const AI_STYLE = { normal: 'Friendly and clear, like a real person talking to a small community.', hype: 'Excited and energetic, but still believable.', short: 'As short as possible. Only what people need to know.' };
+/** One example shows the AI the layout better than rules do. It follows the choices: emojis or not, long or short. */
+function aiExample(v) {
+  const e = v.emoji === false ? (x) => x.replace(/ ?\p{Extended_Pictographic}\uFE0F? ?/gu, '') : (x) => x;
+  const ask = { title: 'crosshair', text: 'we added a crosshair thing, u can change color and size and it works in every game. also startup is faster now. say in general if something is broken' };
+  const out = v.kind !== 'news' ? { title: '', text: e('Pick your own crosshair color and size, and use it in every game 🎯 Quillion also starts faster now.') }
+    : v.style === 'short' ? { title: 'Your own crosshair', text: e('You can now set your own crosshair, in every game 🎯 Quillion also starts faster. Something broken? Tell us in general.') }
+      : { title: v.style === 'hype' ? 'Your crosshair, your rules!' : 'Your own crosshair is here', text: e(`${v.style === 'hype' ? 'Guess what: Quillion now has its own crosshair! 🎯' : 'Quillion now has its own crosshair 🎯'}\n\n- **Color and size:** make it look the way you want\n- **Every game:** it works wherever you play\n- **Faster start:** Quillion also opens quicker than before ⚡\n\nIs something broken? Tell us in general.`) };
+  return [{ role: 'user', content: JSON.stringify(ask) }, { role: 'assistant', content: JSON.stringify(out) }];
+}
 async function panelWrite(env, q) {
   const v = q.v || {}, [what, max] = AI_FOR[v.kind] || [], title = String(v.title || '').trim().slice(0, 200), text = String(v.text || '').trim().slice(0, max || 0);
   if (!what) throw new Error('Unknown request.');
   if (text.length < 3) throw new Error('Write a few words first, then the AI can make it better.');
   if (!env.AI) throw new Error('The AI is not switched on for this bot.');
-  const layout = v.kind === 'news' && v.style !== 'short' ? 'Use Discord markdown where it helps: short paragraphs with an empty line between them, **bold** for the most important words, and a list with "- " when there are three or more separate things.' : 'Plain sentences, no headings and no lists.';
+  const layout = v.kind === 'news' && v.style !== 'short' ? 'Layout for Discord: start with one strong sentence that says the news. Then an empty line. Put two or more separate things in a list, each on its own line that starts with "- " and with the key word in **bold**. Then an empty line and one closing sentence, if the user asks people to do something. Never put everything in one paragraph.' : 'Plain sentences, no headings and no lists.';
   const rules = [
-    `You edit texts for the Discord server of Quillion, a free Windows optimizer for gaming. Rewrite the text of the user as ${what}.`,
+    `You edit texts for the Discord server of Quillion, a free Windows optimizer for gaming. Rewrite the text of the user as ${what}. Do not copy the sentences: say it in your own, better words, with correct spelling, capital letters and punctuation.`,
     'Write in simple English. If the text is in another language, translate it.', AI_STYLE[v.style] || AI_STYLE.normal, layout,
     v.emoji === false ? 'Do not use any emoji.' : 'Use a few emojis that fit what is said, at most one per paragraph or list item.',
     'Only say what the user said. Never add facts, features, dates, numbers, prizes, names, links or promises. Keep every link, name and number exactly as it is.',
@@ -1180,7 +1189,7 @@ async function panelWrite(env, q) {
   let out;
   try {
     out = (await env.AI.run(AI_MODEL, {
-      messages: [{ role: 'system', content: rules }, { role: 'user', content: JSON.stringify({ title, text }) }], temperature: 0.5, max_tokens: 1200,
+      messages: [{ role: 'system', content: rules }, ...aiExample(v), { role: 'user', content: JSON.stringify({ title, text }) }], temperature: 0.6, max_tokens: 1200,
       response_format: { type: 'json_schema', json_schema: { type: 'object', properties: { title: { type: 'string' }, text: { type: 'string' } }, required: ['title', 'text'] } },
     })).response;
     if (typeof out === 'string') out = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));

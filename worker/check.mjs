@@ -7,6 +7,7 @@ const pass = `${body}.${createHmac('sha256', key).update(body).digest('base64url
 const samples = [
   { kind: 'news', style: 'normal', emoji: true, title: 'overlays', text: 'hey guys we make 2 seperate overlays now one for fps and one for music u asked for it. it comes in the next update, tell us in ideas what u want more' },
   { kind: 'news', style: 'short', emoji: false, title: 'nieuwe website', text: 'de website is vernieuwd, hij is sneller en cleaner. kijk op https://quillion-optimizer.pages.dev en zeg wat je ervan vindt' },
+  { kind: 'partner', style: 'hype', emoji: true, title: '', text: 'minecraft server with smp and bedwars, friendly ppl, around 200 members' },
 ];
 for (const v of samples) {
   let d = {};
