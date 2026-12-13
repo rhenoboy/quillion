@@ -542,6 +542,7 @@ namespace Pulse
                     Settings.SetMem("layout", vr[0]); Settings.SetMem("look", vr[1]); Settings.SetMem("accent", vr[2]); ApplyLayout(); ThemeChanged();
                     go("Dashboard"); go("Profile"); Shot("pf_look_" + vr[1]);
                 }
+                if (look0 != null) { var lk = look0.Split(','); Settings.SetMem("look", lk[0]); Settings.SetMem("accent", lk[1]); ThemeChanged(); }
                 // every look, and every single part once: nothing may fail or change the size of the card
                 foreach (var k in new[] { "avatarSrc" }) Settings.SetMem(k, "Custom");
                 if (File.Exists(pic)) { Avatar.SetCustom(pic); LoadAvatarUi(); }
@@ -565,7 +566,6 @@ namespace Pulse
                 var dress = Below(page).OfType<TextBlock>().First(t => t.Text == "Dress it up"); page.ScrollToVerticalOffset(dress.TranslatePoint(new Point(0, 0), (UIElement)page.Content).Y - 20); wait(0.3); Shot("pf_tiles");
                 foreach (var k in new[] { "pfDeco", "pfName", "pfFx", "pfFrame", "pfPlate", "pfColor2" }) Settings.SetMem(k, null); PfDraw(); PfSide();
                 // separate overlays: two parts in one corner stand under each other, and none of them stays behind
-                if (look0 != null) { var lk = look0.Split(','); Settings.SetMem("look", lk[0]); Settings.SetMem("accent", lk[1]); ThemeChanged(); }
                 Action song = () => { musicTitleSong = "x"; musicPlaying = true; musicNowTitle = "Night Drive"; musicNowArtist = "Example Artist"; musicCoverImg = PfLoadBanner(); };
                 foreach (var part in new[] { "Music", "Stats" }) { Settings.SetMem("ov" + part, "1"); Settings.SetMem("ov" + part + "At", "TopLeft"); }
                 song(); OvPartsTick(); wait(1.2); song(); OvPartsTick();
