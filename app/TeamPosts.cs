@@ -238,7 +238,7 @@ namespace Pulse
                 ok("signed in", teamPass != null && team != null); Shot("team_home"); ram("page open");
                 ok("names stay text", says("<b>Test</b>"));
                 click("Boosts"); ok("boosts", says("28 boosts from 2 people")); Shot("team_boosts");
-                click("Downloads"); ok("downloads", says("Quillion 2.7.0")); Shot("team_downloads");
+                click("Downloads"); wait(1); ok("downloads", says("Quillion 2.7.0")); ok("who clicked Download", says("Luna") && says("#downloads") && says("2 clicks")); Shot("team_downloads");
                 click("Online"); wait(1.5); ok("online", says("Playing Fortnite") && teamList.Children.Count == 3); Shot("team_online");
                 click("Members");
                 teamFind.Text = "luna"; wait(0.3); ok("search", teamList.Children.Count == 1); teamFind.Text = ""; wait(0.2);

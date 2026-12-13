@@ -30,11 +30,14 @@ namespace Pulse
         readonly Dictionary<string, ImageSource> teamFaces = new Dictionary<string, ImageSource>();
         int teamRound; // goes up when you leave: late answers are then ignored
         bool teamBusy;
+        List<Dictionary<string, object>> teamClicks; string teamClicksWhy; // who clicked Download in Discord
         DispatcherTimer teamTimer;
         TextBlock teamSay, teamRaidT, teamRaidP;
         ToggleButton teamRaid;
         TextBox teamFind;
-        StackPanel teamTabs, teamList, teamForm, teamSide;
+        StackPanel teamList, teamForm, teamSide;
+        UniformGrid teamTabs; // the four numbers on top
+        Grid teamHead; Border teamJoins; TextBlock teamTitle;
 
         bool TeamSignedIn { get { return teamPass != null || Settings.Get("teamPass") != null; } }
 
@@ -210,9 +213,9 @@ namespace Pulse
         {
             teamRound++;
             teamBusy = false; teamOpen = null; teamWhy = null; team = null; teamOnline = null; teamView = "members";
-            teamFaces.Clear();
+            teamFaces.Clear(); teamClicks = null; teamClicksWhy = null;
             if (teamTimer != null) { teamTimer.Stop(); teamTimer = null; }
-            teamSay = teamRaidT = teamRaidP = null; teamRaid = null; teamFind = null; teamTabs = teamList = teamForm = teamSide = null;
+            teamSay = teamRaidT = teamRaidP = null; teamRaid = null; teamFind = null; teamList = teamForm = teamSide = null; teamTabs = null; teamHead = null; teamJoins = null; teamTitle = null;
             E<StackPanel>("TeamRoot").Children.Clear();
         }
 
@@ -276,37 +279,84 @@ namespace Pulse
             AutomationProperties.SetLiveSetting(teamSay, AutomationLiveSetting.Polite);
             root.Children.Add(teamSay);
 
-            var g = new Grid { Margin = new Thickness(0, 16, 0, 0) };
+            // the numbers on top, the members in the middle, what is going on at the right - like the panel on the website
+            teamTabs = new UniformGrid { Rows = 1, Margin = new Thickness(-6, 16, -6, 0) };
+            root.Children.Add(teamTabs);
+            var g = new Grid { Margin = new Thickness(0, 12, 0, 0) };
             g.ColumnDefinitions.Add(new ColumnDefinition());
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340) });
-            var left = new StackPanel { Margin = new Thickness(0, 0, 36, 0) };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(312) });
+            var left = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
+            teamSide = new StackPanel();
             var right = new StackPanel();
             Grid.SetColumn(right, 1);
             g.Children.Add(left); g.Children.Add(right);
             root.Children.Add(g);
 
-            // left: who
-            teamTabs = new StackPanel { Orientation = Orientation.Horizontal };
-            teamFind = new TextBox { Style = (Style)win.FindResource("Input"), MaxLength = 60, Margin = new Thickness(0, 10, 0, 4) };
+            // middle: who
+            teamFind = new TextBox { Style = (Style)win.FindResource("Input"), MaxLength = 60, Width = 220 };
             AutomationProperties.SetName(teamFind, "Find a member");
             teamFind.TextChanged += (s, e) => { teamOpen = null; TeamPeople(); };
             var hint = TeamText("Find a member", "Small");
-            hint.IsHitTestVisible = false; hint.VerticalAlignment = VerticalAlignment.Center; hint.Margin = new Thickness(12, 6, 0, 0);
+            hint.IsHitTestVisible = false; hint.VerticalAlignment = VerticalAlignment.Center; hint.Margin = new Thickness(12, 0, 0, 0);
             Themed(hint, TextBlock.ForegroundProperty, "Muted");
             teamFind.TextChanged += (s, e) => hint.Visibility = ((TextBox)s).Text == "" ? Visibility.Visible : Visibility.Hidden;
             var find = new Grid(); find.Children.Add(teamFind); find.Children.Add(hint);
+            teamTitle = TeamText("Members", "CardTitle"); teamTitle.VerticalAlignment = VerticalAlignment.Center;
+            teamHead = new Grid();
             teamList = new StackPanel();
-            left.Children.Add(teamTabs); left.Children.Add(find); left.Children.Add(teamList);
+            var people = new StackPanel();
+            people.Children.Add(TwoSides(teamTitle, find)); people.Children.Add(teamHead); people.Children.Add(teamList);
+            teamJoins = TeamCard(new StackPanel());
+            teamJoins.Visibility = Visibility.Collapsed; // until the numbers are in
+            left.Children.Add(teamJoins); left.Children.Add(TeamCard(people));
 
             // right: make a post, raid mode, and what is going on
-            var keys = new UniformGrid { Rows = 1, Margin = new Thickness(-4, 0, -4, 0) };
+            var keys = new UniformGrid { Columns = 2, Margin = new Thickness(-4, 10, -4, 0) };
             keys.Children.Add(TeamKey("News", "key_news.png", TeamNews));
             keys.Children.Add(TeamKey("Giveaway", "key_giveaway.png", TeamGiveaway));
             keys.Children.Add(TeamKey("Partner", "key_partner.png", TeamPartner));
             keys.Children.Add(TeamKey("TikTok", "key_tiktok.png", TeamTikTok));
             teamForm = new StackPanel();
-            teamSide = new StackPanel();
-            right.Children.Add(keys); right.Children.Add(teamForm); right.Children.Add(TeamRaidRow()); right.Children.Add(teamSide);
+            var post = new StackPanel();
+            post.Children.Add(TeamText("New post", "CardTitle")); post.Children.Add(keys); post.Children.Add(teamForm);
+            right.Children.Add(TeamCard(post)); right.Children.Add(TeamCard(TeamRaidRow())); right.Children.Add(teamSide);
+        }
+
+        Border TeamCard(UIElement child) { return new Border { Style = (Style)win.FindResource("Card"), Padding = new Thickness(18, 16, 18, 16), Margin = new Thickness(0, 0, 0, 12), Child = child }; }
+
+        /// Who joined on which day. Only people who are still here: Discord does not tell who left.
+        void TeamJoins()
+        {
+            const int N = 30;
+            var n = new int[N];
+            DateTime today = DateTime.Now.Date;
+            foreach (var p in J.List(team, "people")) { int i = N - 1 - (int)(today - J.Date(J.Num(p, "joined")).Date).TotalDays; if (i >= 0 && i < N) n[i]++; }
+            int most = Math.Max(1, n.Max()), all = n.Sum();
+            string rest = J.Count(all) + " in 30 days, still here" + (all > 0 ? ", up to " + most + " a day" : "");
+            var read = TeamText(rest, "Small");
+            var bars = new UniformGrid { Rows = 1, Height = 120 };
+            for (int i = 0; i < N; i++)
+            {
+                string say = today.AddDays(i - N + 1).ToString("d MMM", Inv) + ": " + n[i] + " new";
+                var bar = new Border { VerticalAlignment = VerticalAlignment.Bottom, Height = n[i] == 0 ? 0 : Math.Max(4, 116.0 * n[i] / most), MaxWidth = 18, Margin = new Thickness(1, 0, 1, 0), CornerRadius = new CornerRadius(4, 4, 0, 0) };
+                bar.HorizontalAlignment = HorizontalAlignment.Stretch;
+                Themed(bar, Border.BackgroundProperty, "Accent");
+                double quiet = i == N - 1 ? 1 : 0.5;
+                bar.Opacity = quiet;
+                var hit = new Grid { Background = Brushes.Transparent };
+                hit.Children.Add(bar);
+                AutomationProperties.SetName(hit, say);
+                hit.MouseEnter += (s, e) => { read.Text = say; bar.Opacity = 1; };
+                hit.MouseLeave += (s, e) => { read.Text = rest; bar.Opacity = quiet; };
+                bars.Children.Add(hit);
+            }
+            var line = new Border { Child = bars, BorderThickness = new Thickness(0, 0, 0, 1), Margin = new Thickness(0, 14, 0, 0) };
+            Themed(line, Border.BorderBrushProperty, "Line");
+            var box = new StackPanel();
+            box.Children.Add(TwoSides(TeamText("New members per day", "CardTitle"), read)); box.Children.Add(line);
+            var days = TwoSides(TeamText(today.AddDays(1 - N).ToString("d MMM", Inv), "Small"), TeamText("Today", "Small")); days.Margin = new Thickness(0, 6, 0, 0); box.Children.Add(days);
+            teamJoins.Child = box;
+            teamJoins.Visibility = Visibility.Visible;
         }
 
         Button TeamKey(string name, string picture, Action run)
@@ -359,7 +409,7 @@ namespace Pulse
             var all = new StackPanel();
             all.Children.Add(TwoSides(words, teamRaid)); all.Children.Add(sure);
             var row = TeamRow(all);
-            row.Margin = new Thickness(0, 14, 0, 0);
+            row.BorderThickness = new Thickness(0); row.Padding = new Thickness(0); // it has its own card
             return row;
         }
 
@@ -377,7 +427,7 @@ namespace Pulse
         {
             if (teamList == null || team == null) return;
             if (teamSay.Text == "Loading...") TeamTell("", false);
-            TeamRaidUi();
+            TeamRaidUi(); TeamJoins();
             if (teamOpen == null) TeamPeople(); else TeamCounts();
             teamSide.Children.Clear();
             var gives = J.List(team, "giveaways");
@@ -395,10 +445,13 @@ namespace Pulse
 
         void TeamSection(string title, IEnumerable<UIElement> rows, string empty)
         {
-            teamSide.Children.Add(TeamText(title, "CardTitle", 24));
-            int n = 0;
-            foreach (var r in rows) { teamSide.Children.Add(r); n++; }
-            if (n == 0) teamSide.Children.Add(TeamText(empty, "Small", 8));
+            var box = new StackPanel();
+            box.Children.Add(TeamText(title, "CardTitle"));
+            Border last = null;
+            foreach (var r in rows) { box.Children.Add(r); last = r as Border; }
+            if (last != null) { last.BorderThickness = new Thickness(0); last.Padding = new Thickness(0, 9, 0, 0); }
+            else box.Children.Add(TeamText(empty, "Small", 8));
+            teamSide.Children.Add(TeamCard(box));
         }
 
         /// A row with something you can do: the first click asks, holding does it.
@@ -436,24 +489,49 @@ namespace Pulse
         {
             teamTabs.Children.Clear();
             double online = teamOnline == null ? J.Num(team, "online") : J.List(team, "people").Count(p => teamOnline.ContainsKey(J.Str(p, "id")));
-            TeamCount("members", "Members", J.Num(team, "members"));
-            TeamCount("online", "Online", online);
-            TeamCount("boosts", "Boosts", J.Num(team, "boosts"));
-            TeamCount("downloads", "Downloads", J.Num(team, "downloads"));
+            var people = J.List(team, "people");
+            int week = people.Count(p => J.Num(p, "joined") > J.NowMs - 7 * 86400000.0), boosters = people.Count(p => J.Num(p, "boost") > 0);
+            string ver = J.Str(team, "version");
+            TeamCount("members", "Members", J.Num(team, "members"), week == 0 ? "Nobody new this week" : week + " new this week");
+            TeamCount("online", "Online", online, "See what they play");
+            TeamCount("boosts", "Boosts", J.Num(team, "boosts"), "from " + boosters + (boosters == 1 ? " person" : " people"));
+            TeamCount("downloads", "Downloads", J.Num(team, "downloads"), ver == "" ? "All versions" : J.Count(J.Num(team, "latest")) + " of " + ver);
         }
-        void TeamCount(string id, string name, double n)
+        /// One number on top. Click it and the list below shows who they are.
+        void TeamCount(string id, string name, double n, string small)
         {
-            var b = TeamButton(name + "  " + J.Count(n), "Quiet", x =>
+            var p = new StackPanel();
+            p.Children.Add(TeamLine(name, false));
+            var big = new TextBlock { Text = J.Count(n), FontSize = 26, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) };
+            Themed(big, TextBlock.ForegroundProperty, "Text");
+            p.Children.Add(big);
+            var s2 = TeamLine(small, false); s2.FontSize = 12; Themed(s2, TextBlock.ForegroundProperty, "Muted");
+            p.Children.Add(s2);
+            var card = TeamCard(p);
+            card.Margin = new Thickness(0); card.Padding = new Thickness(18, 13, 18, 13);
+            if (id == teamView) { Themed(card, Border.BorderBrushProperty, "Accent"); card.BorderThickness = new Thickness(1); }
+            var b = new Button { Style = (Style)win.FindResource("Bare"), Content = card, Margin = new Thickness(6, 0, 6, 0) };
+            b.Click += (s, e) =>
             {
                 teamView = id; teamOpen = null;
                 if (teamFind.Text != "") teamFind.Text = ""; // this draws the list again
                 else TeamPeople();
                 if (id == "online") TeamWhoOnline();
-            });
-            b.Margin = new Thickness(0, 0, 22, 0); b.FontSize = 14;
+                if (id == "downloads") TeamWhoClicked();
+            };
             AutomationProperties.SetName(b, name);
-            if (id == teamView) b.Tag = "on";
+            AutomationProperties.SetHelpText(b, J.Count(n) + ", " + small);
             teamTabs.Children.Add(b);
+        }
+
+        /// Three columns, the same for the names of the columns and for every person.
+        static Grid TeamCols(FrameworkElement a, FrameworkElement b, FrameworkElement c)
+        {
+            var g = new Grid();
+            foreach (double w in new[] { 1.6, 0.8, 1.1 }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w, GridUnitType.Star) });
+            int i = 0;
+            foreach (var x in new[] { a, b, c }) { x.VerticalAlignment = VerticalAlignment.Center; if (i > 0) x.Margin = new Thickness(12, 0, 0, 0); Grid.SetColumn(x, i++); g.Children.Add(x); }
+            return g;
         }
 
         void TeamWhoOnline() // asked only when you look at it
@@ -472,12 +550,26 @@ namespace Pulse
             });
         }
 
+        void TeamWhoClicked() // asked only when you look at it
+        {
+            teamClicksWhy = null;
+            TeamCall(J.New("op", "clicks"), d =>
+            {
+                if (J.Str(d, "error") != "") teamClicksWhy = J.Str(d, "error"); else teamClicks = J.List(d, "clicks");
+                if (teamView == "downloads" && teamOpen == null) TeamPeople();
+            });
+        }
+
+        static string TeamFrom(string src) { return src == "command" ? "/download" : "#" + src; }
+
         void TeamPeople()
         {
             if (team == null || teamList == null) return;
             TeamCounts();
             teamList.Children.Clear();
             ((UIElement)teamFind.Parent).Visibility = teamView == "downloads" ? Visibility.Collapsed : Visibility.Visible;
+            teamTitle.Text = teamFind.Text.Trim() != "" ? "Found" : teamView == "online" ? "Online" : teamView == "boosts" ? "Boosts" : teamView == "downloads" ? "Downloads" : "Members";
+            teamHead.Children.Clear();
             if (teamView == "downloads") { TeamDownloads(); return; }
             string s = teamFind.Text.Trim(), top = null;
             IEnumerable<Dictionary<string, object>> list = J.List(team, "people");
@@ -493,13 +585,38 @@ namespace Pulse
             else { list = list.Where(p => teamOnline.ContainsKey(J.Str(p, "id"))); top = "People who are set to invisible are not in this list."; }
             if (top != null) teamList.Children.Add(TeamText(top, "Small", 10));
             var show = list.Take(100).ToList();
+            if (show.Count > 0)
+            {
+                var h = TeamCols(TeamLine("Name", false), TeamLine(s == "" && teamView == "boosts" ? "Boosting since" : "Joined", false), TeamLine("Status", false));
+                foreach (TextBlock t in h.Children) { t.FontSize = 12; Themed(t, TextBlock.ForegroundProperty, "Muted"); }
+                h.Margin = new Thickness(0, 12, 0, 2);
+                teamHead.Children.Add(h);
+            }
             foreach (var p in show) teamList.Children.Add(TeamPerson(p, s != ""));
             if (show.Count == 0) teamList.Children.Add(TeamText(s != "" ? "Nobody with that name" : "Nobody right now", "Small", 12));
         }
 
         void TeamDownloads()
         {
-            teamList.Children.Add(TeamText("GitHub only counts downloads. It never tells who they were.", "Small", 12));
+            teamList.Children.Add(TeamText("Clicked Download in Discord", "CardTitle", 14));
+            teamList.Children.Add(TeamText("A click on the button of the bot. It does not prove that they installed it. People on the website or GitHub stay anonymous. Names go away after 30 days.", "Small", 4));
+            if (teamClicksWhy != null || teamClicks == null) teamList.Children.Add(TeamText(teamClicksWhy ?? "Loading...", "Small", 10));
+            else if (teamClicks.Count == 0) teamList.Children.Add(TeamText("Nobody yet", "Small", 10));
+            else
+            {
+                var people = J.List(team, "people");
+                var h = TeamCols(TeamLine("Name", false), TeamLine("Button", false), TeamLine("Last click", false));
+                foreach (TextBlock t in h.Children) { t.FontSize = 12; Themed(t, TextBlock.ForegroundProperty, "Muted"); }
+                h.Margin = new Thickness(0, 12, 0, 2);
+                teamList.Children.Add(h);
+                foreach (var c in teamClicks.Take(100))
+                {
+                    var p = people.FirstOrDefault(x => J.Str(x, "id") == J.Str(c, "id")); double n = J.Num(c, "n");
+                    teamList.Children.Add(TeamRow(TeamCols(TeamLine(p == null ? J.Str(c, "name") : J.Str(p, "name"), true), TeamLine(TeamFrom(J.Str(c, "src")), false), TeamLine(J.Ago(J.Num(c, "at")) + (n > 1 ? ", " + J.Count(n) + " clicks" : ""), false))));
+                }
+            }
+            teamList.Children.Add(TeamText("Downloads per version", "CardTitle", 22));
+            teamList.Children.Add(TeamText("GitHub only counts downloads. It never tells who they were.", "Small", 4));
             foreach (var r in J.List(team, "releases"))
             {
                 var p = new StackPanel();
@@ -512,16 +629,15 @@ namespace Pulse
 
         string TeamNote(Dictionary<string, object> p, bool searching)
         {
-            if (J.Num(p, "muted") > J.NowMs) return "muted, " + J.Left(J.Num(p, "muted")) + " left";
-            if (J.Yes(p, "hidden")) return "hidden";
-            if (!searching && teamView == "boosts") return "since " + J.Day(J.Num(p, "boost"));
+            if (J.Num(p, "muted") > J.NowMs) return "Muted, " + J.Left(J.Num(p, "muted")) + " left";
+            if (J.Yes(p, "hidden")) return "Hidden";
             Dictionary<string, object> o;
             if (!searching && teamView == "online" && teamOnline != null && teamOnline.TryGetValue(J.Str(p, "id"), out o))
             {
                 string st = J.Str(o, "status");
-                return J.Str(o, "doing") != "" ? J.Str(o, "doing") : st == "dnd" ? "do not disturb" : st == "idle" ? "away" : "online";
+                return J.Str(o, "doing") != "" ? J.Str(o, "doing") : st == "dnd" ? "Do not disturb" : st == "idle" ? "Away" : "Online";
             }
-            return J.Yes(p, "team") ? "team" : "joined " + J.Ago(J.Num(p, "joined"));
+            return J.Yes(p, "team") ? "Team" : "Member";
         }
 
         UIElement TeamPerson(Dictionary<string, object> p, bool searching)
@@ -542,7 +658,7 @@ namespace Pulse
             l.Children.Add(face); l.Children.Add(words);
             var right = TeamLine(note, false);
             if (muted || J.Yes(p, "hidden")) right.Foreground = Brush("#FF7A7A");
-            var head = new Button { Style = (Style)win.FindResource("Bare"), Content = TwoSides(l, right) };
+            var head = new Button { Style = (Style)win.FindResource("Bare"), Content = TeamCols(l, TeamLine(!searching && teamView == "boosts" ? J.Day(J.Num(p, "boost")) : J.Ago(J.Num(p, "joined")), false), right) };
             AutomationProperties.SetName(head, J.Str(p, "name") + ", " + note);
             head.Click += (s, e) => { teamOpen = teamOpen == id ? null : id; TeamPeople(); };
             var all = new StackPanel();

@@ -41,9 +41,12 @@ export default {
 
     if (i.type === 2) {
       const [release, cfg] = await Promise.all([latestRelease(env.REPO), channels(env.REPO)]);
-      const { embed, ephemeral } = answer(i.data.name, release, cfg);
-      return json({ type: 4, data: { embeds: [embed], flags: ephemeral ? 64 : 0, allowed_mentions: { parse: [] } } });
+      const { embed, ephemeral, components } = answer(i.data.name, release, cfg);
+      return json({ type: 4, data: { embeds: [embed], components: components || [], flags: ephemeral ? 64 : 0, allowed_mentions: { parse: [] } } });
     }
+
+    // the Download button: anyone can use it, see "who clicked Download" below
+    if (i.type === 3 && String(i.data.custom_id || '').startsWith('dl:')) return downloadButton(i, env, ctx);
 
     // #roles buttons: anyone can use them
     if (i.type === 3 && String(i.data.custom_id || '').startsWith('rl:')) {
@@ -74,6 +77,50 @@ export default {
     return json({ type: 4, data: { content: 'Unknown command.', flags: 64 } });
   },
 };
+
+// ------------------------------------------------------------ who clicked Download
+// The Download buttons in Discord are buttons of the bot, not plain links. The answer (only the clicker sees it) has the
+// links to GitHub, and the bot remembers who clicked so the team can see it in the panel.
+// - Every place with such a button says so next to it: DL_NOTE here, and the same text in discord/posts.mjs.
+// - One line per person: Discord id, name, which button, how often, and when last. Gone 30 days after the last click.
+// - A click is not proof of a download, and it says nothing about who downloads from the website or from GitHub.
+const DL_DAYS = 30;
+const DL_NOTE = `The team can see who clicks Download. Names are deleted after ${DL_DAYS} days.`, DL_FROM = ['welcome', 'website', 'downloads', 'command'];
+const askClicks = async (env, body) => {
+  if (!env.CLICKS) throw new Error('The list of clicks is not set up yet.');
+  const r = await env.CLICKS.get(env.CLICKS.idFromName('clicks')).fetch('https://clicks/', { method: 'POST', body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('The list of clicks does not answer. Try it again.');
+  return r.json();
+};
+
+async function downloadButton(i, env, ctx) {
+  const u = (i.member && i.member.user) || i.user, from = String(i.data.custom_id).slice(3);
+  // remembering may fail, the download never does
+  if (u && DL_FROM.includes(from)) ctx.waitUntil(askClicks(env, { op: 'add', id: u.id, name: u.global_name || u.username, from }).catch((e) => console.log(`click: ${e.message}`)));
+  const list = await getJson(`https://api.github.com/repos/${env.REPO}/releases?per_page=20`, 120), rels = (Array.isArray(list) ? list : []).filter((r) => !r.draft && !r.prerelease);
+  const find = (x) => rels.flatMap((r) => r.assets || []).find((a) => a.name.toLowerCase().endsWith(x)), apk = find('.apk'), ver = rels[0] ? ' ' + rels[0].tag_name.replace(/^v/i, '') : '';
+  const link = (label, url, emoji) => ({ type: 2, style: 5, label, url, emoji: { name: emoji } });
+  return json({ type: 4, data: { flags: 64, embeds: [{ title: `📥 Quillion${ver}`, color: BRAND, description: `Pick your device. The file comes straight from our GitHub.\n\nWindows says *"Windows protected your PC"*? Click **More info**, then **Run anyway**.\n\n-# ${DL_NOTE}` }],
+    components: [row(link('Windows', (find('.exe') || {}).browser_download_url || `https://github.com/${env.REPO}/releases/latest/download/Quillion.Setup.exe`, '💻'), ...(apk ? [link('Android', apk.browser_download_url, '📱')] : []))] } });
+}
+
+/** The list itself: a small database (Durable Object) that only this Worker can reach. */
+export class Clicks {
+  constructor(ctx) { this.ctx = ctx; this.sql = ctx.storage.sql; this.sql.exec('CREATE TABLE IF NOT EXISTS clicks (id TEXT PRIMARY KEY, name TEXT NOT NULL, src TEXT NOT NULL, n INTEGER NOT NULL, at INTEGER NOT NULL)'); }
+  async clean() { // deletes what is too old, and wakes up by itself when the next one is
+    this.sql.exec('DELETE FROM clicks WHERE at <= ?', Date.now() - DL_DAYS * 86400000);
+    const first = this.sql.exec('SELECT MIN(at) AS at FROM clicks').toArray()[0].at;
+    if (first) await this.ctx.storage.setAlarm(first + DL_DAYS * 86400000); else await this.ctx.storage.deleteAlarm();
+  }
+  async alarm() { await this.clean(); }
+  async fetch(request) {
+    const q = await request.json();
+    if (q.op === 'add') this.sql.exec('INSERT INTO clicks VALUES (?, ?, ?, 1, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, src = excluded.src, n = n + 1, at = excluded.at', String(q.id), String(q.name).slice(0, 60), String(q.from), Date.now());
+    if (q.op === 'forget') this.sql.exec('DELETE FROM clicks WHERE id = ?', String(q.id));
+    await this.clean();
+    return new Response(JSON.stringify({ clicks: q.op === 'list' ? this.sql.exec('SELECT id, name, src, n, at FROM clicks ORDER BY at DESC LIMIT 500').toArray() : [] }));
+  }
+}
 
 // ------------------------------------------------------------ admin panel
 const ADMINISTRATOR = 0x8n, MANAGE_MESSAGES = 0x2000n;
@@ -1185,6 +1232,7 @@ async function panelApi(request, env) {
     if (q.op === 'state') return answerPanel({ state: await panelState(env, cfg, staff) });
     if (q.op === 'act') return answerPanel(await panelAct(env, cfg, staff, q));
     if (q.op === 'online') return answerPanel(await panelOnline(env, cfg));
+    if (q.op === 'clicks') return answerPanel(await askClicks(env, { op: 'list' }));
     if (q.op === 'write') return answerPanel(await panelWrite(env, q));
     return answerPanel({ error: 'Unknown request.' }, 400);
   } catch (e) { return answerPanel({ error: e.message || 'Something went wrong.' }, 500); }
@@ -1253,6 +1301,7 @@ async function panelAct(env, cfg, staff, q) {
   const form = (custom_id, values) => ({ custom_id, components: [{ components: Object.entries(values).map(([k, value]) => ({ custom_id: k, value })) }] });
   let data, run = panel;
   switch (q.act) {
+    case 'click-forget': await askClicks(env, { op: 'forget', id: id('user') }); return { ok: true, title: 'Removed from the list', text: 'A new click puts them back.' };
     case 'mute': { const min = Math.round(Number(text('minutes', 6))); if (!(min >= 1 && min <= 40320)) throw new Error('Pick a time between 1 minute and 4 weeks.'); data = { custom_id: `ap:do:mute:${id('user')}:${min}` }; run = doModeration; break; }
     case 'unmute': case 'ban': case 'hide': case 'show': data = { custom_id: `ap:do:${q.act}:${id('user')}` }; run = doModeration; break;
     case 'announce': data = form('ap:announce-form', { title: must('title', 200, 'title'), text: must('text', 3500, 'message') }); break;
@@ -1366,12 +1415,13 @@ function answer(name, rel, cfg) {
     case 'download':
       return {
         embed: {
-          title: `📥 Quillion${ver ? ' v' + ver : ''}`, color: BRAND, image: art('downloads'), url: asset ? asset.browser_download_url : undefined,
+          title: `📥 Quillion${ver ? ' v' + ver : ''}`, color: BRAND, image: art('downloads'),
           description: asset
-            ? `[**Download Quillion Setup.exe**](${asset.browser_download_url})  ·  ${(asset.size / 1024).toFixed(0)} KB\n\nOr grab it in ${L('downloads')}.\n\n🛡️ If Windows says *"Windows protected your PC"*: **More info › Run anyway**.`
+            ? `The installer is ${(asset.size / 1024).toFixed(0)} KB. You can also get it in ${L('downloads')}.\n\n-# ${DL_NOTE}`
             : `Find the newest version in ${L('downloads')}.`,
           footer,
         },
+        components: asset ? [row({ type: 2, style: 3, custom_id: 'dl:command', label: 'Download', emoji: { name: '📥' } })] : [],
       };
     case 'version':
       return {

@@ -6,6 +6,9 @@ export const art = (name) => ({ url: `${SITE}/dc/${name}.gif?v=1` });
 export const card = (logo, title, text, more = {}) => ({ title, description: [].concat(text).join('\n').replace(/\n\n(?=### )/g, '\n'), color: BRAND, image: logo ? art(logo) : undefined, ...more });
 const link = (label, url, emoji) => ({ type: 2, style: 5, label, url, emoji: emoji ? { name: emoji } : undefined });
 const btn = (custom_id, label, emoji, style = 2) => ({ type: 2, style, custom_id, label, emoji: { name: emoji } });
+/** Download buttons are buttons of the bot (worker/src/index.js remembers who clicked), so this note always stands above them. */
+export const DL_NOTE = '-# The team can see who clicks Download. Names are deleted after 30 days.';
+export const download = (from) => btn(`dl:${from}`, 'Download', '📥', 3);
 const row = (...components) => ({ type: 1, components });
 
 /** [channel, embed or embeds, old plain-text posts it replaces, buttons] */
@@ -20,8 +23,8 @@ export function infoPosts({ L, REPO, REPO_URL }) {
       `**News:** ${L('announcements')} and ${L('changelog')}`, `**Need help:** ${L('help')} or a private ticket in ${L('tickets')}`, `**Found a bug:** ${L('bug-reports')}`, `**Have an idea:** ${L('ideas')}`,
       '### 🏷️ Wear our tag',
       'Discord settings → **Profiles** → **Server Tag** → Quillion. Then `QLN` shows next to your name.', '',
-      '**Invite your friends:** `discord.gg/quillion`',
-    ]), ['# Welcome to Quillion'], [row(link('Website', SITE, '🌐'), link('Download', `${REPO_URL}/releases/latest/download/Quillion.Setup.exe`, '📥'))]],
+      '**Invite your friends:** `discord.gg/quillion`', '', DL_NOTE,
+    ]), ['# Welcome to Quillion'], [row(link('Website', SITE, '🌐'), download('welcome'))]],
 
     ['rules', card('rules', '📜 Server rules', [
       'Short and simple, so everyone has a good time here.', '',
@@ -70,7 +73,7 @@ export function infoPosts({ L, REPO, REPO_URL }) {
     ['is-it-safe', card('safe', '🛡️ Is Quillion safe?', [
       '**Yes.** And you do not have to take our word for it.',
       '### 🤖 Why do some scanners warn?', 'Names like `Wacatac.B!ml`, `Static ML` or `Generic` mean a computer is **guessing**. Quillion is new, not signed yet, and it changes Windows settings. That looks strange to an automatic scanner.',
-      '### ✅ How you can be sure', `**Open source:** every line of code is public in ${L('open-source')}`, '**Built by GitHub:** the download is made straight from that code', '**No tracking:** no account, and you can undo the tweaks',
+      '### ✅ How you can be sure', `**Open source:** every line of code is public in ${L('open-source')}`, '**Built by GitHub:** the download is made straight from that code', '**No tracking in the app:** no account, and you can undo the tweaks',
       '### 🔍 Check the file yourself', `With the GitHub tool \`gh\` installed:${verify}It says **Verification succeeded** when nobody changed the file.`,
       '### 🚑 Defender blocked it?', '**1.** Open **Windows Security** → **Protection history**', '**2.** Click the Quillion entry', '**3.** Choose **Actions** → **Restore**', '',
       `⚠️ Only download from ${L('downloads')} or our GitHub. The team never sends you files in a DM.`,
@@ -93,9 +96,9 @@ export function infoPosts({ L, REPO, REPO_URL }) {
 
     ['website', card('website', '🌐 quillion-optimizer.pages.dev', [
       'Our website has a fresh look. Have a look around and share it with your friends.', '',
-      '🎯 Try the crosshair right on the page', '📝 Every update so far', '🛡️ How to check that it is safe',
+      '🎯 Try the crosshair right on the page', '📝 Every update so far', '🛡️ How to check that it is safe', '', DL_NOTE,
     ], { url: SITE, fields: [{ name: '📦  Newest version', value: '…', inline: true }, { name: '⬇️  Downloads', value: '…', inline: true }, { name: '👥  Discord', value: '…', inline: true }] }), [],
-    [row(link('Open the website', SITE, '🌐'), link('Changelog', `${SITE}/changelog`, '📝'), link('Download', `${REPO_URL}/releases/latest/download/Quillion.Setup.exe`, '📥'))]],
+    [row(link('Open the website', SITE, '🌐'), link('Changelog', `${SITE}/changelog`, '📝'), download('website'))]],
 
     ['tiktok', card('tiktok', '🎬 Quillion on TikTok', ['Short videos with tips, new features and what is coming next.', '', 'Every new video shows up here by itself.'], { url: 'https://www.tiktok.com/@quillion_optemizer' }), [], [row(link('Follow us', 'https://www.tiktok.com/@quillion_optemizer', '🎬'))]],
 

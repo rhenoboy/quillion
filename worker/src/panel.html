@@ -8,41 +8,62 @@
 <meta name="theme-color" content="#101317">
 <link rel="icon" href="https://quillion-optimizer.pages.dev/favicon.svg">
 <style>
-/* Quillion admin panel. The member list is the page, everything else sits next to it. Keys really go down when you press them. */
+/* Quillion admin panel. Menu on the left, the numbers on top, the members in the middle, what is going on at the right. Keys really go down when you press them. */
 @font-face { font-family: "Instrument Sans"; src: url(https://quillion-optimizer.pages.dev/fonts/sans.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
 @font-face { font-family: "Geist Mono"; src: url(https://quillion-optimizer.pages.dev/fonts/mono.woff2) format("woff2"); font-display: swap; }
-:root { --bg: #101317; --panel: #161a20; --cap: #262e38; --cap2: #2e3743; --base: #0a0c0f; --line: rgba(233,237,242,.1); --line2: rgba(233,237,242,.18); --text: #e9edf2; --soft: #a3acb8; --mute: #87919e; --blue: #6cb6ff; --ink: #0b1016; --red: #ff7a7a; --green: #7fcf9f; --gold: #ffc94d; --mono: "Geist Mono", Consolas, monospace; --ease: cubic-bezier(.2,.7,.2,1); }
+:root { --bg: #101317; --deep: #0c0f12; --panel: #161a20; --up: #1f252d; --cap: #262e38; --cap2: #2e3743; --base: #0a0c0f; --line: rgba(233,237,242,.1); --line2: rgba(233,237,242,.18); --text: #e9edf2; --soft: #a3acb8; --mute: #87919e; --blue: #6cb6ff; --ink: #0b1016; --red: #ff7a7a; --green: #7fcf9f; --gold: #ffc94d; --mono: "Geist Mono", Consolas, monospace; --ease: cubic-bezier(.2,.7,.2,1); }
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--bg); color-scheme: dark; } body { color: var(--text); font: 400 16px/24px "Instrument Sans", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh; overflow-x: hidden; }
 button, input, textarea { font: inherit; color: inherit; } button { cursor: pointer; } a { color: inherit; }
 h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; } h2 { font-size: 20px; line-height: 28px; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; border-radius: 12px; }
 [hidden] { display: none !important; }
-.wrap { width: min(1240px, 100% - 48px); margin: 0 auto; }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-header .wrap { display: flex; align-items: baseline; gap: 16px; padding: 28px 0 0; flex-wrap: wrap; } header h1 { font-size: 22px; line-height: 28px; } header p { color: var(--soft); flex: 1; min-width: 260px; }
-.left { color: var(--mute); font-size: 14px; }
-/* only there while raid mode is on: the nervous frame time line from the website */
-#line { display: block; width: 100%; height: 56px; margin-top: 12px; }
-.main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 56px; padding: 28px 0 80px; align-items: start; }
+#app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+svg.ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-/* who: the four numbers, click one and the list shows who they are */
-.tabs { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-bottom: 12px; } .tabs button { min-height: 44px; border: 0; background: none; padding: 0; color: var(--mute); } .tabs button:hover { color: var(--text); } .tabs b { font-weight: 600; margin-left: 6px; color: var(--soft); font-variant-numeric: tabular-nums; } .tabs [aria-selected=true] { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px var(--blue); } .tabs [aria-selected=true] b { color: var(--text); }
+/* the menu */
+aside { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 20px 16px 16px; background: var(--deep); border-right: 1px solid var(--line); overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; height: 40px; font-size: 18px; font-weight: 600; } .brand img { width: 28px; height: 28px; } .brand span { color: var(--mute); font-weight: 400; }
+nav { display: grid; gap: 4px; margin: 24px 0; } nav button { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--soft); font-size: 15px; text-align: left; white-space: nowrap; transition: background-color .14s, color .14s; } nav button:hover { color: var(--text); background: var(--panel); }
+nav [aria-current=page] { color: var(--text); background: var(--up); font-weight: 500; box-shadow: inset 2px 0 var(--blue); } nav b { margin-left: auto; padding-left: 12px; font: 400 13px/20px var(--mono); color: var(--mute); }
+.me { display: flex; align-items: center; gap: 12px; padding: 16px 8px 0; margin-top: 16px; border-top: 1px solid var(--line); } .me img { width: 32px; height: 32px; border-radius: 50%; background: var(--cap); } .me div { min-width: 0; } .me strong, .me small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 20px; } .me strong { font-weight: 500; font-size: 15px; } .me small { color: var(--mute); font-size: 13px; }
+
+/* the page */
+.page { min-width: 0; padding: 0 32px 64px; } .inner { max-width: 1440px; margin: 0 auto; }
+header { display: flex; align-items: center; gap: 16px 24px; min-height: 88px; padding: 20px 0; flex-wrap: wrap; } header h1 { font-size: 26px; line-height: 32px; font-weight: 500; } header p { color: var(--mute); font-size: 14px; line-height: 20px; } header .t { flex: 1; min-width: 180px; }
+.left { color: var(--mute); font-size: 14px; } .left:empty { display: none; }
+/* only there while raid mode is on: the nervous frame time line from the website */
+#line { display: block; width: 100%; height: 56px; margin-bottom: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; min-width: 0; } .card > h2, .card .top h2 { font-size: 16px; line-height: 24px; font-weight: 500; } .card .top { display: flex; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; } .card .top .go { margin-left: auto; }
+.go { border: 0; background: none; padding: 0; min-height: 24px; color: var(--blue); font-size: 14px; } .go:hover { text-decoration: underline; text-underline-offset: 4px; }
+.home { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; } .col { display: grid; gap: 16px; min-width: 0; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } .stat { display: block; text-align: left; padding: 16px 20px; transition: background-color .14s; } .stat:hover { background: var(--up); } .stat span, .stat small { display: block; color: var(--soft); font-size: 14px; line-height: 20px; } .stat b { display: block; font-size: 30px; line-height: 36px; font-weight: 500; margin: 8px 0 4px; font-variant-numeric: tabular-nums; } .stat small { color: var(--mute); font-size: 13px; }
+
+/* new members per day */
+.chart { position: relative; height: 216px; margin: 20px 0 0 32px; border-bottom: 1px solid var(--line2); } .chart .grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); } .chart .grid span { position: absolute; right: 100%; top: -10px; margin-right: 12px; font: 400 12px/20px var(--mono); color: var(--mute); }
+.bars { position: absolute; inset: 0; display: flex; } .bars button { flex: 1; min-width: 0; height: 100%; padding: 0 1px; border: 0; background: none; display: flex; align-items: flex-end; justify-content: center; cursor: default; } .bars button:focus-visible { outline-offset: -2px; border-radius: 4px; } .bars i { width: 100%; max-width: 20px; border-radius: 4px 4px 0 0; background: #46698c; transition: background-color .14s; } .bars button:hover i, .bars button:focus-visible i, .bars button:last-child i { background: var(--blue); } .bars button:hover { background: rgba(233,237,242,.04); }
+.days { display: flex; justify-content: space-between; margin: 8px 0 0 32px; font: 400 12px/16px var(--mono); color: var(--mute); } .card .read { color: var(--mute); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* who: members, online or boosts */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px 24px; border-bottom: 1px solid var(--line); } .tabs button { min-height: 44px; border: 0; background: none; padding: 0; color: var(--mute); } .tabs button:hover { color: var(--text); } .tabs b { font-weight: 600; margin-left: 6px; color: var(--soft); font-variant-numeric: tabular-nums; } .tabs [aria-selected=true] { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px var(--blue); } .tabs [aria-selected=true] b { color: var(--text); }
 .about { color: var(--mute); font-size: 14px; padding: 12px 0; max-width: 62ch; } .about a { color: var(--blue); } .ver { border-bottom: 1px solid var(--line); padding: 12px 0; } .ver div { display: flex; justify-content: space-between; gap: 16px; } .ver strong { font-weight: 500; } .ver .f { color: var(--mute); font-size: 14px; } .ver .f span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ver b, .ver .f span { font-variant-numeric: tabular-nums; }
 
 /* members */
-.find { display: flex; align-items: center; gap: 12px; border-bottom: 2px solid var(--line2); } .find input[type=text] { flex: 1; min-width: 0; min-height: 48px; border: 0; border-radius: 0; background: none; outline: none; font-size: 20px; line-height: 32px; padding: 6px 0; } .find:focus-within { border-color: var(--blue); } .find .num { color: var(--mute); }
-.mem { border-bottom: 1px solid var(--line); } .mem > button { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 14px; align-items: center; width: 100%; min-height: 56px; padding: 8px 0; border: 0; background: none; text-align: left; } .mem > button:hover strong { text-decoration: underline; text-underline-offset: 4px; }
-.mem img { width: 36px; height: 36px; border-radius: 50%; background: var(--cap); } .mem strong { font-weight: 500; } .mem .at { color: var(--mute); margin-left: 8px; } .mem .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mem .st { color: var(--mute); font-size: 14px; white-space: nowrap; } .mem .st.bad { color: var(--red); }
-.mem .do { padding: 4px 0 20px 50px; display: grid; gap: 16px; } .mem .do .line { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; } .mem .dial { flex: 1 1 260px; } .mem .dial .lab { margin: 0; color: var(--soft); font-weight: 400; } .mem .dial b { font: 600 18px/24px "Instrument Sans", sans-serif; letter-spacing: 0; } .mem .dial .lab, .mem .dial b { display: inline; margin-right: 8px; }
+.find { display: flex; align-items: center; gap: 8px; width: 300px; height: 44px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 8px; background: var(--base); color: var(--mute); margin: 0; } .find input[type=text] { flex: 1; min-width: 0; min-height: 0; height: 40px; border: 0; background: none; padding: 0; font-size: 15px; color: var(--text); } .find:focus-within { border-color: var(--blue); } .find .num { font-size: 13px; } .find kbd { font: 400 12px/20px var(--mono); padding: 0 6px; border: 1px solid var(--line2); border-radius: 4px; } .find:focus-within kbd { display: none; }
+.cols, .mem > button { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .8fr) minmax(0, 1fr) 20px; gap: 16px; align-items: center; } .cols { height: 40px; color: var(--mute); font-size: 13px; border-bottom: 1px solid var(--line); }
+.mem { border-bottom: 1px solid var(--line); } .mem:last-child { border-bottom: 0; } .mem > button { width: calc(100% + 24px); margin: 0 -12px; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 8px; background: none; text-align: left; transition: background-color .14s; } .mem > button:hover { background: var(--up); } .mem > button:focus-visible { outline-offset: -2px; border-radius: 8px; }
+.mem .who { display: flex; align-items: center; gap: 12px; min-width: 0; } .mem img { width: 36px; height: 36px; border-radius: 50%; background: var(--cap); flex: none; } .mem strong, .mem .at { display: block; line-height: 20px; font-size: 15px; } .mem strong { font-weight: 500; } .mem .at { color: var(--mute); font-size: 13px; } .mem .name, .mem .name > *, .mem .when, .mem .st { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; } .mem .when { color: var(--soft); font-size: 14px; }
+.mem .st { color: var(--soft); font-size: 14px; } .mem .st::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #5b6572; } .mem .st.on::before { background: var(--green); } .mem .st.team::before { background: var(--blue); } .mem .st.bad { color: var(--red); } .mem .st.bad::before { background: var(--red); } .mem .ic { color: var(--mute); transition: transform .16s; } .mem [aria-expanded=true] .ic { transform: rotate(180deg); }
+.mem .do { padding: 8px 0 20px 48px; max-width: 640px; display: grid; gap: 16px; } .mem .do .line { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; } .mem .dial { flex: 1 1 260px; } .mem .dial .lab { margin: 0; color: var(--soft); font-weight: 400; } .mem .dial b { font: 600 18px/24px "Instrument Sans", sans-serif; letter-spacing: 0; } .mem .dial .lab, .mem .dial b { display: inline; margin-right: 8px; }
 
 /* posting: four keys in a row, with their letter like on a keyboard */
-.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .key { position: relative; border: 0; background: none; padding: 0 0 6px; height: 112px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; } .key::before { content: ""; position: absolute; inset: 6px 0 0; border-radius: 10px; background: #0b0e12; }
+.keys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; } .key { position: relative; border: 0; background: none; padding: 0 0 6px; height: 112px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; } .key::before { content: ""; position: absolute; inset: 6px 0 0; border-radius: 10px; background: #0b0e12; }
 .key i { position: absolute; inset: 0 0 6px; border-radius: 10px; background: #2a323d; font-style: normal; transition: transform .1s; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 10px; } .key:hover i { background: #333d4a; } .key:active i, .key.down i { transform: translateY(5px); } .key img { width: 52px; height: 52px; margin-bottom: 4px; } .key b { font-weight: 500; font-size: 14px; line-height: 20px; } .key kbd { position: absolute; left: 8px; top: 5px; font: 400 12px/16px var(--mono); color: var(--mute); }
 
 /* raid mode is a switch you slide, not a button between the others */
-.raid { display: flex; align-items: center; gap: 16px; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 28px; } .raid div { flex: 1; } .raid strong { font-weight: 600; display: block; } .raid small { color: var(--mute); font-size: 14px; } .raid.on strong { color: var(--red); }
+.raid { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); margin-top: auto; } .raid div { flex: 1 1 130px; } .raid.on { border-color: #8f3d3d; } .raid strong { font-weight: 600; display: block; } .raid small { display: block; color: var(--mute); font-size: 13px; line-height: 20px; text-wrap: balance; } .raid.on strong { color: var(--red); }
 .sw { position: relative; width: 84px; height: 44px; border: 0; border-radius: 8px; background: #0b0e12; flex: none; } .sw::after { content: ""; position: absolute; left: 4px; top: 4px; width: 40px; height: 36px; border-radius: 6px; background: #cdd5de; transition: transform .16s; } .raid.on .sw { background: #8f3d3d; } .raid.on .sw::after { transform: translateX(36px); background: #fff; }
 
 /* small keys, used in sheets and lists */
@@ -52,7 +73,8 @@ header .wrap { display: flex; align-items: baseline; gap: 16px; padding: 28px 0 
 .btn.blue { --face: var(--blue); --side: #35648f; --on: var(--ink); } .btn.red { --face: #ff7a7a; --side: #8f3d3d; --on: #1d0b0b; } /* in lists: quiet, only text */ .btn.mini { min-height: 44px; padding: 0; font-size: 14px; } .btn.mini::before { display: none; } .btn.mini span { height: 44px; padding: 0; background: none; color: var(--soft); transform: none !important; } .btn.mini:hover span { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
 .btn.hold span u { position: absolute; inset: 0; background: rgba(29,11,11,.28); transform: scaleX(0); transform-origin: 0 0; } .btn.hold span em { position: relative; font-style: normal; }
 
-.sec { margin-top: 36px; } .sec h2 { font-size: 16px; line-height: 24px; padding-bottom: 6px; border-bottom: 1px solid var(--line2); }
+.clk { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .8fr) minmax(0, .7fr) 48px 56px; gap: 16px; align-items: center; } .mem.clk { min-height: 56px; padding: 8px 0; } .clk .num { font-size: 14px; color: var(--soft); } .mem.clk > button { display: block; width: auto; margin: 0; padding: 0; min-height: 44px; justify-self: end; } .mem.clk > button:hover { background: none; }
+.sec { margin-top: 8px; } .sec > :last-child { border-bottom: 0; padding-bottom: 0; } .one { max-width: 880px; }
 .item { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--line); text-decoration: none; } .item > div { min-width: 0; flex: 1; } .item strong { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .item small { color: var(--mute); font-size: 14px; display: block; } a.item:hover strong { color: var(--blue); } .item .num { color: var(--soft); font-size: 15px; } .item img { width: 36px; height: 36px; border-radius: 10px; background: var(--cap); }
 .bar { height: 4px; border-radius: 2px; background: var(--cap); margin-top: 8px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--blue); }
 .none { color: var(--mute); padding: 12px 0; } .log { display: block; min-height: 0; padding: 8px 0; font-size: 14px; line-height: 20px; color: var(--soft); } .log time { color: var(--mute); }
@@ -73,23 +95,36 @@ input[type=text], textarea { width: 100%; border: 1px solid var(--line2); border
 
 #toast { position: fixed; inset: auto 0 28px; margin: 0 auto; width: min(560px, 100% - 32px); pointer-events: none; border: 0; background: none; padding: 0; overflow: visible; } .toast { pointer-events: auto; padding: 14px 18px; border-radius: 10px; background: #e9edf2; color: var(--ink); box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: up .18s var(--ease); } .toast b { display: block; } .toast.bad { background: #ffc9c9; }
 #gate { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 24px; } #gate h1 { font-size: 34px; line-height: 42px; margin: 20px 0 10px; } #gate p { color: var(--soft); max-width: 440px; } #gate img { width: 150px; height: 150px; }
-@media (max-width: 980px) { .main { grid-template-columns: minmax(0, 1fr); gap: 28px; } .side { display: contents; } .keys, .raid { order: -1; margin: 0; } .sec { margin: 0; } }
-@media (max-width: 560px) { .tabs { flex-wrap: nowrap; justify-content: space-between; gap: 0; font-size: 15px; } .tabs b { margin-left: 4px; } .wrap { width: calc(100% - 32px); } .two { grid-template-columns: minmax(0, 1fr); } .mem .at { display: none; } .mem .do { padding-left: 0; } dialog { margin: auto auto 0; width: 100%; max-width: 100%; border-radius: 14px 14px 0 0; } .sf .btn { flex: 1; } .sh, .sb { padding: 16px; } }
+@media (max-width: 1240px) { .home { grid-template-columns: minmax(0, 1fr) 300px; } .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1120px) { .home { grid-template-columns: minmax(0, 1fr); } .home .col { display: contents; } .home .stats { order: -2; } .home .post { order: -1; } .keys { grid-template-columns: repeat(4, 1fr); gap: 8px; } }
+@media (max-width: 980px) { #app { grid-template-columns: minmax(0, 1fr); align-content: start; } aside { position: static; height: auto; padding: 12px 16px 0; border: 0; overflow: visible; min-width: 0; } nav { display: flex; gap: 4px; margin: 12px -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; } nav button { height: 44px; flex: none; } nav [aria-current=page] { box-shadow: inset 0 -2px var(--blue); } .me { display: none; } .raid { margin: 0 0 12px; } .page { padding: 0 16px 48px; } }
+@media (max-width: 560px) { header { padding: 12px 0; } .find { width: 100%; } .find kbd { display: none; } .stats { gap: 8px; } .stat { padding: 12px 16px; } .card { padding: 16px; } .tabs { justify-content: space-between; gap: 0; font-size: 15px; } .tabs b { margin-left: 4px; } .cols { display: none; } .mem > button { grid-template-columns: minmax(0, 1fr) auto 18px; gap: 12px; } .mem .when { display: none; } .mem.clk { grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 12px; } .mem.clk .when + .when { display: block; } .mem .st { max-width: 136px; } .two { grid-template-columns: minmax(0, 1fr); } .mem .do { padding-left: 0; } dialog { margin: auto auto 0; width: 100%; max-width: 100%; border-radius: 14px 14px 0 0; } .sf .btn { flex: 1; } .sh, .sb { padding: 16px; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <main id="gate"><div><img id="gateImg" src="https://quillion-optimizer.pages.dev/dc/i/raid-move.webp" alt=""><h1 id="gateT">Opening the panel</h1><p id="gateP">Checking with Discord that you are on the team.</p></div></main>
 <div id="app" hidden>
-  <header><div class="wrap"><h1>Quillion admin</h1><p id="read"></p><span class="left" id="left"></span></div></header>
-  <canvas id="line" aria-hidden="true" hidden></canvas>
-  <div class="wrap main">
-    <section aria-label="People"><div class="tabs" id="tabs" role="tablist" aria-label="Show"></div><div class="find" id="find"><input id="q" type="text" placeholder="Find a member" aria-label="Find a member" autocomplete="off" maxlength="60"><span class="num" id="qn"></span></div><div id="mem"></div></section>
-    <div class="side">
-      <div class="keys" id="deck"></div>
-      <div class="raid" id="raid"><div><strong id="raidT"></strong><small id="raidP"></small></div><button class="sw" id="raidB" role="switch" aria-label="Raid mode"></button></div>
-      <section class="sec" id="s-giveaways"></section><section class="sec" id="s-partners"></section><section class="sec" id="s-bugs"></section><section class="sec" id="s-ideas"></section><section class="sec" id="s-log"></section>
+  <aside>
+    <div class="brand"><img src="https://quillion-optimizer.pages.dev/favicon.svg" alt="">Quillion <span>admin</span></div>
+    <nav id="nav" aria-label="Panel"></nav>
+    <div class="raid" id="raid"><div><strong id="raidT"></strong><small id="raidP"></small></div><button class="sw" id="raidB" role="switch" aria-label="Raid mode"></button></div>
+    <div class="me" id="me"></div>
+  </aside>
+  <main class="page"><div class="inner">
+    <header><div class="t"><h1 id="title"></h1><p id="read"></p></div><span class="left" id="left"></span><label class="find" id="find"><input id="q" type="text" placeholder="Find a member" aria-label="Find a member" autocomplete="off" maxlength="60"><span class="num" id="qn"></span><kbd>/</kbd></label></header>
+    <canvas id="line" aria-hidden="true" hidden></canvas>
+    <div id="p-home" class="home">
+      <div class="col"><div class="stats" id="stats"></div>
+        <section class="card" id="joins"></section>
+        <section class="card"><div class="top"><h2>Newest members</h2><button class="go" type="button" id="all">Show everyone</button></div><div id="newest"></div></section></div>
+      <div class="col"><section class="card post"><h2>New post</h2><div class="keys" id="deck"></div></section>
+        <section class="card"><h2>Giveaways</h2><div class="sec" id="h-giveaways"></div></section><section class="card"><div class="top"><h2>Most wanted ideas</h2></div><div class="sec" id="h-ideas"></div></section><section class="card"><h2>Done by the team</h2><div class="sec" id="h-log"></div></section></div>
     </div>
-  </div>
+    <section class="card" id="p-members"><div class="tabs" id="tabs" role="tablist" aria-label="Show"></div><div id="mem"></div></section>
+    <div id="p-downloads" class="home"><section class="card"><div class="top"><h2>Clicked Download in Discord</h2><span class="read" id="clkN"></span></div><p class="about">A click on the button of the bot. It does not prove that they installed it. People on the website or GitHub stay anonymous. Names go away after 30 days.</p><div id="clk"></div></section><section class="card"><h2>Downloads per version</h2><p class="about">GitHub only counts. It never tells who they were.</p><div class="sec" id="vers"></div></section></div>
+    <section class="card one" id="p-giveaways"><div class="sec" id="s-giveaways"></div></section><section class="card one" id="p-partners"><div class="sec" id="s-partners"></div></section><section class="card one" id="p-bugs"><div class="sec" id="s-bugs"></div></section><section class="card one" id="p-ideas"><div class="sec" id="s-ideas"></div></section><section class="card one" id="p-log"><div class="sec" id="s-log"></div></section>
+  </div></main>
 </div>
 <dialog id="sheet" aria-labelledby="shT"><div class="sh"><img id="shI" alt=""><div><h2 id="shT"></h2><p id="shP"></p></div><button class="x" id="shX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sb" id="shB"></div><div class="sf" id="shF"></div></dialog>
 <div id="toast" popover="manual" role="status" aria-live="polite"></div>
@@ -99,7 +134,15 @@ input[type=text], textarea { width: 100%; border: 1px solid var(--line2); border
 const ICON = 'https://quillion-optimizer.pages.dev/dc/i/', $ = (s) => document.querySelector(s);
 // everything that comes from Discord is put in the page as plain text, never as HTML
 const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (k in n && k !== 'list') n[k] = v; else n.setAttribute(k, v); } n.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false)); return n; };
-let S = null, session = '', until = 0, busy = false;
+let S = null, session = '', until = 0, busy = false, page = 'home';
+// line icons, drawn in the style of Lucide
+const ic = (d) => { const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); n.setAttribute('viewBox', '0 0 24 24'); n.setAttribute('class', 'ic'); n.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); n.append(p); return n; };
+const DOWN = 'M6 9l6 6 6-6', num = (x) => Number(x).toLocaleString('en');
+// id, name, icon, the small number behind it
+const PAGES = [['home', 'Overview', 'M3 3h7v9H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 16h7v5H3z'], ['members', 'Members', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M22 21v-2a4 4 0 0 0-3-3.9 M16 3.1a4 4 0 0 1 0 7.8'], ['downloads', 'Downloads', 'M12 3v12 M7 10l5 5 5-5 M4 21h16'],
+  ['giveaways', 'Giveaways', 'M4 12v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8 M3 8h18v4H3z M12 8v13 M12 8C10.5 3.5 6 3.5 6 6s3 2 6 2 M12 8c1.5-4.5 6-4.5 6-2s-3 2-6 2', () => S.giveaways.filter((g) => g.running).length], ['partners', 'Partners', 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7 M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7', () => S.partners.length],
+  ['bugs', 'Open bugs', 'M8 8a4 4 0 0 1 8 0 M7 9h10v5a5 5 0 0 1-10 0z M12 9v10 M3 13h4 M17 13h4 M4 7l3 3 M20 7l-3 3 M4 20l3.5-3 M20 20l-3.5-3', () => S.bugs.length], ['ideas', 'Ideas', 'M9 18h6 M10 21h4 M8.5 15C7 13.8 6 12 6 10a6 6 0 1 1 12 0c0 2-1 3.8-2.5 5z', () => S.ideas.length], ['log', 'Team log', 'M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z']];
+function openPage(id, v) { page = id; open = null; if (id !== 'members') $('#q').value = ''; if (v) view = v; draw(); scrollTo(0, 0); if (id === 'members' && view === 'online') whoOnline(); }
 
 // ---------- talking to the bot
 async function call(body) {
@@ -125,8 +168,8 @@ const go = (id, more = '') => `https://discord.com/channels/${S.guild}/${id}${mo
 const KEYS = [['announcements', 'News', 'N', (k) => news(k)], ['giveaways', 'Giveaway', 'G', (k) => giveaway(k)], ['partners', 'Partner', 'P', (k) => partner(k)], ['tiktok', 'TikTok', 'T', (k) => tiktok(k)]];
 function deck() {
   $('#deck').replaceChildren(...KEYS.map(([id, name, letter, run]) => el('button', { class: 'key', id: 'k-' + id, onclick: (e) => run(e.currentTarget) }, el('i', {}, el('kbd', {}, letter), el('img', { src: ICON + id + '.webp', alt: '', width: 52, height: 52 }), el('b', {}, name)))));
-  $('#raidB').addEventListener('click', (e) => raid(e.currentTarget)); $('#q').addEventListener('input', () => { open = null; people(); });
-  addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey || $('#sheet').open || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === '/') { e.preventDefault(); $('#q').focus(); return; } const k = KEYS.find((x) => x[2] === e.key.toUpperCase()); if (k) { e.preventDefault(); const b = $('#k-' + k[0]); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 110); k[3](b); } });
+  $('#raidB').addEventListener('click', (e) => raid(e.currentTarget)); $('#q').addEventListener('input', () => { open = null; if (page !== 'members') { if (!$('#q').value) return; page = 'members'; view = 'members'; draw(); } else people(); }); $('#all').addEventListener('click', () => openPage('members', 'members'));
+  addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey || $('#sheet').open || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === '/') { e.preventDefault(); $('#q').focus(); return; } const k = KEYS.find((x) => x[2] === e.key.toUpperCase()); if (k) { e.preventDefault(); const b = $('#k-' + k[0]); if (page !== 'home') return k[3](b); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 110); k[3](b); } });
 }
 function btn(text, kind, run, extra = '') { const b = el('button', { class: `btn ${kind} ${extra}`, type: 'button' }, el('span', {}, text)); b.addEventListener('click', () => run(b)); return b; }
 // hold to confirm: for things you do not want to do by accident
@@ -157,22 +200,21 @@ function dial(label, start) { // a slider with a thumb you can grab, also works 
 }
 // the member list: click someone and the choices open right there
 let open = null, view = 'members', online = null, why = '';
-const VIEWS = { members: ['Members', () => S.members], online: ['Online', () => online ? onlinePeople().length : S.online], boosts: ['Boosts', () => S.boosts], downloads: ['Downloads', () => S.downloads] };
+const VIEWS = { members: ['Members', () => S.members], online: ['Online', () => online ? onlinePeople().length : S.online], boosts: ['Boosts', () => S.boosts] };
 const onlinePeople = () => S.people.filter((p) => online.has(p.id));
 function tabs() {
-  const box = $('#tabs'), num = (x) => Number(x).toLocaleString('en');
+  const box = $('#tabs');
   if (!box.children.length) box.append(...Object.entries(VIEWS).map(([id, [name]]) => el('button', { type: 'button', role: 'tab', id: 'v-' + id, onclick: () => show(id) }, name, el('b'))));
   for (const [id, [, count]] of Object.entries(VIEWS)) { const b = $('#v-' + id); b.setAttribute('aria-selected', String(id === view)); b.lastChild.textContent = num(count()); }
 }
 function show(id) { view = id; open = null; $('#q').value = ''; people(); if (id === 'online') whoOnline(); }
 async function whoOnline() { // asked only when you look at it
   why = ''; try { const d = await call({ op: 'online' }); if (d.intent) why = 'intent'; else online = new Map(d.online.map((x) => [x.id, x])); } catch (e) { why = e.message; }
-  if (view === 'online' && !open && !$('#app').hidden) people();
+  if (view === 'online' && page === 'members' && !open && !$('#app').hidden) people();
 }
 const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 function people() {
-  tabs(); $('#find').hidden = view === 'downloads'; const box = $('#mem'), about = (...t) => el('p', { class: 'about' }, ...t);
-  if (view === 'downloads') return box.replaceChildren(about('GitHub only counts downloads. It never tells who they were.'), ...S.releases.map((r) => el('div', { class: 'ver' }, el('div', {}, el('strong', {}, r.name), el('b', {}, r.count.toLocaleString('en'))), ...r.files.map((f) => el('div', { class: 'f' }, el('span', {}, f.name), el('span', {}, f.count.toLocaleString('en')))), el('div', { class: 'f' }, el('span', {}, day(r.at))))));
+  tabs(); const box = $('#mem'), about = (...t) => el('p', { class: 'about' }, ...t);
   const s = $('#q').value.trim().toLowerCase(); let list = S.people, top = null;
   // searching always looks through everyone
   if (!s && view === 'members') list = list.filter((p) => !p.boost || p.owner);
@@ -183,15 +225,53 @@ function people() {
     list = onlinePeople(); top = about('People who are set to invisible are not in this list.');
   }
   const hit = list.filter((p) => (p.name + ' ' + p.user).toLowerCase().includes(s)); $('#qn').textContent = s ? hit.length + ' found' : '';
-  const note = (p) => { if (p.muted) return 'muted, ' + left(p.muted) + ' left'; if (p.hidden) return 'hidden'; if (!s && view === 'boosts') return 'since ' + day(p.boost); if (!s && view === 'online') { const o = online.get(p.id); return o.doing || { dnd: 'do not disturb', idle: 'away' }[o.status] || 'online'; } return p.team ? 'team' : 'joined ' + ago(p.joined); };
-  box.replaceChildren(...(top ? [top] : []), ...(hit.length ? hit.slice(0, 120).map((p) => {
-    const on = open === p.id;
-    return el('div', { class: 'mem' }, el('button', { type: 'button', 'aria-expanded': String(on), onclick: () => { open = on ? null : p.id; people(); const b = $('#mem [aria-expanded=true]'); if (b) b.focus(); } }, el('img', { src: p.face, alt: '', loading: 'lazy' }), el('span', { class: 'name' }, el('strong', {}, p.name), el('span', { class: 'at' }, '@' + p.user)), el('span', { class: 'st' + (p.muted || p.hidden ? ' bad' : '') }, note(p))), on && choices(p));
-  }) : [el('p', { class: 'none' }, s ? 'Nobody with that name' : 'Nobody right now')]));
+  box.replaceChildren(...(top ? [top] : []), ...(hit.length ? table(hit.slice(0, 120), s ? '' : view) : [el('p', { class: 'none' }, s ? 'Nobody with that name' : 'Nobody right now')]));
+}
+// the table of people, on Members and on the overview
+function table(list, v) {
+  const when = (p) => (v === 'boosts' ? day(p.boost) : ago(p.joined));
+  const state = (p) => { const o = v === 'online' && online && online.get(p.id); return p.muted ? ['Muted, ' + left(p.muted) + ' left', 'bad'] : p.hidden ? ['Hidden', 'bad'] : o ? [o.doing || { dnd: 'Do not disturb', idle: 'Away' }[o.status] || 'Online', 'on'] : p.team ? ['Team', 'team'] : ['Member', '']; };
+  return [el('div', { class: 'cols', 'aria-hidden': 'true' }, el('span', {}, 'Name'), el('span', {}, v === 'boosts' ? 'Boosting since' : 'Joined'), el('span', {}, 'Status')), ...list.map((p) => {
+    const on = open === p.id, [text, kind] = state(p);
+    return el('div', { class: 'mem' }, el('button', { type: 'button', 'aria-expanded': String(on), onclick: () => { open = on ? null : p.id; lists(); const b = document.querySelector(`[data-p="${p.id}"]`); if (b) b.focus(); }, 'data-p': p.id },
+      el('span', { class: 'who' }, el('img', { src: p.face, alt: '', loading: 'lazy' }), el('span', { class: 'name' }, el('strong', {}, p.name), el('span', { class: 'at' }, '@' + p.user))), el('span', { class: 'when' }, when(p)), el('span', { class: 'st ' + kind }, text), ic(DOWN)), on && choices(p));
+  })];
+}
+const lists = () => { if (page === 'members') people(); else if (page === 'home') $('#newest').replaceChildren(...table(S.people.slice(0, 6), '')); };
+// who joined on which day. Only people who are still here: Discord does not tell who left.
+function joins() {
+  const N = 30, d0 = new Date(); d0.setHours(0, 0, 0, 0); const days = Array.from({ length: N }, (_, i) => { const d = new Date(d0); d.setDate(d.getDate() - (N - 1 - i)); return { at: d.getTime(), n: 0 }; });
+  for (const p of S.people) { const x = days.findLast((d) => p.joined >= d.at); if (x) x.n++; }
+  const all = days.reduce((n, d) => n + d.n, 0), most = Math.max(...days.map((d) => d.n)), step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((x) => most <= x * 4) || 1000, max = Math.max(step * Math.ceil(most / step), step), name = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const rest = `${num(all)} in 30 days, still here`, read = el('span', { class: 'read', role: 'status' }, rest), say = (d) => () => { read.textContent = `${name(d.at)}: ${d.n} new`; };
+  $('#joins').replaceChildren(el('div', { class: 'top' }, el('h2', {}, 'New members per day'), read), el('div', { class: 'chart', onpointerleave: () => { read.textContent = rest; } },
+    ...Array.from({ length: max / step }, (_, i) => el('div', { class: 'grid', style: `bottom:${(i + 1) * step / max * 100}%` }, el('span', {}, num((i + 1) * step)))),
+    el('div', { class: 'bars' }, ...days.map((d) => el('button', { type: 'button', tabIndex: -1, 'aria-label': `${name(d.at)}: ${d.n} new members`, onpointerenter: say(d), onclick: say(d) }, el('i', { style: `height:${d.n / max * 100}%` }))))),
+    el('div', { class: 'days', 'aria-hidden': 'true' }, ...[0, 10, 20, N - 1].map((i) => el('span', {}, i === N - 1 ? 'Today' : name(days[i].at)))));
+}
+function stats() {
+  const week = S.people.filter((p) => p.joined > Date.now() - 6048e5).length, boosters = S.people.filter((p) => p.boost).length;
+  $('#stats').replaceChildren(...[['Members', S.members, week ? `${week} new this week` : 'Nobody new this week', () => openPage('members', 'members')], ['Online now', S.online, 'See what they play', () => openPage('members', 'online')], ['Boosts', S.boosts, `from ${boosters} ${boosters === 1 ? 'person' : 'people'}`, () => openPage('members', 'boosts')], ['Downloads', S.downloads, S.version ? `${num(S.latest)} of ${S.version}` : 'All versions', () => openPage('downloads')]]
+    .map(([t, n, small, run]) => el('button', { class: 'card stat', type: 'button', onclick: run }, el('span', {}, t), el('b', {}, num(n)), el('small', {}, small))));
+}
+// asked only when you look at it, like who is online
+const FROM = { welcome: 'Welcome', website: 'Website', downloads: 'Downloads', command: '/download' };
+async function clicks() {
+  let list; try { list = (await call({ op: 'clicks' })).clicks; } catch (e) { $('#clkN').textContent = ''; return $('#clk').replaceChildren(el('p', { class: 'none' }, e.message)); }
+  $('#clkN').textContent = list.length ? `${list.length} ${list.length === 1 ? 'person' : 'people'}` : '';
+  $('#clk').replaceChildren(...(list.length ? [el('div', { class: 'cols clk', 'aria-hidden': 'true' }, ...['Name', 'Button', 'Last click', 'Clicks', ''].map((x) => el('span', {}, x))), ...list.map((c) => {
+    const p = S.people.find((x) => x.id === c.id);
+    return el('div', { class: 'mem clk' }, el('span', { class: 'who' }, el('img', { src: p ? p.face : 'https://cdn.discordapp.com/embed/avatars/0.png', alt: '', loading: 'lazy' }), el('span', { class: 'name' }, el('strong', {}, p ? p.name : c.name), el('span', { class: 'at' }, p ? '@' + p.user : 'not in the server any more'))),
+      el('span', { class: 'when' }, '#' + (FROM[c.src] || c.src).replace(/^#?\//, '/').toLowerCase()), el('span', { class: 'when' }, ago(c.at)), el('span', { class: 'num' }, num(c.n)), btn('Forget', '', (b) => sure(b, 'ghost', 'Forget this click?', `${p ? p.name : c.name} goes off the list.`, 'Hold to forget', async (x) => { if (await act('click-forget', { user: c.id }, x)) clicks(); }, 'Use this when someone asks to be removed.'), 'mini'));
+  })] : [el('p', { class: 'none' }, 'Nobody yet')]));
+}
+function downloads() {
+  const most = Math.max(1, ...S.releases.map((x) => x.count));
+  $('#vers').replaceChildren(...S.releases.map((x) => el('div', { class: 'ver' }, el('div', {}, el('strong', {}, x.name), el('b', {}, num(x.count))), el('div', { class: 'bar' }, el('i', { style: `width:${x.count / most * 100}%` })), ...x.files.map((f) => el('div', { class: 'f' }, el('span', {}, f.name), el('span', {}, num(f.count)))), el('div', { class: 'f' }, el('span', {}, day(x.at))))));
 }
 function choices(p) {
   if (p.team) return el('div', { class: 'do' }, el('p', { class: 'hint' }, 'This person is on the team. Change their roles in Discord first.'));
-  const t = dial('Mute for', 3), v = { user: p.id }, done = (x) => { if (x) { open = null; people(); } };
+  const t = dial('Mute for', 3), v = { user: p.id }, done = (x) => { if (x) { open = null; lists(); } };
   return el('div', { class: 'do' }, p.muted ? el('div', { class: 'line' }, btn('Let them talk again', '', async (b) => done(await act('unmute', v, b)))) : el('div', { class: 'line' }, t.box, btn('Mute', '', async (b) => done(await act('mute', { ...v, minutes: t.v }, b)))),
     el('div', { class: 'line' }, p.hidden ? btn('Show the server again', '', async (b) => done(await act('show', v, b))) : btn('Hide all channels', '', async (b) => done(await act('hide', v, b))), hold('Hold to ban', 1300, async (b) => done(await act('ban', v, b)))));
 }
@@ -234,20 +314,27 @@ function tiktok(k) {
   const u = field('Link to the video', 'In TikTok: Share, then Copy link', { ph: 'https://www.tiktok.com/...', max: 300 }), t = writer('tiktok', field('Message', '', { long: true, ph: 'Leave it empty to use the text of the video', max: 300 }));
   sheet(k, 'tiktok', 'Share a TikTok', 'New videos of our own account are posted by themselves.', [u.box, t.box], [btn('Cancel', '', () => $('#sheet').close()), btn('Share', 'blue', (b) => act('tiktok', { url: u.v, text: t.v }, b))]);
 }
-const sure = (k, icon, title, text, label, run) => sheet(k, icon, title, text, [el('p', {}, 'Everyone in the server can see the result.')], [btn('Cancel', '', () => $('#sheet').close()), hold(label, 900, run)]);
+const sure = (k, icon, title, text, label, run, note = 'Everyone in the server can see the result.') => sheet(k, icon, title, text, [el('p', {}, note)], [btn('Cancel', '', () => $('#sheet').close()), hold(label, 900, run)]);
 
 // ---------- the page
-function sec(id, title, kids, empty) { $('#s-' + id).replaceChildren(el('h2', {}, title), ...(kids.length ? kids : [el('p', { class: 'none' }, empty)])); }
+const fill = (id, kids, empty) => $('#' + id).replaceChildren(...(kids.length ? kids : [el('p', { class: 'none' }, empty)]));
 function draw() {
-  $('#read').textContent = S.version ? `Quillion ${S.version} is out.` : '';
+  const [, name] = PAGES.find((p) => p[0] === page); $('#title').textContent = name; $('#read').textContent = page === 'home' && S.version ? `Quillion ${S.version} is out` : '';
+  $('#nav').replaceChildren(...PAGES.map(([id, text, icon, n]) => el('button', { type: 'button', ...(id === page ? { 'aria-current': 'page' } : {}), onclick: () => { openPage(id, 'members'); const b = $('#nav [aria-current]'); b.focus(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }, ic(icon), text, n && n() > 0 && el('b', {}, num(n())))));
+  $('#me').replaceChildren(el('img', { src: S.me.face, alt: '' }), el('div', {}, el('strong', {}, S.me.name), el('small', {}, (S.people.find((p) => p.id === S.me.id) || {}).owner ? 'Owner' : 'Team')));
+  for (const [id] of PAGES) $('#p-' + id).hidden = id !== page;
   $('#raid').classList.toggle('on', S.raid); $('#line').hidden = !S.raid; $('#raidB').setAttribute('aria-checked', String(S.raid)); $('#raidT').textContent = S.raid ? 'Raid mode is on' : 'Raid mode'; $('#raidP').textContent = S.raid ? 'New members need a verified phone number' : 'For when fake accounts pour in';
-  if (!open) people(); else tabs();
-  const run = S.giveaways.filter((g) => g.running), old = S.giveaways.filter((g) => !g.running).slice(0, 3);
-  sec('giveaways', 'Giveaways', [...run, ...old].map((g) => el('div', { class: 'item' }, el('div', {}, el('strong', {}, g.prize), el('small', {}, g.running ? `${g.joined} joined, ${left(g.end)} left` : 'Won by ' + (plain(g.winners) || 'nobody')), g.running && el('div', { class: 'bar' }, el('i', { style: `width:${Math.max(2, Math.min(100, (Date.now() - g.start) / (g.end - g.start) * 100))}%` }))), btn(g.running ? 'End' : 'Redraw', '', (b) => g.running ? sure(b, 'giveaways', 'End it now?', g.prize, 'Hold to pick the winner', (x) => act('giveaway-end', { id: g.id }, x)) : sure(b, 'giveaways', 'Pick a new winner?', g.prize, 'Hold to pick again', (x) => act('giveaway-reroll', { id: g.id }, x)), 'mini'))), 'Nothing running');
-  sec('partners', 'Partners', S.partners.map((p) => el('div', { class: 'item' }, p.icon && el('img', { src: p.icon, alt: '' }), el('div', {}, el('strong', {}, p.name)), btn('Remove', '', (b) => sure(b, 'partners', 'Remove this partner?', p.name, 'Hold to remove', (x) => act('partner-remove', { id: p.id }, x)), 'mini'))), 'None yet');
+  if (!open) lists(); else if (page === 'members') tabs();
+  const gift = (g) => el('div', { class: 'item' }, el('div', {}, el('strong', {}, g.prize), el('small', {}, g.running ? `${g.joined} joined, ${left(g.end)} left` : 'Won by ' + (plain(g.winners) || 'nobody')), g.running && el('div', { class: 'bar' }, el('i', { style: `width:${Math.max(2, Math.min(100, (Date.now() - g.start) / (g.end - g.start) * 100))}%` }))), btn(g.running ? 'End' : 'Redraw', '', (b) => g.running ? sure(b, 'giveaways', 'End it now?', g.prize, 'Hold to pick the winner', (x) => act('giveaway-end', { id: g.id }, x)) : sure(b, 'giveaways', 'Pick a new winner?', g.prize, 'Hold to pick again', (x) => act('giveaway-reroll', { id: g.id }, x)), 'mini'));
   const link = (t, extra, small) => el('a', { class: 'item', href: go(t.id), target: '_blank', rel: 'noopener noreferrer' }, el('div', {}, el('strong', {}, t.name), small && el('small', {}, small)), extra && el('span', { class: 'num' }, extra));
-  sec('bugs', 'Open bugs', S.bugs.slice(0, 8).map((t) => link(t, null, t.tags.join(', '))), 'None'); sec('ideas', 'Ideas', S.ideas.slice(0, 8).map((t) => link(t, t.votes + (t.votes === 1 ? ' vote' : ' votes'))), 'None');
-  sec('log', 'Done by the team', S.log.map((l) => el('div', { class: 'item log' }, plain(l.text) + ' ', el('time', {}, ago(l.at)))), 'Nothing yet');
+  const idea = (t) => link(t, t.votes + (t.votes === 1 ? ' vote' : ' votes')), log = (l) => el('div', { class: 'item log' }, plain(l.text) + ' ', el('time', {}, ago(l.at))), run = S.giveaways.filter((g) => g.running), old = S.giveaways.filter((g) => !g.running);
+  if (page === 'home') { stats(); joins(); fill('h-giveaways', run.map(gift), 'Nothing running'); fill('h-ideas', S.ideas.slice(0, 4).map(idea), 'None'); fill('h-log', S.log.slice(0, 4).map(log), 'Nothing yet'); }
+  if (page === 'downloads') { downloads(); clicks(); }
+  if (page === 'giveaways') fill('s-giveaways', [...run, ...old].map(gift), 'No giveaways yet');
+  if (page === 'partners') fill('s-partners', S.partners.map((p) => el('div', { class: 'item' }, p.icon && el('img', { src: p.icon, alt: '' }), el('div', {}, el('strong', {}, p.name)), btn('Remove', '', (b) => sure(b, 'partners', 'Remove this partner?', p.name, 'Hold to remove', (x) => act('partner-remove', { id: p.id }, x)), 'mini'))), 'No partners yet');
+  if (page === 'bugs') fill('s-bugs', S.bugs.map((t) => link(t, null, t.tags.join(', '))), 'No open bugs');
+  if (page === 'ideas') fill('s-ideas', S.ideas.map(idea), 'No ideas yet');
+  if (page === 'log') fill('s-log', S.log.map(log), 'Nothing yet');
 }
 // the frame time line from the website
 const cv = $('#line'), g2 = cv.getContext('2d'), rnd = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }; let storm = 0;

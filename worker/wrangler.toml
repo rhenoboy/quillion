@@ -13,6 +13,15 @@ crons = ["* * * * *"]
 [ai]
 binding = "AI"
 
+# who clicked Download in Discord, kept for 30 days (the class Clicks in src/index.js)
+[[durable_objects.bindings]]
+name = "CLICKS"
+class_name = "Clicks"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Clicks"]
+
 # "Check my tag" in the app: at most 10 questions a minute from one address
 [[ratelimits]]
 name = "TAG_LIMIT"

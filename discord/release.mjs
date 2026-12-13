@@ -1,7 +1,7 @@
-// Runs when a GitHub release is published: posts the download (with the .exe), the changelog and an announcement.
+// Runs when a GitHub release is published: posts the download (with the bot's Download button), the changelog and an announcement.
 import { readFileSync, existsSync } from 'node:fs';
 import { api, context, field, removeOldPlainPosts, botMessages, allowBotToPost, RED, GREEN } from './lib.mjs';
-import { BRAND, art } from './posts.mjs';
+import { BRAND, art, download, DL_NOTE } from './posts.mjs';
 
 const ev = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
 const rel = ev.release;
@@ -47,31 +47,25 @@ const siteButtons = (v) => [{ type: 1, components: [
   { type: 2, style: 5, label: `What's new in v${v}`, url: `${SITE}/changelog.html#v${v}`, emoji: { name: '📝' } },
 ] }];
 
-// 1. download: the newest version with the installer attached; older download posts are removed
+// 1. download: the newest version with the Download button; older download posts are removed
 if (ch.downloads) {
   await removeOldPlainPosts(ctx, 'downloads', ['# 📥 Quillion v']);
-  const file = Buffer.from(await (await fetch(asset.browser_download_url)).arrayBuffer());
-  const apkFile = apk ? Buffer.from(await (await fetch(apk.browser_download_url)).arrayBuffer()) : null;
   const embed = {
     title: `📥 Quillion v${ver}`, color: BRAND, timestamp: when, url: rel.html_url, image: art('downloads'),
     description: apk
-      ? 'The newest version - for your **PC** and your **Android phone**. Download the file below for your device.\n​'
-      : 'The newest version - download **Quillion Setup.exe** below and run it.\n​',
+      ? 'The newest version - for your **PC** and your **Android phone**. Click **Download** and pick your device.\n​'
+      : 'The newest version - click **Download** and run **Quillion Setup.exe**.\n​',
     fields: [
       field('💻  PC - Quillion Setup.exe', '› Run it - no admin password needed\n› Windows may say *"Windows protected your PC"*: click **More info › Run anyway**\n› Remove it any time in Settings › Apps'),
-      ...(apk ? [field('📱  Android - Quillion.apk', '› Open this channel **on your phone** and tap **Quillion.apk**\n› Allow your browser or Discord to *"install unknown apps"* when asked\n› Play Protect may warn because it\'s not from the Play Store: **More details › Install anyway**\n› Android 8 or newer · iPhone is not supported')] : []),
-      field('📝  What\'s new', L('changelog'), true), field('📦  Size', `PC ${Math.round(file.length / 1024)} KB${apkFile ? ` · Android ${Math.round(apkFile.length / 1024)} KB` : ''}`, true),
+      ...(apk ? [field('📱  Android - Quillion.apk', '› Open this channel **on your phone**, click **Download** and pick **Android**\n› Allow your browser to *"install unknown apps"* when asked\n› Play Protect may warn because it\'s not from the Play Store: **More details › Install anyway**\n› Android 8 or newer · iPhone is not supported')] : []),
+      field('📝  What\'s new', L('changelog'), true), field('📦  Size', `PC ${Math.round(asset.size / 1024)} KB${apk ? ` · Android ${Math.round(apk.size / 1024)} KB` : ''}`, true),
+      field('​', DL_NOTE),
     ],
     footer: footer('Released'),
   };
   const old = await botMessages(ctx, 'downloads');
-  const form = new FormData();
-  const attachments = [{ id: 0, filename: 'Quillion Setup.exe' }];
-  if (apkFile) attachments.push({ id: 1, filename: 'Quillion.apk' });
-  form.append('payload_json', JSON.stringify({ embeds: [embed], attachments, flags, components: siteButtons(ver) }));
-  form.append('files[0]', new Blob([file]), 'Quillion Setup.exe');
-  if (apkFile) form.append('files[1]', new Blob([apkFile]), 'Quillion.apk');
-  var posted = await api('POST', `/channels/${ch.downloads}/messages`, null, form);
+  const [buttons] = siteButtons(ver);
+  var posted = await api('POST', `/channels/${ch.downloads}/messages`, { embeds: [embed], flags, components: [{ ...buttons, components: [download('downloads'), ...buttons.components] }] });
   for (const m of old) await api('DELETE', `/channels/${ch.downloads}/messages/${m.id}`);
   console.log(`Download posted, ${old.length} old download post(s) removed.`);
 }

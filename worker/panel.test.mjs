@@ -1,6 +1,10 @@
 // runs the worker against a pretend Discord. Nothing here reaches the real server.
 import http from 'node:http'; import { readFileSync, existsSync } from 'node:fs';
-import worker, { T } from './w.mjs';
+import { DatabaseSync } from 'node:sqlite';
+import worker, { T, Clicks } from './w.mjs';
+// the small database of who clicked Download, like Cloudflare gives it
+const db = new DatabaseSync(':memory:'), box = { alarm: null, sql: { exec: (q, ...v) => { const s = db.prepare(q), r = /^SELECT/.test(q) ? s.all(...v) : (s.run(...v), []); return { toArray: () => r }; } }, setAlarm: async (t) => { box.alarm = t; }, deleteAlarm: async () => { box.alarm = null; } }, clicks = new Clicks({ storage: box });
+const CLICKS = { idFromName: (x) => x, get: () => ({ fetch: (u, o) => clicks.fetch(new Request(u, o)) }) };
 const G = '1580532207607488663', ids = { owner: '100000000000000001', mod: '100000000000000002', bob: '100000000000000003', bot: '100000000000000009' };
 const roles = [{ id: G, name: '@everyone', permissions: '1024' }, { id: '200000000000000001', name: '👑 | Owner', permissions: '8' }, { id: '200000000000000002', name: '🛡️ | Moderator', permissions: '8192' }, { id: '200000000000000003', name: '👻 | Invisible', permissions: '0' }, { id: '200000000000000004', name: '🤝 | Partner', permissions: '0' }, { id: '200000000000000005', name: '🎉 | Giveaway pings', permissions: '0' }];
 const mk = (id, name, r = [], more = {}) => ({ user: { id, username: name.toLowerCase().replace(/ /g, '_'), global_name: name, bot: false }, roles: r, joined_at: new Date(Date.now() - Number(id.slice(-3)) * 36e5).toISOString(), ...more });
@@ -35,14 +39,16 @@ globalThis.fetch = async (url, o = {}) => {
 };
 const ai = { mode: 'good', last: null }; const AI = { run: async (model, o) => { ai.last = { model, o }; if (ai.mode === 'full') throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); if (ai.mode === 'text') return { response: 'Sure! {"title":"T","text":"Hello there"} ok' }; if (ai.mode === 'bad') return { response: 'no idea' }; await new Promise((r) => setTimeout(r, process.argv[3] ? 700 : 0));
   return { response: { title: '**Two overlays, one game**', text: 'You asked for it, so here it is 🎮\n\n**Separate overlays** are coming:\n- **FPS** in its own corner\n- **Music** wherever you want\n- Both can be switched off\n\n@everyone tell us what you think in 3 days' } }; } };
-const env = { AI, DISCORD_TOKEN: 'pretend-token-for-tests', REPO: 'rhenoboy/quillion', DISCORD_PUBLIC_KEY: '00' }, O = 'https://bot.example';
+const env = { AI, CLICKS, DISCORD_TOKEN: 'pretend-token-for-tests', REPO: 'rhenoboy/quillion', DISCORD_PUBLIC_KEY: '00' }, O = 'https://bot.example';
 const ask = async (body, tok, h = {}) => { const r = await worker.fetch(new Request(O + '/panel/api', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...h }, body: typeof body === 'string' ? body : JSON.stringify(body) }), env, { waitUntil() {} }); return [r.status, await r.json()]; };
+const press = async (u, from, e = env) => { const wait = [], r = await T.downloadButton({ data: { custom_id: 'dl:' + from }, member: { user: u } }, e, { waitUntil: (p) => wait.push(p) }); await Promise.all(wait); return (await r.json()).data; };
 if (process.argv[3] === 'serve') { // the page itself, with our pictures from the repo
+  await press(members[3].user, 'welcome'); await press(members[2].user, 'website'); { const luna = members.find((x) => x.user.global_name === 'Luna').user; await press(luna, 'welcome'); await press(luna, 'downloads'); }
   const site = process.argv[2] + '/site', tok = await T.makeToken(env, 'link', ids.owner, 3600);
   http.createServer(async (q, s) => {
     const f = q.url.split('?')[0]; if (f.startsWith('/S/')) { const file = site + f.slice(2); if (!existsSync(file)) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': f.endsWith('.webp') ? 'image/webp' : f.endsWith('.gif') ? 'image/gif' : f.endsWith('.svg') ? 'image/svg+xml' : 'font/woff2', 'Access-Control-Allow-Origin': '*' }); return s.end(readFileSync(file)); }
     const chunks = []; for await (const c of q) chunks.push(c); const base = 'http://127.0.0.1:8795'; const h = {}; for (const [k, v] of Object.entries(q.headers)) if (!['host', 'connection', 'content-length'].includes(k)) h[k] = v;
-    const r = await worker.fetch(new Request(base + q.url, { method: q.method, headers: h, body: q.method === 'GET' ? undefined : Buffer.concat(chunks) }), env, { waitUntil() {} }); let b = await r.text(); const hh = Object.fromEntries(r.headers);
+    const r = await worker.fetch(new Request(base + q.url, { method: q.method, headers: h, body: ['GET', 'HEAD'].includes(q.method) ? undefined : Buffer.concat(chunks) }), env, { waitUntil() {} }); let b = await r.text(); const hh = Object.fromEntries(r.headers);
     if (f === '/panel') { b = b.replaceAll('https://quillion-optimizer.pages.dev', base + '/S'); hh['content-security-policy'] = hh['content-security-policy'].replaceAll('https://quillion-optimizer.pages.dev', base); } if (f === '/code') { b = await T.makeToken(env, 'applink', ids.owner, 180); hh['content-type'] = 'text/plain'; return s.writeHead(200, hh), s.end(b); } if (f === '/calls') { b = JSON.stringify(calls); } s.writeHead(f === '/calls' ? 200 : r.status, hh); s.end(b);
   }).listen(8795, '127.0.0.1', () => console.log('LINK ' + tok));
 } else {
@@ -83,6 +89,14 @@ if (process.argv[3] === 'serve') { // the page itself, with our pictures from th
   const al = (u, s2 = 180, k = 'applink') => T.makeToken(env, k, u, s2), app = (t) => ask({ op: 'login', app: true, token: t });
   r = await app(await al(ids.mod)); const A = r[1].session; ok('app code gets in for 7 days', r[0] === 200 && r[1].seconds === 604800, r); r = await ask({ op: 'state' }, A); ok('app session works', r[0] === 200, r); r = await app('  ' + await al(ids.owner) + '\n'); ok('spaces around the code are fine', r[0] === 200, r);
   r = await app(await al(ids.owner, -1)); ok('old app code is refused', r[0] === 401, r); r = await app(await al(ids.bob)); ok('normal member cannot use an app code', r[0] === 403, r); r = await app(await link(ids.owner)); ok('a page link is not an app code', r[0] === 401, r); r = await ask({ op: 'login', token: await al(ids.owner) }); ok('an app code is not a page link', r[0] === 401, r); r = await ask({ op: 'state' }, await al(ids.owner)); ok('an app code is not a session', r[0] === 401, r);
+  { // who clicked Download
+    const list = async (t = W) => (await ask({ op: 'clicks' }, t))[1], bob = members[2].user, luna = { id: '100000000000000777', username: 'gone', global_name: 'Gone Person' };
+    let d = await press(bob, 'welcome'); const b = d.components[0].components; ok('download: only the clicker sees it, with a link to GitHub', d.flags === 64 && b[0].style === 5 && b[0].url.startsWith('https://github.com/'), d); ok('download: the answer says the team can see it', /team can see/.test(d.embeds[0].description) && /30 days/.test(d.embeds[0].description), d);
+    await press(bob, 'downloads'); await press(luna, 'command'); await press({ ...luna, id: '100000000000000778' }, 'made-up'); let l = (await list()).clicks; ok('clicks: one line per person, newest button, counted', l.length === 2 && l.find((x) => x.id === bob.id).n === 2 && l.find((x) => x.id === bob.id).src === 'downloads', l);
+    ok('clicks: nothing else is stored', Object.keys(l[0]).sort().join() === 'at,id,n,name,src', l); r = await ask({ op: 'clicks' }); ok('clicks: only for the team', r[0] === 401, r); r = await a('click-forget', { user: luna.id }, M); ok('clicks: someone can be removed', r[1].ok && (await list()).clicks.length === 1, r);
+    d = await press(bob, 'welcome', { ...env, CLICKS: undefined }); ok('download works when the list does not', d.components[0].components.length >= 1, d);
+    db.prepare('UPDATE clicks SET at = ?').run(Date.now() - 30 * 864e5 + 60000); await clicks.alarm(); ok('clicks: kept until day 30', (await list()).clicks.length === 1 && box.alarm > Date.now() && box.alarm < Date.now() + 61000, box.alarm); db.prepare('UPDATE clicks SET at = ?').run(Date.now() - 30 * 864e5 - 1); await clicks.alarm(); ok('clicks: gone after 30 days, by itself', db.prepare('SELECT COUNT(*) AS n FROM clicks').get().n === 0 && box.alarm === null);
+  }
   roles[2].permissions = '0'; r = await ask({ op: 'state' }, A); ok('app: losing the role locks you out at once', r[0] === 403, r); r = await ask({ op: 'state' }, M); ok('a moderator who loses the role is out at once', r[0] === 403, r);
   console.log(bad ? bad + ' FAILED' : 'ALL GOOD'); process.exit(bad ? 1 : 0);
 }
