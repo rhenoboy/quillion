@@ -187,14 +187,15 @@ export class Hub extends DurableObject {
 // h = the hub, me = who asks (from the session, never from the request), q = what they sent
 const ops = {
   home: (h, me) => h.home(me),
-  profile(h, me, q) {
+  async profile(h, me, q) {
     h.calm(me, 'profile', 20, 60000);
+    let look; if (/^(?:[a-z]{0,10}\.){5}(?:[0-9a-f]{6})?$/.test((q.v || {}).look || '')) { look = q.v.look; if (look !== '.....') try { if (!(await h.wearsTag(me))) look = ''; } catch { look = undefined; } } else if ((q.v || {}).look === '') look = ''; // dressing up is for who wears our server tag
     const u = h.one('SELECT * FROM users WHERE id = ?', me), v = q.v || {}, text = (k, n) => (v[k] === undefined ? u[k] : line(v[k], n));
     const username = v.username === undefined ? u.username : String(v.username).trim().toLowerCase();
     need(/^[a-z0-9_.]{2,20}$/.test(username), 'A username has 2 to 20 letters, numbers, dots or underscores.');
     need(!h.one('SELECT 1 AS n FROM users WHERE (username = ? OR own = ?) AND id <> ?', username, username, me), 'Someone else already has this username.');
     h.sql.exec('UPDATE users SET username = ?, name = ?, status = ?, bio = ?, plays = ?, color = ?, banner = ?, look = ? WHERE id = ?', username, text('name', 24) || username, text('status', 40), text('bio', 190), text('plays', 60),
-      /^#[0-9a-f]{6}$/i.test(v.color || '') ? v.color : u.color, ['Line', 'Grid', 'Plain'].includes(v.banner) ? v.banner : u.banner, /^(?:[a-z]{0,10}\.){5}(?:[0-9a-f]{6})?$/.test(v.look || '') ? v.look : v.look === '' ? '' : u.look, me);
+      /^#[0-9a-f]{6}$/i.test(v.color || '') ? v.color : u.color, ['Line', 'Grid', 'Plain'].includes(v.banner) ? v.banner : u.banner, look === undefined ? u.look : look, me);
     h.refresh(...h.friendsOf(me)); h.push(me, { ev: 'friends' }); return { me: h.card(me, true) };
   },
   /** A small JPEG or PNG. The first bytes are checked here, and the app draws it again before it shows it. */

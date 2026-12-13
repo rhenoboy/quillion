@@ -18,13 +18,14 @@ namespace Pulse
 {
     static class TeamApi
     {
-        static string Url
+        static string Url { get { return Site + "/panel/api"; } }
+        public static string Site
         {
             get
             {
                 // only for testing against a pretend bot on this same PC
                 string t = Environment.GetEnvironmentVariable("QUILLION_PANEL");
-                return (t != null && Regex.IsMatch(t, @"^http://127\.0\.0\.1:\d+$") ? t : "https://quillion-bot.quillion.workers.dev") + "/panel/api";
+                return (t != null && Regex.IsMatch(t, @"^http://127\.0\.0\.1:\d+$") ? t : "https://quillion-bot.quillion.workers.dev");
             }
         }
 

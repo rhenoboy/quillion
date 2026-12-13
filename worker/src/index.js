@@ -29,6 +29,7 @@ export default {
     const path = new URL(request.url).pathname;
     if (path === '/panel' && request.method === 'GET') return panelPage();
     if (path === '/panel/api' && request.method === 'POST') return panelApi(request, env);
+    if (path === '/tag' && request.method === 'POST') return appTag(request, env);
     if (path === '/chat/tag' && request.method === 'POST') return chatTag(request, env);
     if (request.method === 'GET') return new Response('Quillion bot is running.');
     if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
@@ -1119,6 +1120,21 @@ async function chatCode(i, env) {
   const code = `${body}.${await hmac(await hmac(env.DISCORD_TOKEN.trim(), 'quillion chat v1'), body)}`;
   return json({ type: 4, data: { flags: 64, embeds: [{ title: '💬 Your code for the chat', color: BRAND, description: `**1.** Copy this code\n\`\`\`\n${code}\n\`\`\`\n**2.** In Quillion: **Profile › Friends and chat**\n**3.** Paste it and click **Sign in**\n\nIt works **once**, for **3 minutes**, and only for you. Do not share it with anyone.\nThe chat is a closed test for the team.` }] } });
 }
+/** Everyone can see a server tag in Discord. This only says yes or no for ours. */
+async function wearsTag(env, id) {
+  const cfg = await channels(env.REPO), u = await dapi(env, 'GET', `/users/${id}`), t = u.primary_guild || u.clan || {};
+  if (!cfg) throw new Error('no channel list'); return Boolean(t.identity_enabled && t.identity_guild_id === cfg.guild);
+}
+/** The app asks this after a click on Check my tag. Nothing is saved; a limit per address keeps it calm. */
+async function appTag(request, env) {
+  try {
+    if (request.headers.get('Origin')) return answerPanel({ error: 'No.' }, 403); // only the app, not a website
+    if (env.TAG_LIMIT && !(await env.TAG_LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || 'x' })).success) return answerPanel({ error: 'Too often.' }, 429);
+    const raw = await request.text(); if (raw.length > 100) return answerPanel({ error: 'No.' }, 400);
+    let q = null; try { q = JSON.parse(raw); } catch { } if (!q || typeof q.u !== 'string' || !/^\d{15,22}$/.test(q.u)) return answerPanel({ error: 'No.' }, 400);
+    return answerPanel({ tag: await wearsTag(env, q.u) });
+  } catch (e) { return answerPanel({ error: 'Discord does not answer.' }, 502); }
+}
 /** The chat server asks if someone wears our server tag. Signed with the key that only the bot and the chat have. */
 async function chatTag(request, env) {
   try {
@@ -1126,8 +1142,7 @@ async function chatTag(request, env) {
     const key = b64(await crypto.subtle.sign('HMAC', await load(env.DISCORD_TOKEN.trim(), 'sign'), enc.encode('quillion chat v1')));
     if (raw.length > 300 || !(await crypto.subtle.verify('HMAC', await load(key, 'verify'), unb64(request.headers.get('X-Sign') || ''), enc.encode('tag ' + raw)))) return answerPanel({ error: 'No.' }, 401);
     const q = JSON.parse(raw); if (!(q.e > Date.now() / 1000) || !/^\d{15,22}$/.test(q.u)) return answerPanel({ error: 'No.' }, 401);
-    const cfg = await channels(env.REPO), u = await dapi(env, 'GET', `/users/${q.u}`), t = u.primary_guild || u.clan || {};
-    return answerPanel({ tag: Boolean(cfg && t.identity_enabled && t.identity_guild_id === cfg.guild) });
+    return answerPanel({ tag: await wearsTag(env, q.u) });
   } catch (e) { return answerPanel({ error: 'Discord does not answer.' }, 502); }
 }
 function panelPage() {

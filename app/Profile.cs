@@ -139,7 +139,7 @@ namespace Pulse
             marks();
             look.Children.Add(colors);
 
-            look.Children.Add(TeamText("Second colour, for the card itself", "Small", 14));
+            look.Children.Add(TeamText(ServerTag.On ? "Second colour, for the card itself" : "Second colour, for the card itself. Comes with the QLN tag, see Dress it up", "Small", 14));
             var twos = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
             var hex2 = new TextBox { Style = (Style)win.FindResource("Input"), MaxLength = 7, Width = 96, Text = S("pfColor2", ""), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
             AutomationProperties.SetName(hex2, "Second colour, like #0A0A0C");
@@ -155,7 +155,7 @@ namespace Pulse
                 twos.Children.Add(b);
             }
             hex2.TextChanged += (s, e) => { if (Regex.IsMatch(hex2.Text, "^#[0-9A-Fa-f]{6}$")) { PfSet("pfColor2", hex2.Text.ToUpperInvariant()); marks2(); PfSide(); } };
-            twos.Children.Add(hex2); marks2(); look.Children.Add(twos);
+            twos.Children.Add(hex2); marks2(); look.Children.Add(twos); if (!ServerTag.On) { twos.IsEnabled = false; twos.Opacity = 0.45; }
             look.Children.Add(TeamText("Banner", "Small", 14));
 
             var banners = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
@@ -543,6 +543,17 @@ namespace Pulse
                 foreach (var k in new[] { "avatarSrc" }) Settings.SetMem(k, "Custom");
                 if (File.Exists(pic)) { Avatar.SetCustom(pic); LoadAvatarUi(); }
                 Settings.SetMem("pfBanner", "Line"); Settings.SetMem("pfPc", null); PfDraw(); pfCard.UpdateLayout(); double tall = pfCard.ActualHeight;
+                foreach (var k in new[] { "tagOk", "tagAt", "tagId" }) Settings.SetMem(k, null); PfEditors(); ok("locked without the tag", !ServerTag.On);
+                click("Look Owner"); click("Avatar decoration: Wings"); ok("a locked part does nothing and says why", S("pfDeco", "") == "" && PfStyle.Mine.Deco == "" && tagSay.Text.StartsWith("Wear the QLN tag"));
+                Settings.SetMem("pfDeco", "wings"); PfEditors(); ok("an old look rests", PfStyle.Mine.Deco == "" && PfStyle.Saved.Deco == "wings" && tagSay.Text.StartsWith("Your look is saved")); var lockAt = Below(page).OfType<TextBlock>().First(t => t.Text == "Dress it up"); page.UpdateLayout(); page.ScrollToVerticalOffset(lockAt.TranslatePoint(new Point(0, 0), (UIElement)page.Content).Y - 20); wait(0.3); Shot("pf_locked");
+                if (Environment.GetEnvironmentVariable("QUILLION_PANEL") != null) // with the pretend bot: one person with and one without the tag
+                {
+                    Action<string> ask = id => { Environment.SetEnvironmentVariable("QUILLION_DISCORDID", id); click("Check my tag"); var swT = Stopwatch.StartNew(); while (tagBusy && swT.Elapsed.TotalSeconds < 10) { DoEvents(); System.Threading.Thread.Sleep(15); } };
+                    ask("100000000000000003"); ok("no tag: stays closed, says why", !ServerTag.On && tagSay.Text.Contains("QLN tag yet")); ask("x"); ok("no Discord: says to open it", tagSay.Text.StartsWith("Open the Discord app"));
+                    ask("100000000000000001"); ok("with the tag: open, and the old look is back", ServerTag.On && PfStyle.Mine.Deco == "wings" && tagSay == null); Environment.SetEnvironmentVariable("QUILLION_DISCORDID", "100000000000000003"); TagCheck(false); { var swT = Stopwatch.StartNew(); while (tagBusy && swT.Elapsed.TotalSeconds < 10) { DoEvents(); System.Threading.Thread.Sleep(15); } }
+                    ok("tag taken off: it rests again", !ServerTag.On && PfStyle.Mine.Deco == "" && S("pfDeco", "") == "wings");
+                }
+                Settings.SetMem("tagOk", "1"); Settings.SetMem("tagAt", (J.NowMs - 15 * 86400000.0).ToString("0", Inv)); ok("an old answer runs out", !ServerTag.On); Settings.SetMem("tagAt", J.NowMs.ToString("0", Inv)); PfEditors();
                 foreach (var x in PfSets) { click("Look " + x[0]); page.ScrollToVerticalOffset(0); Shot("look_" + x[0]); PfTiny(dir, "card_" + x[0]); ok("look " + x[0], PfStyle.Mine.Deco == x[1] && pfCard.ActualHeight >= tall - 30 && pfCard.ActualHeight < tall + 40); }
                 int parts = 0; foreach (var set in new[] { PfDecos, PfEffects, PfFrames, PfPlates, PfNameStyles }) foreach (var x in set) { string key = set == PfDecos ? "pfDeco" : set == PfEffects ? "pfFx" : set == PfFrames ? "pfFrame" : set == PfPlates ? "pfPlate" : "pfName"; Settings.SetMem(key, x[0] == "" ? null : x[0]); PfDraw(); PfSide(); pfCard.UpdateLayout(); parts++; }
                 ok(parts + " parts are drawn", true);

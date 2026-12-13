@@ -1,6 +1,7 @@
 // Quillion - "Playing Quillion" on your Discord profile (Discord calls it Rich Presence).
 // Off until you turn it on. Quillion talks to the Discord app on this same PC, through the door Discord made for this
-// (a named pipe). It needs no login and no internet, and it can't read anything: it only says that Quillion is open.
+// (a named pipe). It needs no login and no internet. Discord answers with your public profile; Quillion only uses the
+// user id of it, and only when you click Check my tag (ServerTag.cs).
 // What others see: the name Quillion, its logo, how long it is open, and a button to the website.
 using System;
 using System.IO;
@@ -85,6 +86,23 @@ namespace Pulse
                 answer = new byte[8]; reading = p.BeginRead(answer, 0, 8, null, null);
             }
             try { Send(p, 1, Activity(false)); } catch { }
+        }
+
+        /// The public user id of who is signed in to Discord on this PC, or null. Nothing is shown on your profile.
+        public static string WhoIsThis()
+        {
+            for (int n = 0; n < 10; n++)
+                try
+                {
+                    using (var p = new NamedPipeClientStream(".", "discord-ipc-" + n, PipeDirection.InOut, PipeOptions.Asynchronous))
+                    {
+                        p.Connect(200); Send(p, 0, "{\"v\":1,\"client_id\":\"" + AppId + "\"}");
+                        int op; var d = new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(Read(p, out op)) as System.Collections.Generic.Dictionary<string, object>;
+                        string id = J.Str(J.Obj(J.Obj(d, "data"), "user"), "id"); if (op == 1 && id != "") return id;
+                    }
+                }
+                catch (Exception) { } // closed, busy or another account: try the next door
+            return null;
         }
 
         static string Activity(bool show)

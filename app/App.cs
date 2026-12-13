@@ -662,6 +662,7 @@ namespace Pulse
             StartMusic();
             StartAwake();
             StartChat();
+            StartServerTag();
             if (curPage == "Dashboard") ShowHome();
             BuildSettingsLists();
             win.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(OfferNewLook));
@@ -1640,7 +1641,7 @@ namespace Pulse
                     win.Close();
                     return;
                 }
-                if (dress && actions == 3) { E<RadioButton>("NavProfile").IsChecked = true; PfPickBanner(); Settings.SetMem("pfBanner", "Picture"); PfDraw(); } // QUILLION_BANNERFILE
+                if (dress && actions == 3) { E<RadioButton>("NavProfile").IsChecked = true; PfPickBanner(); Settings.SetMem("pfBanner", "Picture"); Settings.SetMem("tagOk", "1"); Settings.SetMem("tagAt", J.NowMs.ToString("0", Inv)); PfEditors(); PfDraw(); } // QUILLION_BANNERFILE
                 actions++; if (dress) Trace("after " + at);
                 string page = curPage ?? Pages[0];
                 if (dress && rnd.Next(100) < 75) { if (page != "Profile") { at = "open Profile"; E<RadioButton>("NavProfile").IsChecked = true; } else { at = PfPoke(rnd); } return; }

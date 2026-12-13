@@ -12,3 +12,9 @@ crons = ["* * * * *"]
 # "Improve with AI" in the admin panel: the free AI of Cloudflare itself, no key and no other company
 [ai]
 binding = "AI"
+
+# "Check my tag" in the app: at most 10 questions a minute from one address
+[[ratelimits]]
+name = "TAG_LIMIT"
+namespace_id = "3201"
+simple = { limit = 10, period = 60 }

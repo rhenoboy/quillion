@@ -39,7 +39,7 @@ namespace Pulse
             try
             {
                 foreach (var k in new[] { "chatPass", "chatSent", "chatFace", "chatState", "chatGame", "chatKey", "chatToast", "pfPc", "avatarName" }) Settings.SetMem(k, null);
-                Settings.SetMem("avatarDisplay", "Milo"); Settings.SetMem("pfStatus", "Ranked tonight, who joins?"); Settings.SetMem("pfBio", "Laptop player from the couch."); Settings.SetMem("pfColor", "#6CB6FF"); Settings.SetMem("pfBanner", "Line"); Settings.SetMem("pfPlays", "Fortnite"); Settings.SetMem("avatarSrc", "Custom"); Settings.SetMem("pfDeco", "crown"); Settings.SetMem("pfName", "chrome"); Settings.SetMem("pfPlate", "crown");
+                Settings.SetMem("avatarDisplay", "Milo"); Settings.SetMem("pfStatus", "Ranked tonight, who joins?"); Settings.SetMem("pfBio", "Laptop player from the couch."); Settings.SetMem("pfColor", "#6CB6FF"); Settings.SetMem("pfBanner", "Line"); Settings.SetMem("pfPlays", "Fortnite"); Settings.SetMem("avatarSrc", "Custom"); Settings.SetMem("tagOk", "1"); Settings.SetMem("tagAt", J.NowMs.ToString("0", Inv)); Settings.SetMem("pfDeco", "crown"); Settings.SetMem("pfName", "chrome"); Settings.SetMem("pfPlate", "crown");
                 LoadAvatarUi();
                 win.WindowStartupLocation = WindowStartupLocation.Manual; win.Left = -30000; win.Top = -30000; win.ShowActivated = false; win.ShowInTaskbar = false; win.Width = 1260; win.Height = 900;
                 win.Show(); started = true; Initialize(); wait(1.5); E<FrameworkElement>("MiniPlayer").MaxWidth = 0;
