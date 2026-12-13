@@ -578,6 +578,7 @@ namespace Pulse
                     w.Show(); pic3(w, all ? "All" : "Fps"); w.Close();
                 }
                 musicPlaying = false; OvPartsTick(); ok("no music, no music overlay", ovParts.Count == 1);
+                OvDragTest(ok, go, wait);
                 foreach (var part in new[] { "Music", "Stats" }) Settings.SetMem("ov" + part + "At", null);
                 OvPartsUpdate(); ok("overlays are gone", ovParts.Count == 0);
                 go("Overlay"); page.UpdateLayout(); E<ScrollViewer>("PageOverlay").ScrollToVerticalOffset(330); wait(0.3); Shot("pf_overlays"); go("Discord"); Shot("pf_discord"); go("Profile");

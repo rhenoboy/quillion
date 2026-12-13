@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 
@@ -283,7 +284,7 @@ namespace Pulse
             {
                 IntPtr h = new WindowInteropHelper(this).Handle;
                 // WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED -> clicks go straight to the game
-                SetWindowLong(h, -20, GetWindowLong(h, -20) | 0x20 | 0x80 | 0x08000000 | 0x80000);
+                SetWindowLong(h, -20, GetWindowLong(h, -20) | (Editing ? 0 : 0x20) | 0x80 | 0x08000000 | 0x80000);
             };
         }
 
@@ -318,6 +319,76 @@ namespace Pulse
             double w = ActualWidth, h = ActualHeight, sw = SystemParameters.PrimaryScreenWidth, sh = SystemParameters.PrimaryScreenHeight;
             Left = corner.EndsWith("Left") ? 14 : sw - w - 14;
             Top = corner.StartsWith("Top") ? 14 + offset : sh - h - 14 - offset;
+        }
+
+        // ---- your own spot: drag the window with the mouse (see OverlayParts.cs)
+        [StructLayout(LayoutKind.Sequential)] struct R { public int l, t, r, b; }
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct MonInfo { public int size; public R all, work; public int flags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string name; }
+        delegate bool MonProc(IntPtr m, IntPtr dc, IntPtr r, IntPtr data);
+        [DllImport("user32.dll")] static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, MonProc f, IntPtr data);
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, int flags);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetMonitorInfo(IntPtr m, ref MonInfo mi);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
+
+        static bool Info(IntPtr m, out MonInfo mi) { mi = new MonInfo(); mi.size = Marshal.SizeOf(typeof(MonInfo)); return GetMonitorInfo(m, ref mi); }
+
+        // the part of the free space left of and above the window: 0 = against the left (top) edge, 1 = against the right
+        // (bottom) edge. So a window at an edge stays there when its text gets longer or shorter.
+        public double FreeX, FreeY;
+        public string ScreenName = "";
+        public bool Editing { get; private set; }
+        public event Action Moved;
+        public bool ClicksGoThrough { get { return (GetWindowLong(new WindowInteropHelper(this).Handle, -20) & 0x20) != 0; } }
+
+        /// On: the window can be dragged with the mouse. Off: clicks go to the game again.
+        public void Edit(bool on)
+        {
+            if (Editing == on) return;
+            Editing = on; Cursor = on ? Cursors.SizeAll : null;
+            IntPtr h = new WindowInteropHelper(this).Handle;
+            if (h != IntPtr.Zero) { int s = GetWindowLong(h, -20); SetWindowLong(h, -20, on ? s & ~0x20 : s | 0x20); }
+            frameBorder.BorderBrush = on ? Brushes.White : B("#30FFFFFF");
+        }
+
+        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+        {
+            if (!Editing) return;
+            try { DragMove(); } catch { return; }
+            Dropped();
+        }
+
+        /// Remembers where the window is now.
+        public void Dropped()
+        {
+            IntPtr h = new WindowInteropHelper(this).Handle; R r; MonInfo mi;
+            if (!GetWindowRect(h, out r) || !Info(MonitorFromWindow(h, 2), out mi)) return;
+            FreeX = Part(r.l - mi.all.l, mi.all.r - mi.all.l - (r.r - r.l));
+            FreeY = Part(r.t - mi.all.t, mi.all.b - mi.all.t - (r.b - r.t));
+            ScreenName = mi.name;
+            if (Moved != null) Moved();
+        }
+        static double Part(double at, double free) { return free <= 0 ? 0 : Math.Max(0, Math.Min(1, at / free)); }
+
+        /// Puts the window on its own spot, always completely on the screen. Is that screen gone? Then on the main screen.
+        public void PlaceOwn()
+        {
+            UpdateLayout();
+            IntPtr h = new WindowInteropHelper(this).Handle; R r;
+            if (h == IntPtr.Zero || !GetWindowRect(h, out r)) return;
+            MonInfo to = new MonInfo(); bool found = false, right = false;
+            EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (m, dc, x, d) =>
+            {
+                MonInfo mi;
+                if (!Info(m, out mi)) return true;
+                if (mi.name == ScreenName) { to = mi; found = right = true; }
+                else if (!right && (mi.flags & 1) != 0) { to = mi; found = true; } // the main screen
+                return !right;
+            }, IntPtr.Zero);
+            if (!found) return;
+            int x0 = to.all.l + (int)Math.Round(FreeX * Math.Max(0, to.all.r - to.all.l - (r.r - r.l)));
+            int y0 = to.all.t + (int)Math.Round(FreeY * Math.Max(0, to.all.b - to.all.t - (r.b - r.t)));
+            if (x0 != r.l || y0 != r.t) SetWindowPos(h, IntPtr.Zero, x0, y0, 0, 0, 0x0001 | 0x0004 | 0x0010); // NOSIZE|NOZORDER|NOACTIVATE
         }
 
         public void KeepOnTop()

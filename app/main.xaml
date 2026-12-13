@@ -1187,7 +1187,7 @@
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="18,14">
                   <StackPanel>
                     <TextBlock Text="Separate overlays" FontSize="14" FontWeight="SemiBold"/>
-                    <TextBlock Text="Give the music and the CPU and RAM line their own place. They then also work without the FPS counter." Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                    <TextBlock Text="Give the music and the CPU and RAM line their own place: a corner, or drag them anywhere. They then also work without the FPS counter." Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                     <StackPanel x:Name="OvParts"/>
                   </StackPanel>
                 </Border>
