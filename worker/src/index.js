@@ -22,6 +22,7 @@ export default {
       if (minute % 10 === 0) await job('counter', () => downloadCounter(env));
       if (minute % 5 === 3) await job('members', () => memberCounter(env));
       if (minute % 5 === 2) await job('tiktok', () => tiktokWatch(env));
+      if (minute % 5 === 4) await job('beta', () => betaWatch(env));
     })());
   },
 
@@ -77,6 +78,27 @@ export default {
     return json({ type: 4, data: { content: 'Unknown command.', flags: 64 } });
   },
 };
+
+// ------------------------------------------------------------ the two days of a beta
+// GitHub should make a beta public by itself (.github/workflows/beta.yml), but it often skips its timers. This bot runs every
+// minute, so it keeps the time too: 20 minutes over and still not out? Then the team gets one message with what to do.
+// The bot can not release it itself: it has no key of our GitHub, on purpose.
+const BETA_LATE = 20 * 60000, nums = (v) => String(v).replace(/^v/i, '').split('.').map(Number);
+const newerThan = (a, b) => { const x = nums(a), y = nums(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+async function betaWatch(env) {
+  const cfg = await channels(env.REPO), ch = cfg && cfg.channels; if (!ch || !ch['beta-testers'] || !ch.staff) return;
+  // the posts of discord/beta.mjs: the version is in the footer, the end time in the text. Only the newest version counts
+  const beta = (await dapi(env, 'GET', `/channels/${ch['beta-testers']}/messages?limit=50`)).filter((m) => m.author.bot).map((m) => { const e = (m.embeds || [])[0] || {}, v = /Beta v(\d+\.\d+\.\d+)$/.exec((e.footer || {}).text || ''), t = /until <t:(\d+):f>/.exec(e.description || ''); return v && t ? { v: v[1], end: t[1] * 1000 } : null; }).filter(Boolean).reduce((a, x) => (a && !newerThan(x.v, a.v) ? a : x), null);
+  if (!beta || Date.now() < beta.end + BETA_LATE) return;
+  const rels = await getJson(`https://api.github.com/repos/${env.REPO}/releases?per_page=20`, 120); if (!Array.isArray(rels)) return; // GitHub does not answer: next time
+  if (rels.some((r) => !r.draft && !r.prerelease && !newerThan(beta.v, r.tag_name))) return; // it is out, or a newer one is
+  const title = `⏰  Beta v${beta.v} can go to everyone`;
+  if ((await dapi(env, 'GET', `/channels/${ch.staff}/messages?limit=100`)).some((m) => m.author.bot && (m.embeds || []).some((e) => e.title === title))) return; // told already
+  const guild = await dapi(env, 'GET', `/guilds/${cfg.guild}`);
+  await dapi(env, 'POST', `/channels/${ch.staff}/messages`, { content: `<@${guild.owner_id}>`, allowed_mentions: { users: [guild.owner_id] },
+    embeds: [{ title, color: ORANGE, description: 'The two days are over, but GitHub did not release it by itself.\n\n**1.** Click the button\n**2.** Click **Run workflow**, and then the green **Run workflow**\n\nAfter a minute it is out for everyone. Is there still a bug in it? Then do nothing.' }],
+    components: [row({ type: 2, style: 5, label: 'Open GitHub', url: `https://github.com/${env.REPO}/actions/workflows/beta.yml`, emoji: { name: '🚀' } })] });
+}
 
 // ------------------------------------------------------------ who clicked Download
 // The Download buttons in Discord are buttons of the bot, not plain links. The answer (only the clicker sees it) has the

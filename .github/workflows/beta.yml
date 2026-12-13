@@ -1,11 +1,14 @@
 # A new version is two days only for the Beta testers (see discord/beta.mjs). This looks every 15 minutes if the time is
-# over, and then makes the release public and posts it in Discord. GitHub sometimes starts a timer late, so it can be a bit later.
+# over, and then makes the release public and posts it in Discord. GitHub often skips its timers, so
+# every push to main looks too, and our Discord bot tells the team when a beta is late (betaWatch in worker/src/index.js).
 # In a hurry? Actions > Beta to everyone > Run workflow > tick "now".
 name: Beta to everyone
 
 on:
   schedule:
     - cron: '4,19,34,49 * * * *'
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       now:

@@ -16,6 +16,7 @@ const now = Date.now(), gw = (id, prize, run, n) => ({ id, author: { bot: true }
 const gate = { mode: 'ok', opened: 0, closed: 0, sent: [] };
 class FakeWS extends EventTarget { accept() { gate.opened++; this.say({ op: 10, d: { heartbeat_interval: 41250 } }); } say(d) { queueMicrotask(() => this.dispatchEvent(Object.assign(new Event('message'), { data: JSON.stringify(d) }))); } close() { gate.closed++; }
   send(t) { gate.sent.push(JSON.parse(t)); if (gate.mode === 'intent') return queueMicrotask(() => this.dispatchEvent(Object.assign(new Event('close'), { code: 4014 }))); this.say({ op: 0, t: 'READY', d: {} }); this.say({ op: 0, t: 'GUILD_CREATE', d: { id: G, presences: [{ user: { id: ids.owner }, status: 'dnd', activities: [{ type: 4, name: 'Custom Status' }] }, { user: { id: ids.bob }, status: 'online', activities: [{ type: 0, name: 'Fortnite' }] }, { user: { id: ids.bot }, status: 'online' }, { user: { id: ids.mod }, status: 'offline' }] } }); } }
+const beta = { posts: [], told: [] };
 const real = globalThis.fetch;
 globalThis.fetch = async (url, o = {}) => {
   const u = String(url), m = o.method || 'GET', J = (d, s = 200) => new Response(s === 204 ? null : JSON.stringify(d), { status: s });
@@ -33,7 +34,7 @@ globalThis.fetch = async (url, o = {}) => {
   if (p.endsWith('/messages/400000000000000002')) return J({ reactions: [{ emoji: { name: '👍' }, count: 1 }] }); if (p.endsWith('/messages/400000000000000003')) return J({ reactions: [] });
   if (p === `/channels/${C.channels.giveaways}/messages`) return J([gw('500000000000000001', 'Discord Nitro, 1 month', true, 14), gw('500000000000000002', 'Steam card', false, 9)]);
   if (p === `/channels/${C.channels.partners}/messages`) return J([{ id: '600000000000000001', embeds: [{ title: '🤝 Example Craft', footer: { text: 'Quillion partner' }, fields: [] }] }]);
-  if (p === `/channels/${C.channels.staff}/messages`) return J([{ id: '1', author: { bot: true }, timestamp: new Date(now - 9e5).toISOString(), content: `🔇 **Pixel Pete** is muted until <t:${Math.floor(now / 1000) + 4000}:f>.  ·  <@${ids.mod}>` }, { id: '2', author: { bot: true }, timestamp: new Date(now - 9e7).toISOString(), content: '🤝 New partner **Example Craft** added by Server Owner.' }]);
+  if (p === `/channels/${C.channels['beta-testers']}/messages`) return J(beta.posts); if (p === `/channels/${C.channels.staff}/messages`) return J([...beta.told, { id: '1', author: { bot: true }, timestamp: new Date(now - 9e5).toISOString(), content: `🔇 **Pixel Pete** is muted until <t:${Math.floor(now / 1000) + 4000}:f>.  ·  <@${ids.mod}>` }, { id: '2', author: { bot: true }, timestamp: new Date(now - 9e7).toISOString(), content: '🤝 New partner **Example Craft** added by Server Owner.' }]);
   if (p.includes('/reactions/')) return J([{ id: ids.bob }, { id: '100000000000000100' }]);
   return J({}, 404);
 };
@@ -89,6 +90,13 @@ if (process.argv[3] === 'serve') { // the page itself, with our pictures from th
   const al = (u, s2 = 180, k = 'applink') => T.makeToken(env, k, u, s2), app = (t) => ask({ op: 'login', app: true, token: t });
   r = await app(await al(ids.mod)); const A = r[1].session; ok('app code gets in for 7 days', r[0] === 200 && r[1].seconds === 604800, r); r = await ask({ op: 'state' }, A); ok('app session works', r[0] === 200, r); r = await app('  ' + await al(ids.owner) + '\n'); ok('spaces around the code are fine', r[0] === 200, r);
   r = await app(await al(ids.owner, -1)); ok('old app code is refused', r[0] === 401, r); r = await app(await al(ids.bob)); ok('normal member cannot use an app code', r[0] === 403, r); r = await app(await link(ids.owner)); ok('a page link is not an app code', r[0] === 401, r); r = await ask({ op: 'login', token: await al(ids.owner) }); ok('an app code is not a page link', r[0] === 401, r); r = await ask({ op: 'state' }, await al(ids.owner)); ok('an app code is not a session', r[0] === 401, r);
+  { // the two days of a beta. The newest public release here is 2.7.1
+    const post = (v, min, bot = true) => ({ author: { bot }, embeds: [{ footer: { text: `Quillion  •  Beta v${v}` }, description: `**Only for you, until <t:${Math.floor((Date.now() + min * 60000) / 1000)}:f>.** That is soon.` }] }), run = async (posts) => { beta.posts = posts; const from = calls.length; await T.betaWatch(env); return calls.slice(from); }; let q;
+    q = await run([]); ok('beta: nothing there, nothing said', !q.length, q); q = await run([post('3.3.0', 60)]); ok('beta: still running', !q.length, q); q = await run([post('3.3.0', -10)]); ok('beta: GitHub gets 20 minutes first', !q.length, q); q = await run([post('2.7.1', -600)]); ok('beta: already out', !q.length, q);
+    q = await run([post('3.3.0', -600, false)]); ok('beta: a fake post of a member does nothing', !q.length, q); q = await run([post('3.3.1', 600), post('3.3.0', -600)]); ok('beta: a newer beta takes over', !q.length, q);
+    q = await run([post('3.10.0', -30), post('3.9.0', -900)]); ok('beta: the team hears it, with the newest version', q.length === 1 && q[0].p === `/channels/${C.channels.staff}/messages` && q[0].body.embeds[0].title.includes('v3.10.0') && q[0].body.components[0].components[0].url.endsWith('/actions/workflows/beta.yml') && q[0].body.allowed_mentions.users.join() === ids.owner, q);
+    beta.told = [{ id: '9', author: { bot: true }, timestamp: new Date().toISOString(), content: '', embeds: q[0].body.embeds }]; q = await run([post('3.10.0', -60)]); ok('beta: only told once', !q.length, q); beta.told = []; beta.posts = [];
+  }
   { // who clicked Download
     const list = async (t = W) => (await ask({ op: 'clicks' }, t))[1], bob = members[2].user, luna = { id: '100000000000000777', username: 'gone', global_name: 'Gone Person' };
     let d = await press(bob, 'welcome'); const b = d.components[0].components; ok('download: only the clicker sees it, with a link to GitHub', d.flags === 64 && b[0].style === 5 && b[0].url.startsWith('https://github.com/'), d); ok('download: the answer says the team can see it', /team can see/.test(d.embeds[0].description) && /30 days/.test(d.embeds[0].description), d);
