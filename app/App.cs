@@ -26,8 +26,8 @@ using IOPath = System.IO.Path;
 [assembly: AssemblyCompany("Quillion contributors")]
 [assembly: AssemblyProduct("Quillion")]
 [assembly: AssemblyCopyright("Copyright (c) The Quillion contributors - MIT license")]
-[assembly: AssemblyVersion("3.3.0.0")]
-[assembly: AssemblyFileVersion("3.3.0.0")]
+[assembly: AssemblyVersion("3.3.1.0")]
+[assembly: AssemblyFileVersion("3.3.1.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace Pulse
@@ -35,7 +35,7 @@ namespace Pulse
     public partial class PulseApp
     {
         const string AppName = "Quillion";
-        const string Version = "3.3.0";
+        const string Version = "3.3.1";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Colors", "Lyrics", "Launcher", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
 
@@ -530,7 +530,7 @@ namespace Pulse
             E<Button>("BtnClean").Click += (s, e) => CleanSelectedClicked();
             E<Button>("BtnApplyRec").Click += (s, e) => ApplyTweaksWithRestore(tweaks.Where(t => t.Rec && CanUse(t) && !t.IsOn).ToList(), "recommended");
             E<Button>("BtnRevertAll").Click += (s, e) => RevertTweaks(tweaks.Where(t => t.Cat != Catalog.CatLaptop && t.Cat != Catalog.CatMemory).ToList());
-            E<Button>("BtnLaptopApply").Click += (s, e) => ApplyTweaksWithRestore(tweaks.Where(t => t.Cat == Catalog.CatLaptop && CanUse(t) && !t.IsOn).ToList(), "laptop");
+            E<Button>("BtnLaptopApply").Click += (s, e) => ApplyTweaksWithRestore(tweaks.Where(t => t.Cat == Catalog.CatLaptop && t.Rec && CanUse(t) && t.Managed == null && !t.IsOn).ToList(), "laptop");
             E<Button>("BtnLaptopUndo").Click += (s, e) => RevertTweaks(tweaks.Where(t => t.Cat == Catalog.CatLaptop).ToList());
             E<Button>("PmEff").Click += (s, e) => SetPowerMode("Efficiency");
             E<Button>("PmBal").Click += (s, e) => SetPowerMode("Balanced");
@@ -665,6 +665,7 @@ namespace Pulse
             if (!selfTest) OvPartsUpdate();
             StartGameWatcher();
             StartGameColors();
+            StartLaptopKeeper();
             StartMusic();
             StartAwake();
             StartChat();
@@ -833,7 +834,7 @@ namespace Pulse
             if (junkBytes > 1L << 30) { score -= 15; add("warn", Bytes(junkBytes) + " of junk files can be removed.", "Clean up", "Cleanup"); }
             else if (junkBytes > 200L << 20) { score -= 5; add("info", Bytes(junkBytes) + " of junk files can be removed.", "Clean up", "Cleanup"); }
 
-            int lapPending = tweaks.Count(t => t.Cat == Catalog.CatLaptop && CanUse(t) && !t.IsOn);
+            int lapPending = tweaks.Count(t => t.Cat == Catalog.CatLaptop && t.Rec && CanUse(t) && t.IsAvailable && t.Managed == null && !t.IsOn);
             if (lapPending > 0) { score -= Math.Min(12, 2 * lapPending); add("warn", lapPending + (lapPending == 1 ? " laptop tweak is" : " laptop tweaks are") + " not on yet.", "Laptop Optimize", "Laptop"); }
             int memPending = tweaks.Count(t => t.Cat == Catalog.CatMemory && t.Rec && CanUse(t) && !t.IsOn);
             if (memPending > 0) { score -= Math.Min(8, 2 * memPending); add("info", memPending + (memPending == 1 ? " memory tweak" : " memory tweaks") + " can free up RAM.", "Memory", "Memory"); }
@@ -886,8 +887,8 @@ namespace Pulse
             int on = tweaks.Count(t => t.Cat != Catalog.CatLaptop && t.Cat != Catalog.CatMemory && t.IsOn);
             int total = tweaks.Count(t => t.Cat != Catalog.CatLaptop && t.Cat != Catalog.CatMemory);
             E<TextBlock>("TweakSummary").Text = on + " of " + total + " tweaks active";
-            int lapOn = tweaks.Count(t => t.Cat == Catalog.CatLaptop && t.IsOn);
-            int lapTotal = tweaks.Count(t => t.Cat == Catalog.CatLaptop);
+            int lapOn = tweaks.Count(t => t.Cat == Catalog.CatLaptop && t.Managed == null && t.IsOn);
+            int lapTotal = tweaks.Count(t => t.Cat == Catalog.CatLaptop && t.Managed == null);
             E<TextBlock>("LaptopScore").Text = lapOn + " of " + lapTotal + " active";
         }
 
@@ -900,6 +901,7 @@ namespace Pulse
             try
             {
                 if (enable) t.Apply(); else t.Revert();
+                if (t.Power) Settings.Set("keep." + t.Id, enable ? "1" : null); // Quillion keeps it on, see LaptopKeeper
                 Log((enable ? "Applied: " : "Reverted: ") + t.Name + (t.Note != null && t.Note != "Plugged in only" ? " (" + t.Note + " to take full effect)" : ""), "ok");
                 return true;
             }
@@ -936,10 +938,12 @@ namespace Pulse
                 if (t.Rec) head.Children.Add(Badge("Recommended", "purple"));
                 if (t.Note != null) head.Children.Add(Badge(t.Note, t.Note == "Plugged in only" ? "blue" : "gray"));
                 if (!CanUse(t)) head.Children.Add(Badge("Needs admin", "gray"));
+                string boss = t.Managed;
+                if (boss != null) { head.Children.Add(Badge("Run by Intel", "gray")); F<TextBlock>(row, "Desc").Text = t.Desc + "\n\nOn this laptop " + boss + " sets this itself every few seconds, so it can not stay on. Turn on Best performance while charging instead: Intel follows that."; }
                 var tgl = F<ToggleButton>(row, "Tgl");
                 tgl.Tag = t;
                 tgl.IsChecked = t.IsOn;
-                tgl.IsEnabled = CanUse(t);
+                tgl.IsEnabled = CanUse(t) && boss == null;
                 tgl.Click += (s, e) =>
                 {
                     var b = (ToggleButton)s; var tw = (Tweak)b.Tag;

@@ -69,6 +69,7 @@ namespace Pulse
         [DllImport("powrprof.dll")] public static extern uint PowerWriteDCValueIndex(IntPtr root, ref Guid scheme, ref Guid sub, ref Guid setting, uint value);
         [DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);
         [DllImport("powrprof.dll")] public static extern uint PowerReadACDefaultIndex(IntPtr root, ref Guid personality, ref Guid sub, ref Guid setting, out uint value);
+        [DllImport("powrprof.dll")] public static extern uint PowerReadDCDefaultIndex(IntPtr root, ref Guid personality, ref Guid sub, ref Guid setting, out uint value);
         [DllImport("powrprof.dll")] public static extern uint PowerReadFriendlyName(IntPtr root, ref Guid scheme, IntPtr sub, IntPtr setting, byte[] buffer, ref uint size);
 
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SHEmptyRecycleBin(IntPtr hwnd, string root, uint flags);
@@ -495,8 +496,8 @@ namespace Pulse
     // ------------------------------------------------------------------ power settings
     class PSet
     {
-        public Guid Sub, Setting; public uint Target;
-        public PSet(string sub, string setting, uint target) { Sub = new Guid(sub); Setting = new Guid(setting); Target = target; }
+        public Guid Sub, Setting; public uint Target; public bool Battery; // Battery: the value on battery instead of plugged in
+        public PSet(string sub, string setting, uint target, bool battery = false) { Sub = new Guid(sub); Setting = new Guid(setting); Target = target; Battery = battery; }
     }
 
     static class Power
@@ -541,6 +542,13 @@ namespace Pulse
         {
             Guid s = ActiveScheme(); uint v;
             try { if (Native.PowerReadACDefaultIndex(IntPtr.Zero, ref s, ref sub, ref setting, out v) == 0) return v; } catch { }
+            return fallback;
+        }
+        public static uint Default(bool ac, Guid sub, Guid setting, uint fallback)
+        {
+            if (ac) return DefaultAC(sub, setting, fallback);
+            Guid s = ActiveScheme(); uint v;
+            try { if (Native.PowerReadDCDefaultIndex(IntPtr.Zero, ref s, ref sub, ref setting, out v) == 0) return v; } catch { }
             return fallback;
         }
         public static string SchemeName(Guid scheme)

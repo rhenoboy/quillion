@@ -7,14 +7,19 @@ using IOPath = System.IO.Path;
 
 namespace Pulse
 {
+    static class TweakHelp { public static Tweak Run(this Tweak t, Func<string> by) { t.ManagedBy = by; return t; } }
+
     class Tweak
     {
         public string Id, Cat, Name, Desc, Risk = "Safe", Note;
-        public bool Admin, Rec, DefaultOn;
+        public bool Admin, Rec, DefaultOn, Power; // Power: a power plan setting that Quillion keeps on (see LaptopKeeper)
         public Func<bool> Test, Available;
         public Action Apply, Revert;
         public bool IsOn { get { try { return Test(); } catch { return false; } } }
         public bool IsAvailable { get { try { return Available == null || Available(); } catch { return false; } } }
+        /// Who else sets this on this PC, so it can not stay on (null = nobody). Quillion then does not fight it.
+        public Func<string> ManagedBy;
+        public string Managed { get { try { return ManagedBy == null ? null : ManagedBy(); } catch { return null; } } }
     }
 
     class CleanTarget
@@ -54,15 +59,32 @@ namespace Pulse
         const string WifiPs = "12bbebe6-58d6-4636-95bb-3217ef867c1a";
         const string SubDisk = "0012ee47-9041-4b5d-9b77-535fba8b1442";
         const string DiskIdle = "6738e2c4-e8a5-4a42-b16a-e040e769756e";
+        const string PowerKey = "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power\\User\\PowerSchemes", BestPerf = "ded574b5-45a0-4f42-8737-46345c09c238", Balanced = "00000000-0000-0000-0000-000000000000";
+        static bool? intelTuning;
+        public static bool IntelTuning
+        {
+            get
+            {
+                if (intelTuning == null) try { using (var s = new System.ServiceProcess.ServiceController("esifsvc")) intelTuning = s.Status == System.ServiceProcess.ServiceControllerStatus.Running; } catch { intelTuning = false; }
+                return intelTuning.Value;
+            }
+        }
+        static bool Charging { get { Native.SYSTEM_POWER_STATUS ps; return Native.GetSystemPowerStatus(out ps) && ps.ACLineStatus == 1; } }
+        const string Epp1 = "36687f9e-e3a5-4dbf-b1dc-15eb381c6864", MinCores1 = "0cc5b647-c1df-4637-891a-dec35c318584", HeteroLong = "93b8b6dc-0698-4d1c-9ee4-0644e900c85d";
+        const string SubIgpu = "44f3beca-a7c0-460e-9df2-bb8b99e0cba6", IgpuPlan = "3619c3f2-afb2-4afc-b0e9-e7fef372de36", Usb3Link = "d4e98f31-5ffe-4ce1-be31-1b38b384c009";
+        const string NvmeLat1 = "fc95af4d-40e7-4b6d-835a-56d131dbc80e", NvmeLat2 = "dbc9e238-6de9-49e3-92cd-8c2b4946b472", SubNone = "fea3413e-7e05-4911-9a71-700331f1c294", StandbyNet = "f15576e8-98b7-4186-b944-eafa664402d9";
 
         /// A tweak that changes power settings for "plugged in" only. The original value is remembered for undo.
-        static Tweak PowerTweak(string id, string name, string desc, params PSet[] sets)
+        static Tweak PowerTweak(string id, string name, string desc, params PSet[] sets) { return PowerTweak(id, name, desc, true, sets); }
+        static Tweak PowerTweak(string id, string name, string desc, bool rec, params PSet[] sets)
         {
-            var t = new Tweak { Id = id, Cat = CatLaptop, Name = name, Desc = desc, Rec = true, Note = "Plugged in only" };
-            t.Available = () => { uint v; return Power.TryReadAC(sets[0].Sub, sets[0].Setting, out v); };
+            var t = new Tweak { Id = id, Cat = CatLaptop, Name = name, Desc = desc, Rec = rec, Note = sets.All(x => x.Battery) ? "On battery only" : "Plugged in only", Power = true };
+            // a part this PC does not have is left out; the tweak is there when at least one part is
+            Func<PSet, bool> has = x => { uint v; return Power.TryRead(!x.Battery, x.Sub, x.Setting, out v); };
+            t.Available = () => sets.Any(has);
             t.Test = () =>
             {
-                foreach (var s in sets) { uint v; if (!Power.TryReadAC(s.Sub, s.Setting, out v) || v != s.Target) return false; }
+                foreach (var s in sets) { uint v; if (!has(s)) continue; if (!Power.TryRead(!s.Battery, s.Sub, s.Setting, out v) || v != s.Target) return false; }
                 return true;
             };
             t.Apply = () =>
@@ -70,9 +92,9 @@ namespace Pulse
                 for (int i = 0; i < sets.Length; i++)
                 {
                     string key = "orig." + id + "." + i; uint cur;
-                    if (Settings.Get(key) == null && Power.TryReadAC(sets[i].Sub, sets[i].Setting, out cur) && cur != sets[i].Target)
-                        Settings.Set(key, cur.ToString());
-                    Power.WriteAC(sets[i].Sub, sets[i].Setting, sets[i].Target);
+                    bool ac = !sets[i].Battery; if (!Power.TryRead(ac, sets[i].Sub, sets[i].Setting, out cur)) continue; // not on this PC
+                    if (Settings.Get(key) == null && cur != sets[i].Target) Settings.Set(key, cur.ToString());
+                    if (cur != sets[i].Target) Power.Write(ac, sets[i].Sub, sets[i].Setting, sets[i].Target);
                 }
             };
             t.Revert = () =>
@@ -81,9 +103,10 @@ namespace Pulse
                 {
                     string key = "orig." + id + "." + i; uint v;
                     string saved = Settings.Get(key);
-                    if (saved == null || !uint.TryParse(saved, out v)) v = Power.DefaultAC(sets[i].Sub, sets[i].Setting, 1);
+                    bool ac = !sets[i].Battery; uint now; if (!Power.TryRead(ac, sets[i].Sub, sets[i].Setting, out now)) continue;
+                    if (saved == null || !uint.TryParse(saved, out v)) v = Power.Default(ac, sets[i].Sub, sets[i].Setting, 1);
                     if (v == sets[i].Target && saved == null) continue; // nothing to undo
-                    Power.WriteAC(sets[i].Sub, sets[i].Setting, v);
+                    Power.Write(ac, sets[i].Sub, sets[i].Setting, v);
                     Settings.Set(key, null);
                 }
             };
@@ -95,12 +118,34 @@ namespace Pulse
             var L = new List<Tweak>();
 
             // ================= LAPTOP BOOST (all safe + recommended) =================
+            // Intel Dynamic Tuning sets the processor speed settings itself every few seconds on many Intel laptops
+            Func<string> intel = () => IntelTuning ? "Intel Dynamic Tuning" : null;
+            L.Add(new Tweak
+            {
+                Id = "lap_mode", Cat = CatLaptop, Name = "Best performance while charging", Rec = true, Admin = true, Note = "Plugged in only",
+                Desc = "Sets the Windows power mode for plugged in to Best performance. Many laptops leave it on Balanced, even at your desk. Intel Dynamic Tuning follows this mode, so on Intel laptops this is the way to a faster processor while charging.",
+                Available = () => Reg.Get(PowerKey, "ActiveOverlayAcPowerScheme") is string,
+                Test = () => Reg.IsString(PowerKey, "ActiveOverlayAcPowerScheme", BestPerf),
+                Apply = () =>
+                {
+                    string cur = Reg.Get(PowerKey, "ActiveOverlayAcPowerScheme") as string;
+                    if (Settings.Get("orig.lap_mode.0") == null && cur != null && cur != BestPerf) Settings.Set("orig.lap_mode.0", cur);
+                    Reg.SetString(PowerKey, "ActiveOverlayAcPowerScheme", BestPerf);
+                    if (Charging) Native.PowerSetActiveOverlayScheme(new Guid(BestPerf)); // now, not only after the next plug in
+                },
+                Revert = () =>
+                {
+                    string old = Settings.Get("orig.lap_mode.0") ?? Balanced;
+                    Reg.SetString(PowerKey, "ActiveOverlayAcPowerScheme", old); Settings.Set("orig.lap_mode.0", null);
+                    if (Charging) Native.PowerSetActiveOverlayScheme(new Guid(old));
+                }
+            });
             L.Add(PowerTweak("lap_cpu", "Instant CPU response",
                 "Lets the processor boost aggressively and favor speed over saving power while charging. Removes the small \"wake-up\" delay when you click or open something.",
-                new PSet(SubProc, Boost, 2), new PSet(SubProc, Epp, 0)));
+                new PSet(SubProc, Boost, 2), new PSet(SubProc, Epp, 0)).Run(intel));
             L.Add(PowerTweak("lap_cores", "No CPU core parking",
                 "Keeps all CPU cores awake while charging, so heavy work and games get full power without waiting for cores to unpark.",
-                new PSet(SubProc, MinCores, 100)));
+                new PSet(SubProc, MinCores, 100)).Run(intel));
             L.Add(PowerTweak("lap_usb", "No USB sleep (zero input delay)",
                 "Stops Windows from putting USB devices to sleep while charging. Fixes mice, keyboards and headsets that lag or disconnect.",
                 new PSet(SubUsb, UsbSuspend, 0)));
@@ -113,6 +158,25 @@ namespace Pulse
             L.Add(PowerTweak("lap_disk", "Keep the drive awake",
                 "Prevents the disk from powering down while charging, so files and apps open without a spin-up pause.",
                 new PSet(SubDisk, DiskIdle, 0)));
+            // less known: most optimizers stop at the settings above
+            L.Add(PowerTweak("lap_ecores", "Efficient cores at full speed too",
+                "Newer Intel and AMD chips have fast cores and small efficient cores, and Windows has a separate speed setting for the small ones that almost no optimizer changes. This lets them respond as fast as the big cores and keeps them awake while charging.",
+                new PSet(SubProc, Epp1, 0), new PSet(SubProc, MinCores1, 100)).Run(intel));
+            L.Add(PowerTweak("lap_igpu", "Intel graphics at full power",
+                "The Intel graphics driver has its own power plan inside Windows. It is set to balanced, even when you are charging. This sets it to maximum performance while charging, for more steady FPS on laptops without a separate graphics card.",
+                new PSet(SubIgpu, IgpuPlan, 2)));
+            L.Add(PowerTweak("lap_usb3", "No USB 3 link sleep",
+                "Apart from USB sleep, USB 3 ports also put their connection in a light sleep between data. That adds small delays for fast mice, headsets and drives. This keeps the link awake while charging.",
+                new PSet(SubUsb, Usb3Link, 0)));
+            L.Add(PowerTweak("lap_nvme", "SSD always ready",
+                "NVMe SSDs drop into deep power saving after a few milliseconds without work, and waking up costs time. While charging, this keeps the SSD in its ready states, so games load assets without small hitches.",
+                new PSet(SubDisk, NvmeLat1, 0), new PSet(SubDisk, NvmeLat2, 0)));
+            L.Add(PowerTweak("lap_bag", "Cool and full in your bag",
+                "On battery, Windows keeps Wi-Fi on while the laptop sleeps, to fetch mail and updates. That is why a laptop can be warm and empty after a night in a bag. This turns network off during sleep on battery. Plugged in nothing changes.",
+                new PSet(SubNone, StandbyNet, 0, true)));
+            L.Add(PowerTweak("lap_pcores", "Games on the fast cores",
+                "Asks Windows to put long running work, like a game, on the fast cores first and use the small cores when those are busy. Helps on chips with few fast cores. Not on by default: try it and keep it if your games feel smoother.", false,
+                new PSet(SubProc, HeteroLong, 2)));
             L.Add(new Tweak
             {
                 Id = "lap_keyboard", Cat = CatLaptop, Name = "Instant keyboard response", Rec = true,
