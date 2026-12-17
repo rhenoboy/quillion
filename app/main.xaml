@@ -693,6 +693,7 @@
                   <RadioButton x:Name="NavLyrics" GroupName="pages"/>
                   <RadioButton x:Name="NavColors" GroupName="pages"/>
                   <RadioButton x:Name="NavGet" GroupName="pages"/>
+                  <RadioButton x:Name="NavFast" GroupName="pages"/>
                   <RadioButton x:Name="NavLauncher" GroupName="pages"/>
                   <RadioButton x:Name="NavPlanner" GroupName="pages"/>
                   <RadioButton x:Name="NavMusic" GroupName="pages"/>
@@ -1881,6 +1882,15 @@
 
             <!-- ============ PROFILE (the card and the fields are made in Profile.cs) ============ -->
             <!-- ============ GAME COLORS (built in GameColors.cs) ============ -->
+            <!-- ============ FASTER APPS (built in FasterApps.cs) ============ -->
+            <ScrollViewer x:Name="PageFast" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+              <StackPanel Margin="36,0,36,28">
+                <TextBlock Text="Faster apps" Style="{StaticResource H1}"/>
+                <TextBlock Text="Your own apps in their fastest settings, so more of your PC is left for your game." Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,22"/>
+                <StackPanel x:Name="FastBody"/>
+              </StackPanel>
+            </ScrollViewer>
+
             <!-- ============ GET APPS (built in GetAppsPage.cs) ============ -->
             <ScrollViewer x:Name="PageGet" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">

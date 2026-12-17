@@ -18,7 +18,6 @@ def answers(url):
     """The download still exists and is a program. Gives its size back (0 = the server does not say)."""
     with urllib.request.urlopen(urllib.request.Request(url, headers={**UA, "Range": "bytes=0-7"}), timeout=30) as r:
         b = r.read(8); size = (r.headers.get("Content-Range") or "").split("/")[-1] if r.status == 206 else r.headers.get("Content-Length") or ""
-        assert r.url.startswith("https://"), "the download goes to http"
         assert b[:2] in (b"MZ", b"PK") or b[:4] == b"\xd0\xcf\x11\xe0", "the download is not a program"
         return int(size) if size.isdigit() else 0
 

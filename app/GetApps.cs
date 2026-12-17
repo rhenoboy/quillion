@@ -36,7 +36,7 @@ namespace Pulse
     class GetJob
     {
         public GetApp App; public volatile GetState State = GetState.Waiting; public long Got, Total; public double Speed;
-        public string Text = ""; public volatile bool Stop;
+        public string Text = ""; public volatile bool Stop, Plain;
         public bool Busy { get { return State <= GetState.Installing; } }
     }
 
@@ -102,12 +102,14 @@ namespace Pulse
             using (var u = Reg.UserRoot(false)) { read(u, Un); read(u, Un.Replace("Software\\", "Software\\WOW6432Node\\")); }
             try { foreach (var g in AppScanner.StoreGames()) names.Add(g.Name); } catch { } // Roblox and Minecraft can come from the Store too
             Match(apps, names, keys, have);
-            var games = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var steam = new HashSet<string>();
+            foreach (var a in apps) { string k = Settings.Get("got." + a.Name); if (k != null && keys.Contains(k)) have.Add(a.Name); } // it came with another name than its own: remembered when Quillion installed it
+            LastKeys = keys; LastNames = names; var games = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var steam = new HashSet<string>();
             try { foreach (var g in AppScanner.SteamGames()) steam.Add(g.Target.Substring(g.Target.LastIndexOf('/') + 1)); } catch { }
             try { foreach (var g in AppScanner.EpicGames()) games.Add(Plain(g.Name)); } catch { }
             foreach (var a in apps) if (a.Steam > 0 && steam.Contains(a.Steam.ToString(CultureInfo.InvariantCulture)) || a.Epic != null && games.Contains(Plain(a.Name))) have.Add(a.Name);
             return have;
         }
+        public static HashSet<string> LastKeys = new HashSet<string>(); public static List<string> LastNames = new List<string>();
         static string Plain(string s) { return new string((s ?? "").ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray()); }
 
         /// "Roblox Player for Milo" is Roblox and "Roblox Studio for Milo" is Roblox Studio: the longest name that fits wins.
@@ -117,7 +119,7 @@ namespace Pulse
             foreach (var a in own) if (a.Codes.Any(keys.Contains) || a.Found.Any(f => names.Any(n => string.Equals(n, f, StringComparison.OrdinalIgnoreCase)))) have.Add(a.Name);
             foreach (var n in names)
             {
-                var hit = own.FirstOrDefault(a => n.Equals(a.Name, StringComparison.OrdinalIgnoreCase) || n.StartsWith(a.Name + " ", StringComparison.OrdinalIgnoreCase));
+                var hit = own.FirstOrDefault(a => n.Equals(a.Name, StringComparison.OrdinalIgnoreCase) || n.StartsWith(a.Name + " ", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Microsoft " + a.Name, StringComparison.OrdinalIgnoreCase));
                 if (hit != null) have.Add(hit.Name);
             }
         }
@@ -135,6 +137,7 @@ namespace Pulse
             var a = job.App; string dir = null;
             try
             {
+                var one = new List<GetApp> { a }; Installed(one); var before = new HashSet<string>(LastKeys, StringComparer.OrdinalIgnoreCase);
                 job.State = GetState.Loading; dir = Folder(admin);
                 string last = ""; try { last = Uri.UnescapeDataString(new Uri(a.Url).Segments.Last()); } catch { }
                 string ext = a.Inner != null ? ".zip" : "." + a.Kind;
@@ -144,7 +147,7 @@ namespace Pulse
                 // open until the installer is done: nobody can swap the file between the check and the start
                 using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
                 {
-                    string bad = Check(a, file, held); if (bad != null) throw new Exception(bad);
+                    string bad = Check(a, file, held, job.Plain); if (bad != null) throw new Exception(bad);
                     if (a.Inner == null) { if (!onlyCheck) Install(job, file, admin); }
                     else
                     {
@@ -157,6 +160,7 @@ namespace Pulse
                         using (new FileStream(inner, FileMode.Open, FileAccess.Read, FileShare.Read)) if (!onlyCheck) Install(job, inner, admin);
                     }
                 }
+                if (!onlyCheck && !Installed(one).Contains(a.Name)) { var fresh = LastKeys.Where(k => !before.Contains(k)).ToList(); if (fresh.Count > 0) Settings.Set("got." + a.Name, fresh[0]); }
                 job.State = GetState.Done;
             }
             catch (OperationCanceledException) { job.State = GetState.Stopped; job.Text = "Stopped."; }
@@ -204,7 +208,7 @@ namespace Pulse
             var rq = (HttpWebRequest)WebRequest.Create(a.Url); rq.UserAgent = "Quillion"; rq.Timeout = 30000; rq.ReadWriteTimeout = 30000; rq.MaximumAutomaticRedirections = 8;
             using (var rs = (HttpWebResponse)rq.GetResponse())
             {
-                if (rs.ResponseUri.Scheme != "https") throw new Exception("The download is not secure (no https), so Quillion stopped it.");
+                job.Plain = rs.ResponseUri.Scheme != "https"; // some makers use mirrors without https: then only the exact file from our list will do
                 if (rs.ContentLength > 0) job.Total = rs.ContentLength;
                 using (var from = rs.GetResponseStream()) using (var to = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16))
                 {
@@ -222,11 +226,11 @@ namespace Pulse
         public static string Mb(long b) { double m = b / 1048576.0; return m >= 1000 ? (m / 1024).ToString("0.0", CultureInfo.InvariantCulture) + " GB" : m >= 10 ? m.ToString("0", CultureInfo.InvariantCulture) + " MB" : Math.Max(0.1, m).ToString("0.0", CultureInfo.InvariantCulture) + " MB"; }
 
         // ------------------------------------------------------------ is it the real file?
-        public static string Check(GetApp a, string file, Stream held)
+        public static string Check(GetApp a, string file, Stream held, bool exact = false)
         {
             string got; using (var h = SHA256.Create()) got = BitConverter.ToString(h.ComputeHash(held)).Replace("-", "").ToLowerInvariant(); held.Position = 0;
             if (got == a.Sha) return null;
-            if (a.Signer == null) return "This file is not the one in our list, so Quillion did not open it. Often the maker just put a new version online: try it tomorrow.";
+            if (a.Signer == null || exact) return "This file is not the one in our list, so Quillion did not open it. Often the maker just put a new version online: try it tomorrow.";
             return SignedBy(file) == a.Signer ? null : "This file is not signed by " + a.Signer + ", so Quillion did not open it.";
         }
 
@@ -282,9 +286,10 @@ namespace Pulse
             var apps = Parse(File.ReadAllText(list, Encoding.UTF8)); var mine = apps.Where(a => a.Own && a.Quiet).Where((a, i) => i % parts == part).ToList();
             foreach (var a in mine)
             {
-                var job = new GetJob { App = a }; var sw = Stopwatch.StartNew(); var t = new Thread(() => Run(job, admin, false)) { IsBackground = true }; t.SetApartmentState(ApartmentState.STA); t.Start();
+                Installed(apps); var was = LastNames; var job = new GetJob { App = a }; var sw = Stopwatch.StartNew(); var t = new Thread(() => Run(job, admin, false)) { IsBackground = true }; t.SetApartmentState(ApartmentState.STA); t.Start();
                 bool ended = t.Join(TimeSpan.FromMinutes(6)), seen = false; for (int n = 0; n < 15 && ended && job.State == GetState.Done && !(seen = Installed(apps).Contains(a.Name)); n++) Thread.Sleep(2000);
-                string s = !ended ? "HANGS while " + job.State : job.State != GetState.Done ? "FAILED " + job.Text : seen ? "ok" : "NOT SEEN after installing"; if (s != "ok") bad++;
+                string now = ended && !seen ? ", new on this PC: " + string.Join(" / ", LastNames.Except(was)) : "";
+                string s = !ended ? "HANGS while " + job.State : job.State != GetState.Done ? "FAILED " + job.Text : seen ? "ok" : "NOT SEEN after installing" + now; if (s != "ok") bad++;
                 File.AppendAllText(result, a.Name + " | " + s + " | " + (int)sw.Elapsed.TotalSeconds + "s\r\n");
             }
             return bad == 0 ? 0 : 1;

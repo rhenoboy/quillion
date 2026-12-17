@@ -37,7 +37,7 @@ namespace Pulse
         const string AppName = "Quillion";
         const string Version = "3.4.0";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Colors", "Lyrics", "Launcher", "Get", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
+        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Colors", "Lyrics", "Launcher", "Get", "Fast", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
 
         // game overlay
         OverlayWindow overlay;
@@ -462,6 +462,7 @@ namespace Pulse
             win.Closed += (s, e) =>
             {
                 PfFlush(); // what you typed just before closing
+                CalmStop(); // other apps get their normal speed back
                 ScreenColor.Stop(); // normal colours again (Windows would do it too)
                 if (liveTimer != null) liveTimer.Stop();
                 if (autoRamTimer != null) autoRamTimer.Stop();
@@ -572,6 +573,7 @@ namespace Pulse
             if (curPage == "Dashboard" && name != "Dashboard") HomeLeave();
             if (curPage == "Colors" && name != "Colors") GameColorsLeave();
             if (curPage == "Get" && name != "Get") GetAppsLeave();
+            if (curPage == "Fast" && name != "Fast") FasterAppsLeave();
             bool leftChat = curPage == "Chat" && name != "Chat";
             if (leftChat) ChatLeave();
             SyncNav(name);
@@ -587,6 +589,7 @@ namespace Pulse
             if (name == "Profile") ShowProfile();
             if (name == "Colors") ShowGameColors();
             if (name == "Get") ShowGetApps();
+            if (name == "Fast") ShowFasterApps();
             if (name == "Chat") ShowChat();
             if (name == "Crosshair") { BuildXhProfiles(); BuildXhScreens(); }
             if (name == "Launcher" && lnItems == null) ScanApps();
@@ -669,6 +672,7 @@ namespace Pulse
             StartGameWatcher();
             StartGameColors();
             StartLaptopKeeper();
+            StartFasterApps();
             StartMusic();
             StartAwake();
             StartChat();
@@ -924,8 +928,8 @@ namespace Pulse
         void BuildTweakList(StackPanel panel, IEnumerable<Tweak> items, string singleHeader)
         {
             panel.Children.Clear();
-            string lastCat = null;
-            foreach (var t in items)
+            string lastCat = null; var theirs = items.Where(t => t.Managed != null).ToList(); // no switches you can not use: those are one line at the end
+            foreach (var t in items.Where(t => t.Managed == null))
             {
                 string header = singleHeader ?? t.Cat;
                 if (header != lastCat)
@@ -941,12 +945,10 @@ namespace Pulse
                 if (t.Rec) head.Children.Add(Badge("Recommended", "purple"));
                 if (t.Note != null) head.Children.Add(Badge(t.Note, t.Note == "Plugged in only" ? "blue" : "gray"));
                 if (!CanUse(t)) head.Children.Add(Badge("Needs admin", "gray"));
-                string boss = t.Managed;
-                if (boss != null) { head.Children.Add(Badge("Run by Intel", "gray")); F<TextBlock>(row, "Desc").Text = t.Desc + "\n\nOn this laptop " + boss + " sets this itself every few seconds, so it can not stay on. Turn on Best performance while charging instead: Intel follows that."; }
                 var tgl = F<ToggleButton>(row, "Tgl");
                 tgl.Tag = t;
                 tgl.IsChecked = t.IsOn;
-                tgl.IsEnabled = CanUse(t) && boss == null;
+                tgl.IsEnabled = CanUse(t);
                 tgl.Click += (s, e) =>
                 {
                     var b = (ToggleButton)s; var tw = (Tweak)b.Tag;
@@ -956,6 +958,12 @@ namespace Pulse
                 };
                 tweakToggles.Add(tgl);
                 panel.Children.Add(row);
+            }
+            if (theirs.Count > 0)
+            {
+                var mode = tweaks.FirstOrDefault(t => t.Id == "lap_mode"); bool on = mode != null && mode.IsOn;
+                panel.Children.Add(TeamText(theirs[0].Managed + " runs the processor of this laptop", "CardTitle", 18));
+                panel.Children.Add(TeamText(on ? "It sets the speed of the cores itself, and Best performance while charging tells it to go fast. That is on, so there is nothing left to do here." : "It sets the speed of the cores itself. Turn on Best performance while charging, at the top of this list: that tells it to go fast.", "Small", 2));
             }
         }
 

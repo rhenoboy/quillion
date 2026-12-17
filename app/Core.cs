@@ -323,18 +323,21 @@ namespace Pulse
             }
             catch { }
         }
-        public static string Get(string key) { string v; return data.TryGetValue(key, out v) ? v : null; }
+        public static string Get(string key) { string v; lock (data) return data.TryGetValue(key, out v) ? v : null; } // installers and other work on their own thread use this too
         public static void Set(string key, string value)
         {
-            if (value == null) data.Remove(key); else data[key] = value;
+            lock (data) { if (value == null) data.Remove(key); else data[key] = value; }
             Save();
         }
         /// Changes a value in memory only (for sliders); call Save() when the user lets go.
-        public static void SetMem(string key, string value) { if (value == null) data.Remove(key); else data[key] = value; }
+        public static void SetMem(string key, string value) { lock (data) { if (value == null) data.Remove(key); else data[key] = value; } }
         public static bool Test; // a test run never writes to the settings of the person at this PC
         public static void Save()
         {
-            if (Test) return;
+            if (Test) return; lock (data) Write();
+        }
+        static void Write()
+        {
             var lines = data.Select(kv => kv.Key + "=" + kv.Value).ToArray();
             // first next to it, then swap: a PC that stops halfway never leaves an empty file
             try { if (File.Exists(file)) { File.WriteAllLines(file + ".tmp", lines); File.Replace(file + ".tmp", file, file + ".bak", true); return; } } catch { }
