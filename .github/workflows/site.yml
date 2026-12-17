@@ -5,7 +5,9 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/site.yml']
+    paths: ['site/**', 'store/**', '.github/workflows/site.yml']
+  schedule:
+    - cron: '23 4 * * *' # every morning: the newest downloads for Get apps in Quillion
   workflow_dispatch:
 
 jobs:
@@ -20,6 +22,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Newest downloads for Get apps
+        # does it fail? Then the list that is in the repository goes online, and tomorrow it tries again
+        run: |
+          python3 -c "import yaml" 2>/dev/null || pip3 install -q pyyaml --break-system-packages
+          python3 store/build.py site/apps.json > list.txt 2>&1 || echo "The list could not be made new today."
+          tail -20 list.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Deploy
         run: |
           npx --yes wrangler@4 pages project create "$NAME" --production-branch main > p.txt 2>&1 || true

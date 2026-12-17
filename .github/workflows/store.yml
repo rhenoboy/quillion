@@ -1,0 +1,38 @@
+# Does every Install button in Get apps really work? Throwaway Windows PCs of GitHub install the whole list with Quillion itself.
+# Runs when the list or the installer changes. The result is in the summary of the run.
+name: Try all apps
+
+on:
+  push:
+    branches: [main]
+    paths: ['store/apps.txt', 'store/build.py', 'app/GetApps.cs', '.github/workflows/store.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store
+  cancel-in-progress: true
+
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Quillion
+        shell: powershell
+        run: ./app/build.ps1
+      - name: Install them
+        shell: bash
+        run: |
+          pip install -q pyyaml && python store/build.py site/apps.json
+          ./Quillion.exe --gettest "$(cygpath -w "$PWD/result.txt")" "$(cygpath -w "$PWD/site/apps.json")" ${{ matrix.part }} 10 || true
+          cat result.txt; { echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          grep -vE '\| ok \|' result.txt | tr -d '\r' | while read -r l; do echo "::warning title=App::$l"; done
+          echo "::notice title=Part ${{ matrix.part }}::$(grep -cE '\| ok \|' result.txt) of $(grep -c . result.txt) work"

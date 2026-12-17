@@ -1,0 +1,184 @@
+# The apps and games in Quillion's installer. One per line:  name | where it comes from | what it is
+# where = an id from the public list github.com/microsoft/winget-pkgs (only used to find the download of the maker and its checksum),
+#         steam:<number> or epic:<page> for games that only those apps can install, or github:<owner>/<repo>:<file pattern>:<silent switches>
+# a 4th part = who signs the file. For makers that change the file without a new address: then the signature has to fit.
+# Only free things. Nothing cracked, no cheats.
+
+[Launchers]
+Steam | Valve.Steam | The biggest game store on PC | Valve Corp.
+Epic Games | EpicGames.EpicGamesLauncher | Fortnite, Rocket League and a free game every week
+Roblox | Roblox.Roblox | Millions of games made by players | Roblox Corporation
+Roblox Studio | Roblox.RobloxStudio | Make your own Roblox games | Roblox Corporation
+EA app | ElectronicArts.EADesktop | EA SPORTS FC, Battlefield and The Sims | Electronic Arts, Inc.
+Ubisoft Connect | Ubisoft.Connect | Rainbow Six, Assassin's Creed and more | UBISOFT ENTERTAINMENT INC.
+Battle.net | Blizzard.BattleNet | Overwatch, Call of Duty and Diablo | Blizzard Entertainment, Inc.
+GOG Galaxy | GOG.Galaxy | Games without copy protection, all launchers in one
+Rockstar Games Launcher | RockstarGames.Launcher | GTA and Red Dead | Rockstar Games, Inc.
+Amazon Games | Amazon.Games | Free games with Prime | Amazon.com Services LLC
+itch | ItchIo.Itch | Thousands of small indie games
+Heroic | HeroicGamesLauncher.HeroicGamesLauncher | A light launcher for Epic, GOG and Amazon
+Playnite | Playnite.Playnite | All your games in one library
+Wargaming Game Center | Wargaming.GameCenter | World of Tanks and World of Warships
+GeForce NOW | Nvidia.GeForceNow | Play heavy games from the cloud
+FACEIT | FACEITLTD.FACEITClient | Competitive CS2 matches | ESL Gaming GmbH
+Parsec | Parsec.Parsec | Play on your PC from somewhere else | Unity Technologies SF
+Moonlight | MoonlightGameStreamingProject.Moonlight | Stream games from your PC
+Sunshine | LizardByte.Sunshine | The other half of Moonlight
+Vortex | NexusMods.Vortex | Mods from Nexus Mods
+
+[Games]
+Fortnite | epic:fortnite | Battle royale, Reload, LEGO and more
+Rocket League | epic:rocket-league | Football with cars
+Fall Guys | epic:fall-guys | Run, fall and laugh
+VALORANT | RiotGames.Valorant.EU | Tactical 5v5 shooter, European server | Riot Games, Inc.
+League of Legends | RiotGames.LeagueOfLegends.EUW | 5v5 strategy, EU West server | Riot Games, Inc.
+Hytale | HypixelStudios.Hytale | Block adventure from the Hypixel team | Hypixel Studios Canada Inc
+ROB RUN | steam:4262460 | Free on Steam
+Counter-Strike 2 | steam:730 | The classic 5v5 shooter
+Marvel Rivals | steam:2767030 | 6v6 hero shooter
+Apex Legends | steam:1172470 | Battle royale with heroes
+Overwatch | steam:2357570 | 5v5 hero shooter
+THE FINALS | steam:2073850 | Shooter where everything breaks
+Team Fortress 2 | steam:440 | The original hero shooter
+PUBG | steam:578080 | Realistic battle royale
+Dota 2 | steam:570 | Deep 5v5 strategy
+Halo Infinite | steam:1240440 | Free multiplayer
+Destiny 2 | steam:1085660 | Space shooter with friends
+Delta Force | steam:2507950 | Big battles with vehicles
+SPLITGATE | steam:2918300 | Shooter with portals
+Unturned | steam:304930 | Survive the zombies
+Stumble Guys | steam:1677740 | Party knockout
+Brawlhalla | steam:291550 | Platform fighter
+Crab Game | steam:1782210 | Deadly playground games
+Muck | steam:1625450 | Survive as long as you can
+Goose Goose Duck | steam:1568590 | Find the duck among the geese
+VRChat | steam:438100 | Meet people in made-up worlds, also without VR
+Palia | steam:2707930 | Cosy life together
+Trackmania | steam:2225070 | Race for the fastest time
+Asphalt Legends | steam:1815780 | Arcade racing
+eFootball | steam:1665460 | Football
+SMITE 2 | steam:2437170 | Fight as a god
+Warframe | steam:230410 | Space ninjas
+Path of Exile | steam:238960 | Deep action role-playing
+Albion Online | steam:761890 | Open world where players make everything
+Once Human | steam:2139460 | Survival in a strange world
+Trove | steam:304050 | Blocks, dungeons and loot
+Yu-Gi-Oh! Master Duel | steam:1449850 | The card game
+Aimlabs | steam:714010 | Train your aim
+War Thunder | GaijinNetwork.WarThunder | Planes, tanks and ships | GAIJIN NETWORK LTD
+Crossout | steam:386180 | Build a car and fight with it
+EVE Online | CCPGames.EVEOnline | A whole galaxy of players | Fenris Creations hf.
+osu! | ppy.osu | Click to the beat
+TETR.IO | osk.tetr | Fast online blocks
+RuneScape | Jagex.Runescape | Fantasy world | Jagex Ltd
+Old School RuneScape | Jagex.OldSchoolRunescape | RuneScape like in 2007 | Jagex Ltd
+RuneLite | RuneLite.RuneLite | Better client for Old School RuneScape
+OpenTTD | OpenTTD.OpenTTD | Build a transport company
+OpenRCT2 | OpenRCT2.OpenRCT2 | RollerCoaster Tycoon 2, improved
+SuperTuxKart | SuperTuxKart.SuperTuxKart | Kart racing
+SuperTux | SuperTux.SuperTux | Jump and run
+0 A.D. | WildfireGames.0AD | Ancient strategy
+Battle for Wesnoth | Wesnoth.BattleForWesnoth | Fantasy turn strategy
+Warzone 2100 | Warzone2100Project.Warzone2100 | Robot strategy
+Hedgewars | Hedgewars.Hedgewars | Hedgehogs with rockets
+Veloren | Veloren.Airshipper | Open voxel role-playing
+
+[Minecraft]
+Minecraft Launcher | Mojang.MinecraftLauncher | The official launcher, Java and Bedrock | Microsoft Corporation
+OneClient | github:Polyfrost/OneLauncher:oneclient_app_.*_x64-setup\.exe:/S | Fast launcher with performance mods, by Polyfrost
+Lunar Client | Moonsworth.LunarClient | Popular client with mods and FPS | Moonsworth, LLC
+Badlion Client | Badlion.BadlionClient | PvP client
+LabyMod | LabyMediaGmbH.LabyModLauncher | Client with addons and voice chat
+Modrinth App | Modrinth.ModrinthApp | Mods and modpacks, easy
+CurseForge | Overwolf.CurseForge | The biggest mod collection | Overwolf Ltd
+Prism Launcher | PrismLauncher.PrismLauncher | Light, with many versions next to each other
+ATLauncher | ATLauncher.ATLauncher | Modpacks in one click
+FTB App | FTB.App | Feed The Beast modpacks
+Blockbench | JannisX11.Blockbench | Make models and skins
+Mine-imator | DavidNorgren.Mine-imator | Make Minecraft animations
+Java 21 | EclipseAdoptium.Temurin.21.JRE | For newer Minecraft and mods
+Java 8 | EclipseAdoptium.Temurin.8.JRE | For old Minecraft versions
+
+[Chat and music]
+Discord | Discord.Discord | Voice, video and text with friends | Discord Inc.
+Vesktop | Vencord.Vesktop | A lighter Discord app
+TeamSpeak | TeamSpeakSystems.TeamSpeakClient | Voice chat with low delay
+Mumble | Mumble.Mumble.Client | Open voice chat
+Spotify | Spotify.Spotify | Music and podcasts | Spotify AB
+Deezer | Deezer.Deezer | Music
+TIDAL | TIDALMusicAS.TIDAL | Music in high quality | TIDAL Music AS
+Telegram | Telegram.TelegramDesktop | Messages
+Signal | OpenWhisperSystems.Signal | Private messages
+Zoom | Zoom.Zoom | Video calls
+VLC | VideoLAN.VLC | Plays every video
+FxSound | FxSound.FxSound | Louder and clearer sound
+
+[Record and create]
+OBS Studio | OBSProject.OBSStudio | Record and stream, what most streamers use
+Streamlabs | Streamlabs.Streamlabs | Streaming, made easy
+ShareX | ShareX.ShareX | Screenshots and short recordings
+ScreenToGif | NickeManarin.ScreenToGif | Record your screen as a GIF
+CapCut | ByteDance.CapCut | Video editing
+Kdenlive | KDE.Kdenlive | Free video editor
+Shotcut | Meltytech.Shotcut | Simple video editor
+HandBrake | HandBrake.HandBrake | Make videos smaller
+Blender | BlenderFoundation.Blender | 3D and animation
+Krita | KDE.Krita | Drawing
+GIMP | GIMP.GIMP.3 | Photo editing
+Paint.NET | dotPDN.PaintDotNet | Simple photo editing
+Inkscape | Inkscape.Inkscape | Logos and vectors
+Canva | Canva.Canva | Posters and thumbnails
+Audacity | Audacity.Audacity | Record and cut sound
+Voicemeeter | VB-Audio.Voicemeeter | Mix your microphone and sounds
+Unity Hub | Unity.UnityHub | Make games
+
+[Mouse, keyboard and PC]
+Logitech G HUB | Logitech.GHUB | Logitech mice, keyboards and headsets | Logitech Inc
+Razer Synapse 4 | RazerInc.RazerInstaller.Synapse4 | Razer gear | Razer USA Ltd.
+SteelSeries GG | SteelSeries.GG | SteelSeries gear and clips
+Corsair iCUE | Corsair.iCUE.5 | Corsair gear and fans | Corsair Memory, Inc.
+NZXT CAM | NZXT.CAM | Coolers, fans and temperatures
+Elgato Stream Deck | Elgato.StreamDeck | Buttons for streaming
+OpenRGB | OpenRGB.OpenRGB | All lights in one app
+MSI Afterburner | Guru3D.Afterburner | Tune and watch your graphics card
+RivaTuner | Guru3D.RTSS | FPS limit and on-screen numbers
+HWiNFO | REALiX.HWiNFO | Every sensor of your PC
+CPU-Z | CPUID.CPU-Z | What is in my PC?
+HWMonitor | CPUID.HWMonitor | Temperatures
+CrystalDiskInfo | CrystalDewWorld.CrystalDiskInfo | Is my drive healthy?
+CrystalDiskMark | CrystalDewWorld.CrystalDiskMark | How fast is my drive?
+Process Lasso | BitSum.ProcessLasso | Give games priority | Bitsum Technologies (Bitsum LLC)
+AntiMicroX | AntiMicroX.antimicrox | Use a controller as keyboard
+ViGEmBus | ViGEm.ViGEmBus | Driver other controller apps need
+
+[Everyday]
+Google Chrome | Google.Chrome | Browser
+Firefox | Mozilla.Firefox | Browser
+Brave | Brave.Brave | Browser that blocks ads
+Opera GX | Opera.OperaGX | Browser for gamers
+Vivaldi | Vivaldi.Vivaldi | Browser with many options
+7-Zip | 7zip.7zip | Opens zip, rar and more
+WinRAR | RARLab.WinRAR | Opens zip and rar
+PowerToys | Microsoft.PowerToys | Handy extras from Microsoft
+Everything | voidtools.Everything | Finds any file at once
+WizTree | AntibodySoftware.WizTree | What fills my drive?
+Rainmeter | Rainmeter.Rainmeter | Widgets on your desktop
+LocalSend | LocalSend.LocalSend | Send files to your phone
+Bitwarden | Bitwarden.Bitwarden | Remembers your passwords safely
+KeePassXC | KeePassXCTeam.KeePassXC | Passwords, only on your PC
+Proton VPN | Proton.ProtonVPN | Free VPN
+Malwarebytes | Malwarebytes.Malwarebytes | Finds malware
+LibreOffice | TheDocumentFoundation.LibreOffice | Free Word, Excel and PowerPoint
+Notion | Notion.Notion | Notes and planning
+Obsidian | Obsidian.Obsidian | Notes on your own PC
+Anki | Anki.Anki | Learn with flash cards
+Visual Studio Code | Microsoft.VisualStudioCode | Write code
+Python | Python.Python.3.13 | Programming language
+Node.js | OpenJS.NodeJS.LTS | JavaScript outside the browser
+Git | Git.Git | Keeps versions of your code
+GitHub Desktop | GitHub.GitHubDesktop | Git with buttons
+Notepad++ | Notepad++.Notepad++ | Better notepad
+Visual C++ 2015-2022 (64-bit) | Microsoft.VCRedist.2015+.x64 | Many games need this
+Visual C++ 2015-2022 (32-bit) | Microsoft.VCRedist.2015+.x86 | Older games need this
+DirectX runtime | Microsoft.DirectX | Fixes missing d3dx files in older games
+.NET Desktop 8 | Microsoft.DotNet.DesktopRuntime.8 | Some apps ask for this

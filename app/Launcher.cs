@@ -121,7 +121,7 @@ namespace Pulse
         }
 
         // ------------------------------------------------------------ Steam (every library folder)
-        static IEnumerable<LaunchItem> SteamGames()
+        internal static IEnumerable<LaunchItem> SteamGames()
         {
             string steam = Reg.Str("HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam", "InstallPath") ?? Reg.Str("HKLM\\SOFTWARE\\Valve\\Steam", "InstallPath");
             if (steam == null || !Directory.Exists(steam)) yield break;
@@ -149,7 +149,7 @@ namespace Pulse
         }
 
         // ------------------------------------------------------------ Epic Games
-        static IEnumerable<LaunchItem> EpicGames()
+        internal static IEnumerable<LaunchItem> EpicGames()
         {
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Epic\\EpicGamesLauncher\\Data\\Manifests");
             if (!Directory.Exists(dir)) yield break;
@@ -173,7 +173,7 @@ namespace Pulse
 
         // ------------------------------------------------------------ Microsoft Store games (Roblox, Minecraft...): no shortcut files,
         // so they are read from the Windows "Apps" folder and started by their app id
-        static IEnumerable<LaunchItem> StoreGames()
+        internal static IEnumerable<LaunchItem> StoreGames()
         {
             var found = new List<LaunchItem>();
             try

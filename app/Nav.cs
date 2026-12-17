@@ -19,7 +19,7 @@ namespace Pulse
             new[] { "Home", "Dashboard" },
             new[] { "Optimize", "Performance", "Laptop", "Memory", "Cleanup", "Startup" },
             new[] { "Gaming", "Game", "Overlay", "Crosshair", "Colors", "Lyrics" },
-            new[] { "Apps", "Launcher", "Planner", "Music", "Discord" },
+            new[] { "Apps", "Launcher", "Get", "Planner", "Music", "Discord" },
             new[] { "Tools", "Tools", "Activity" },
             new[] { "Chat", "Chat" },
             new[] { "Profile", "Profile" },
@@ -30,7 +30,7 @@ namespace Pulse
         {
             { "Performance", new[] { "PC", "" } }, { "Laptop", new[] { "Laptop", "" } }, { "Memory", new[] { "RAM", "" } },
             { "Cleanup", new[] { "Junk files", "" } }, { "Startup", new[] { "Startup apps", "" } },
-            { "Game", new[] { "Game Boost", "" } }, { "Overlay", new[] { "FPS Overlay", "" } }, { "Crosshair", new[] { "Crosshair", "\uE710" } }, { "Colors", new[] { "Game colors", "\uE790" } }, { "Lyrics", new[] { "Lyrics", "\uE720" } }, { "Launcher", new[] { "Launcher", "\uE7FC" } }, { "Planner", new[] { "Planner", "\uE787" } },
+            { "Game", new[] { "Game Boost", "" } }, { "Overlay", new[] { "FPS Overlay", "" } }, { "Crosshair", new[] { "Crosshair", "\uE710" } }, { "Get", new[] { "Get apps", "\uE896" } }, { "Colors", new[] { "Game colors", "\uE790" } }, { "Lyrics", new[] { "Lyrics", "\uE720" } }, { "Launcher", new[] { "Launcher", "\uE7FC" } }, { "Planner", new[] { "Planner", "\uE787" } },
             { "Music", new[] { "Spotify", "" } }, { "Discord", new[] { "Discord", "" } },
             { "Tools", new[] { "Tools", "" } }, { "Activity", new[] { "Activity log", "" } },
             { "Settings", new[] { "Settings", "\uE713" } }, { "Profile", new[] { "Profile", "\uE77B" } }, { "Support", new[] { "Support", "\uE8BD" } }, { "Team", new[] { "Team", "\uE83D" } },

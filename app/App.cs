@@ -37,7 +37,7 @@ namespace Pulse
         const string AppName = "Quillion";
         const string Version = "3.3.1";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Colors", "Lyrics", "Launcher", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
+        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Colors", "Lyrics", "Launcher", "Get", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
 
         // game overlay
         OverlayWindow overlay;
@@ -98,6 +98,7 @@ namespace Pulse
             }
             if (args.Length > 0 && args[0] == "--fpstest") return FpsTest(args.Length > 1 ? args[1] : ".");
             if (args.Length > 2 && args[0] == "--presencetest") return Presence.Test(args[1], int.Parse(args[2]));
+            if (args.Length > 4 && args[0] == "--gettest") return GetApps.Test(args[1], args[2], int.Parse(args[3]), int.Parse(args[4]));
             if (args.Length > 0 && args[0] == "--avatartest") return AvatarTest(args.Length > 1 ? args[1] : ".");
             if (args.Length > 1 && args[0] == "--spotpath") { File.WriteAllText(args[1], "exe=" + Spotify.Exe + " other=" + DeskUser.IsOther + " sid=" + DeskUser.Sid + " profile=" + DeskUser.Profile + " temp=" + DeskUser.Temp + " startup=" + DeskUser.StartupFolder); return 0; }
             if (args.Length > 1 && args[0] == "--disctest")
@@ -570,6 +571,7 @@ namespace Pulse
             if (curPage == "Profile" && name != "Profile") ProfileLeave();
             if (curPage == "Dashboard" && name != "Dashboard") HomeLeave();
             if (curPage == "Colors" && name != "Colors") GameColorsLeave();
+            if (curPage == "Get" && name != "Get") GetAppsLeave();
             bool leftChat = curPage == "Chat" && name != "Chat";
             if (leftChat) ChatLeave();
             SyncNav(name);
@@ -584,6 +586,7 @@ namespace Pulse
             if (name == "Team") ShowTeam();
             if (name == "Profile") ShowProfile();
             if (name == "Colors") ShowGameColors();
+            if (name == "Get") ShowGetApps();
             if (name == "Chat") ShowChat();
             if (name == "Crosshair") { BuildXhProfiles(); BuildXhScreens(); }
             if (name == "Launcher" && lnItems == null) ScanApps();
