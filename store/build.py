@@ -1,7 +1,7 @@
 """Makes site/apps.json for Quillion's installer: for every app in apps.txt the newest download of the maker, with its checksum.
 The facts come from the public list of Microsoft (github.com/microsoft/winget-pkgs); Quillion does not need winget or the Store.
     python3 store/build.py site/apps.json"""
-import io, json, re, sqlite3, sys, tempfile, os, time, urllib.request, zipfile
+import io, json, re, sqlite3, sys, tempfile, os, time, urllib.error, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 import yaml
 
@@ -71,6 +71,10 @@ def github(where):
     return dict(url=a["browser_download_url"], sha=a["digest"][7:].lower(), kind="exe", args=args, quiet=True, scope="user", admin=False, ver=re.sub(r"^\D*", "", rel["tag_name"]), found=[], codes=[], ok=[], inner=None)
 
 def main(target):
+    old = {}  # the list that is online now, else the one in the repository
+    for load in (lambda: json.load(io.open(target, encoding="utf-8")), lambda: json.loads(get("https://quillion-optimizer.pages.dev/apps.json", tries=1))):
+        try: old.update({x["name"]: x for x in load()["apps"]})
+        except Exception: pass
     z = zipfile.ZipFile(io.BytesIO(get("https://cdn.winget.microsoft.com/cache/source2.msix"))); t = tempfile.NamedTemporaryFile(delete=False); t.write(z.read("Public/index.db")); t.close()
     c = sqlite3.connect(t.name); db = {r[0].lower(): r for r in c.execute("select id, latest_version from packages")}; c.close(); os.unlink(t.name)
     def one(x):
@@ -83,7 +87,10 @@ def main(target):
             d = {k: v for k, v in d.items() if v not in (None, [], "")}
             if signer: d["signer"] = signer  # the maker changes this file without a new address: then its signature has to fit
             d["size"] = answers(d["url"]); return {**base, **d}, None
-        except Exception as e: return None, f"{name}: {e}"  # better not in the list than a button that fails
+        except Exception as e:
+            gone = isinstance(e, urllib.error.HTTPError) and e.code in (404, 410)
+            if isinstance(e, (OSError, TimeoutError)) and not gone and name in old: return {**old[name], **base}, f"{name}: {e} (kept the one of last time)"  # a hiccup on the way, not the app
+            return None, f"{name}: {e}"  # better not in the list than a button that fails
     with ThreadPoolExecutor(12) as p: res = list(p.map(one, parse()))
     apps = [a for a, _ in res if a]; bad = [b for _, b in res if b]
     for b in bad: print("PROBLEM", b)

@@ -26,8 +26,8 @@ using IOPath = System.IO.Path;
 [assembly: AssemblyCompany("Quillion contributors")]
 [assembly: AssemblyProduct("Quillion")]
 [assembly: AssemblyCopyright("Copyright (c) The Quillion contributors - MIT license")]
-[assembly: AssemblyVersion("3.3.1.0")]
-[assembly: AssemblyFileVersion("3.3.1.0")]
+[assembly: AssemblyVersion("3.4.0.0")]
+[assembly: AssemblyFileVersion("3.4.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace Pulse
@@ -35,7 +35,7 @@ namespace Pulse
     public partial class PulseApp
     {
         const string AppName = "Quillion";
-        const string Version = "3.3.1";
+        const string Version = "3.4.0";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Colors", "Lyrics", "Launcher", "Get", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
 

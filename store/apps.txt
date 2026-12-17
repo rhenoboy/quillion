@@ -70,7 +70,7 @@ Crossout | steam:386180 | Build a car and fight with it
 EVE Online | CCPGames.EVEOnline | A whole galaxy of players | Fenris Creations hf.
 osu! | ppy.osu | Click to the beat
 TETR.IO | osk.tetr | Fast online blocks
-RuneScape | Jagex.Runescape | Fantasy world | Jagex Ltd
+RuneScape | Jagex.Runescape | Fantasy world | Jagex Limited
 Old School RuneScape | Jagex.OldSchoolRunescape | RuneScape like in 2007 | Jagex Ltd
 RuneLite | RuneLite.RuneLite | Better client for Old School RuneScape
 OpenTTD | OpenTTD.OpenTTD | Build a transport company
@@ -130,7 +130,6 @@ Inkscape | Inkscape.Inkscape | Logos and vectors
 Canva | Canva.Canva | Posters and thumbnails
 Audacity | Audacity.Audacity | Record and cut sound
 Voicemeeter | VB-Audio.Voicemeeter | Mix your microphone and sounds
-Unity Hub | Unity.UnityHub | Make games
 
 [Mouse, keyboard and PC]
 Logitech G HUB | Logitech.GHUB | Logitech mice, keyboards and headsets | Logitech Inc
@@ -180,5 +179,4 @@ GitHub Desktop | GitHub.GitHubDesktop | Git with buttons
 Notepad++ | Notepad++.Notepad++ | Better notepad
 Visual C++ 2015-2022 (64-bit) | Microsoft.VCRedist.2015+.x64 | Many games need this
 Visual C++ 2015-2022 (32-bit) | Microsoft.VCRedist.2015+.x86 | Older games need this
-DirectX runtime | Microsoft.DirectX | Fixes missing d3dx files in older games
 .NET Desktop 8 | Microsoft.DotNet.DesktopRuntime.8 | Some apps ask for this

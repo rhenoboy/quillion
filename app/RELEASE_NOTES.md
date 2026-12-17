@@ -1,4 +1,12 @@
 <!-- no ping -->
+### 📥 Get apps
+- **Install games and apps from Quillion itself.** Go to *Apps › Get apps* and click Install. No browser, no Microsoft Store
+- **More than 150:** Roblox, Steam, Epic Games, VALORANT, Minecraft and OneClient, Discord, Spotify, OBS and many more
+- Quillion downloads straight from the maker, and only opens a file when its checksum or signature is right
+- Pick a few, and it does them one after the other. You can stop a download
+- Fortnite, ROB RUN, Counter-Strike 2 and other free games from Epic and Steam open in those apps. You do not have Steam or Epic yet? Quillion installs it first
+- The list gets the newest versions every morning
+
 ### 🎨 Game colors
 - **More colour in grey games.** Go to *Gaming › Game colors* and pick a look: Vivid, Extra vivid, Cinema, Warm or Cool, or set colour, contrast, brightness and warmth yourself
 - Only while you play, or always. Your desktop stays normal when you leave the game

@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: 20
       - name: Newest downloads for Get apps
+        env:
+          GH_TOKEN: ${{ github.token }}
         # does it fail? Then the list that is in the repository goes online, and tomorrow it tries again
         run: |
           python3 -c "import yaml" 2>/dev/null || pip3 install -q pyyaml --break-system-packages

@@ -30,9 +30,11 @@ jobs:
         run: ./app/build.ps1
       - name: Install them
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           pip install -q pyyaml && python store/build.py site/apps.json
           ./Quillion.exe --gettest "$(cygpath -w "$PWD/result.txt")" "$(cygpath -w "$PWD/site/apps.json")" ${{ matrix.part }} 10 || true
           cat result.txt; { echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          grep -vE '\| ok \|' result.txt | tr -d '\r' | while read -r l; do echo "::warning title=App::$l"; done
+          { grep -vE '\| ok \|' result.txt || true; } | tr -d '\r' | while read -r l; do echo "::warning title=App::$l"; done
           echo "::notice title=Part ${{ matrix.part }}::$(grep -cE '\| ok \|' result.txt) of $(grep -c . result.txt) work"
