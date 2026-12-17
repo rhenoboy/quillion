@@ -27,7 +27,7 @@ namespace Pulse
         const string Normal = "Free Windows optimizer for gaming";
         static volatile string lines = Normal + "\n"; // the first and the second line under Playing Quillion
         /// Your own words. Empty = the normal text, or no second line. Discord wants 2 to 128 letters.
-        public static void Words(string one, string two) { one = Line(one); two = Line(two); lines = (one.Length < 2 ? Normal : one) + "\n" + (two.Length < 2 ? "" : two); if (on) wake.Set(); }
+        public static void Words(string one, string two) { one = Line(one); two = Line(two); lines = (one.Length < 2 ? Normal : one) + "\n" + (two.Length < 2 ? "" : two); if (outside) Tell(on); else if (on) wake.Set(); }
         static string Line(string t) { t = Regex.Replace(t ?? "", @"[\s\p{Cc}\u202A-\u202E\u2066-\u2069]+", " ").Trim(); return t.Length <= 100 ? t : t.Substring(0, char.IsHighSurrogate(t[99]) ? 99 : 100); }
         // only for testing against a pretend Discord on this same PC
         static string Door(int n) { string t = Environment.GetEnvironmentVariable("QUILLION_DISCORDPIPE"); return (t != null && Regex.IsMatch(t, "^[a-z-]{3,30}$") ? t : "discord-ipc-") + n; }
@@ -37,6 +37,7 @@ namespace Pulse
 
         public static void Set(bool want)
         {
+            if (DeskUser.IsOther && !Helper) { Outside(want); return; }
             lock (gate)
             {
                 on = want;
@@ -75,6 +76,7 @@ namespace Pulse
             Send(p, 0, "{\"v\":1,\"client_id\":\"" + AppId + "\"}");
             int op; string t = Read(p, out op);
             if (op != 1 || t.IndexOf("\"READY\"", StringComparison.Ordinal) < 0) { State = "refused"; return; }
+            var who = Regex.Match(t, "\"user\"\\s*:\\s*\\{\\s*\"id\"\\s*:\\s*\"(\\d{15,22})\""); if (who.Success) UserId = who.Groups[1].Value;
             string shown = lines; Send(p, 1, Activity(shown));
             t = Read(p, out op);
             State = op == 1 && t.IndexOf("\"ERROR\"", StringComparison.Ordinal) < 0 ? "shown" : "refused";
@@ -111,6 +113,48 @@ namespace Pulse
                 }
                 catch (Exception) { } // closed, busy or another account: try the next door
             return null;
+        }
+
+        // ------------------------------------------------------------ Quillion runs as another (administrator) account
+        // Windows keeps the Discord of the person at the desk apart from it. So a small copy of Quillion runs as that person,
+        // with their normal rights, and talks to Discord: "--presence <pid>". It stops by itself when Quillion closes.
+        public static bool Helper; static bool outside; static int helperPid; public static string UserId;
+        static string Folder { get { return Environment.GetEnvironmentVariable("QUILLION_PRESENCEDIR") ?? Path.Combine(DeskUser.Local, "Quillion"); } }
+        static string Box { get { return Path.Combine(Folder, "presence.txt"); } }
+        static string Said { get { return Path.Combine(Folder, "presence-state.txt"); } }
+        static void Tell(bool want) { try { File.WriteAllText(Box, want ? "on\n" + lines : "off", Encoding.UTF8); } catch { } }
+        static void Outside(bool want)
+        {
+            outside = true; on = want; Tell(want); if (!want) { State = ""; return; }
+            bool alive = false; if (helperPid != 0) try { using (var p = Process.GetProcessById(helperPid)) alive = !p.HasExited; } catch { }
+            if (alive) return;
+            try
+            {
+                try { File.Delete(Said); } catch { }
+                string me = System.Reflection.Assembly.GetExecutingAssembly().Location; int self; using (var p = Process.GetCurrentProcess()) self = p.Id; int err;
+                helperPid = DeskRun.StartPid(me, "--presence " + self, Path.GetDirectoryName(me), out err);
+                State = helperPid == 0 ? "denied" : "waiting";
+            }
+            catch { State = "denied"; }
+        }
+        /// What the helper found, read by the page and by Check my tag.
+        public static void Look() { if (!outside) return; try { var l = File.ReadAllLines(Said); if (l.Length > 0 && on) State = l[0]; if (l.Length > 1 && l[1] != "") UserId = l[1]; } catch { } }
+
+        /// The helper itself: runs as the person at the desk, until Quillion closes or switches it off.
+        public static int RunHelper(int parent)
+        {
+            Helper = true; string last = null; bool started = false;
+            while (true)
+            {
+                try { using (var p = Process.GetProcessById(parent)) if (p.HasExited) break; } catch (ArgumentException) { break; }
+                string box; try { box = File.ReadAllText(Box, Encoding.UTF8); } catch { box = "off"; }
+                if (!box.StartsWith("on\n", StringComparison.Ordinal)) break;
+                if (box != last) { last = box; var w = box.Substring(3).Split('\n'); Words(w[0], w.Length > 1 ? w[1] : ""); if (!started) { started = true; Set(true); } }
+                try { File.WriteAllText(Said, State + "\n" + (UserId ?? ""), Encoding.UTF8); } catch { }
+                Thread.Sleep(1500);
+            }
+            Set(false); Thread.Sleep(900); try { File.WriteAllText(Said, "\n" + (UserId ?? ""), Encoding.UTF8); } catch { }
+            return 0;
         }
 
         static string Activity(string words)
@@ -223,6 +267,7 @@ namespace Pulse
 
         void PresenceUi()
         {
+            Presence.Look();
             string s = Presence.State;
             E<TextBlock>("PresenceState").Text = Settings.Get("presence") != "1" ? "Off. Nobody sees that you use Quillion."
                 : s == "shown" ? "On. Your profile says Playing Quillion."

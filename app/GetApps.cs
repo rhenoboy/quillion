@@ -314,9 +314,12 @@ namespace Pulse
         [DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr h, out int code);
 
         /// Gives the exit code back, or -1 when it still runs after the given minutes. err is the Windows error when it did not start.
-        public static int Start(string exe, string args, string dir, double minutes, out int err)
+        /// Starts it and does not wait: gives its process number, or 0.
+        public static int StartPid(string exe, string args, string dir, out int err) { int pid; Run(exe, args, dir, -1, out err, out pid); return pid; }
+        public static int Start(string exe, string args, string dir, double minutes, out int err) { int pid; return Run(exe, args, dir, minutes, out err, out pid); }
+        static int Run(string exe, string args, string dir, double minutes, out int err, out int started)
         {
-            err = 0; uint pid; GetWindowThreadProcessId(GetShellWindow(), out pid); IntPtr h = Native.OpenProcess(0x1000, false, (int)pid), tok = IntPtr.Zero, copy = IntPtr.Zero, env = IntPtr.Zero;
+            err = 0; started = 0; uint pid; GetWindowThreadProcessId(GetShellWindow(), out pid); IntPtr h = Native.OpenProcess(0x1000, false, (int)pid), tok = IntPtr.Zero, copy = IntPtr.Zero, env = IntPtr.Zero;
             if (h == IntPtr.Zero) { err = DeskUser.IsOther ? 5 : 740; return -1; } // no desktop at all: then it runs as we are
             try
             {
@@ -324,6 +327,7 @@ namespace Pulse
                 CreateEnvironmentBlock(out env, copy, false);
                 var si = new Startup(); si.cb = Marshal.SizeOf(typeof(Startup)); Info pi;
                 if (!CreateProcessWithTokenW(copy, 0, exe, new StringBuilder("\"" + exe + "\" " + args), env == IntPtr.Zero ? 0 : 0x400, env, dir, ref si, out pi)) { err = Marshal.GetLastWin32Error(); return -1; }
+                started = pi.pid; if (minutes < 0) return -1;
                 try { int code; if (WaitForSingleObject(pi.process, (uint)(minutes * 60000)) != 0) return -1; return GetExitCodeProcess(pi.process, out code) ? code : 0; }
                 finally { Native.CloseHandle(pi.thread); Native.CloseHandle(pi.process); }
             }

@@ -97,6 +97,7 @@ namespace Pulse
                 return 0;
             }
             if (args.Length > 0 && args[0] == "--fpstest") return FpsTest(args.Length > 1 ? args[1] : ".");
+            if (args.Length > 1 && args[0] == "--presence") { int parent; return int.TryParse(args[1], out parent) ? Presence.RunHelper(parent) : 2; }
             if (args.Length > 2 && args[0] == "--presencetest") return Presence.Test(args[1], int.Parse(args[2]));
             if (args.Length > 4 && args[0] == "--gettest") return GetApps.Test(args[1], args[2], int.Parse(args[3]), int.Parse(args[4]));
             if (args.Length > 0 && args[0] == "--avatartest") return AvatarTest(args.Length > 1 ? args[1] : ".");

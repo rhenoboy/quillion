@@ -20,6 +20,7 @@ namespace Pulse
     {
         const double Days = 14; // without internet or Discord the last answer stays good this long
 
+        static string HelperId() { Presence.Look(); return Presence.UserId; } // Quillion runs as another account: the helper knows
         public static bool On
         {
             get
@@ -32,7 +33,7 @@ namespace Pulse
         /// Asks Discord and our bot. "" = no answer, so nothing changes; "why" says what to do.
         public static string Ask(string savedId, out string id, out string why)
         {
-            id = Environment.GetEnvironmentVariable("QUILLION_DISCORDID") ?? Presence.WhoIsThis() ?? savedId; why = "";
+            id = Environment.GetEnvironmentVariable("QUILLION_DISCORDID") ?? Presence.WhoIsThis() ?? HelperId() ?? savedId; why = "";
             if (id == null || !Regex.IsMatch(id, @"^\d{15,22}$")) { id = null; why = "Open the Discord app on this PC first, then try it again. Discord in your browser does not work for this."; return ""; }
             try
             {
