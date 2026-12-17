@@ -278,6 +278,7 @@ namespace Pulse
 
             bool chip = (musicSes != null || musicTitleSong != null) && Settings.Get("musicMini") != "0";
             E<FrameworkElement>("MiniPlayer").Visibility = chip ? Visibility.Visible : Visibility.Collapsed;
+            HomeMusicUi();
             if (!page && !chip) return;
             if (page) MusicPageUi();
         }

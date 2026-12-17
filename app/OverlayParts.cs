@@ -107,7 +107,7 @@ namespace Pulse
             m.ScreenName = "gone"; OvPartsTick(); ok("drag: a missing screen means the main screen", near(m.Left + m.ActualWidth, sw));
             press("What's playing: Top left"); ok("drag: back to a corner", near(m.Left, 14) && near(m.Top, 14) && OvAt("Music") == "TopLeft");
             press("What's playing: Drag it yourself"); Shot("pf_drag"); go("Dashboard"); OvPartsTick();
-            ok("drag: leaving the page lets go", ovDrag == null && !m.Editing && m.ClicksGoThrough);
+            OverlayWindow now; ovParts.TryGetValue("Music", out now); ok("drag: leaving the page lets go", ovDrag == null && (now == null || !now.Editing && now.ClicksGoThrough)); // the real music of this PC may close and open the window meanwhile
             musicPlaying = false;
         }
 

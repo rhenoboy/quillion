@@ -37,7 +37,7 @@ namespace Pulse
         const string AppName = "Quillion";
         const string Version = "3.2.1";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Lyrics", "Launcher", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
+        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Colors", "Lyrics", "Launcher", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
 
         // game overlay
         OverlayWindow overlay;
@@ -461,6 +461,7 @@ namespace Pulse
             win.Closed += (s, e) =>
             {
                 PfFlush(); // what you typed just before closing
+                ScreenColor.Stop(); // normal colours again (Windows would do it too)
                 if (liveTimer != null) liveTimer.Stop();
                 if (autoRamTimer != null) autoRamTimer.Stop();
                 if (ovTimer != null) ovTimer.Stop();
@@ -485,6 +486,7 @@ namespace Pulse
                 // Ctrl + Shift + X: crosshair
                 if (!RegisterHotKey(h, HotkeyId + 1, 0x0002 | 0x0004 | 0x4000, 0x58)) Log("Hotkey Ctrl+Shift+X is already used by another app.", "warn");
                 if (!RegisterHotKey(h, HotkeyId + 2, 0x0002 | 0x0004 | 0x4000, 0x4C)) Log("Hotkey Ctrl+Shift+L is already used by another app.", "warn");
+                if (!selfTest && !RegisterHotKey(h, HotkeyId + 4, 0x0002 | 0x0004 | 0x4000, 0x4B)) Log("Hotkey Ctrl+Shift+K (Game colors) is already used by another app.", "warn");
                 // a second start of Quillion asks this window to come forward (also when this one runs as admin)
                 try { ChangeWindowMessageFilterEx(h, ShowMeMsg, 1 /*MSGFLT_ALLOW*/, IntPtr.Zero); ChangeWindowMessageFilterEx(h, ExitMsg, 1, IntPtr.Zero); } catch { }
                 System.Windows.Interop.HwndSource.FromHwnd(h).AddHook((IntPtr hwnd, int msg, IntPtr wp, IntPtr lp, ref bool handled) =>
@@ -493,6 +495,7 @@ namespace Pulse
                     if (msg == 0x0312 && wp.ToInt32() == HotkeyId + 1) { CrosshairHotkey(); handled = true; }
                     if (msg == 0x0312 && wp.ToInt32() == HotkeyId + 2) { LyricsHotkey(); handled = true; }
                     if (msg == 0x0312 && wp.ToInt32() == HotkeyId + 3) { ChatPopToggle(); handled = true; }
+                    if (msg == 0x0312 && wp.ToInt32() == HotkeyId + 4) { ColHotkey(); handled = true; }
                     if (msg == ExitMsg && msg != 0) { handled = true; win.Dispatcher.BeginInvoke(new Action(() => win.Close())); }
                     if (msg == ShowMeMsg && msg != 0)
                     {
@@ -566,6 +569,7 @@ namespace Pulse
             if (curPage == "Team" && name != "Team") TeamLeave();
             if (curPage == "Profile" && name != "Profile") ProfileLeave();
             if (curPage == "Dashboard" && name != "Dashboard") HomeLeave();
+            if (curPage == "Colors" && name != "Colors") GameColorsLeave();
             bool leftChat = curPage == "Chat" && name != "Chat";
             if (leftChat) ChatLeave();
             SyncNav(name);
@@ -579,6 +583,7 @@ namespace Pulse
             if (name == "Settings") BuildSettingsLists();
             if (name == "Team") ShowTeam();
             if (name == "Profile") ShowProfile();
+            if (name == "Colors") ShowGameColors();
             if (name == "Chat") ShowChat();
             if (name == "Crosshair") { BuildXhProfiles(); BuildXhScreens(); }
             if (name == "Launcher" && lnItems == null) ScanApps();
@@ -659,6 +664,7 @@ namespace Pulse
             if (Settings.Get("overlay") == "1" && !selfTest) SetOverlay(true);
             if (!selfTest) OvPartsUpdate();
             StartGameWatcher();
+            StartGameColors();
             StartMusic();
             StartAwake();
             StartChat();

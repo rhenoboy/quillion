@@ -1,4 +1,4 @@
-﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Quillion" Width="1260" Height="830" MinWidth="1020" MinHeight="620"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource Base}" Foreground="{DynamicResource Text}"
@@ -691,6 +691,7 @@
                   <RadioButton x:Name="NavOverlay" GroupName="pages"/>
                   <RadioButton x:Name="NavCrosshair" GroupName="pages"/>
                   <RadioButton x:Name="NavLyrics" GroupName="pages"/>
+                  <RadioButton x:Name="NavColors" GroupName="pages"/>
                   <RadioButton x:Name="NavLauncher" GroupName="pages"/>
                   <RadioButton x:Name="NavPlanner" GroupName="pages"/>
                   <RadioButton x:Name="NavMusic" GroupName="pages"/>
@@ -836,6 +837,7 @@
                       <TextBlock Grid.Row="5" Text="Uptime" Style="{StaticResource Label}"/>
                       <TextBlock Grid.Row="5" Grid.Column="1" x:Name="InfoUptime" Text="..." Style="{StaticResource Value}"/>
                     </Grid>
+                    <StackPanel x:Name="HomeMusic" Margin="0,36,0,0"/>
                   </StackPanel>
                 </Grid>
               </StackPanel>
@@ -1877,6 +1879,15 @@
             <Grid x:Name="PageChat" Visibility="Collapsed" Margin="36,0,28,20"/>
 
             <!-- ============ PROFILE (the card and the fields are made in Profile.cs) ============ -->
+            <!-- ============ GAME COLORS (built in GameColors.cs) ============ -->
+            <ScrollViewer x:Name="PageColors" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+              <StackPanel Margin="36,0,36,28">
+                <TextBlock Text="Game colors" Style="{StaticResource H1}"/>
+                <TextBlock Text="More colour in grey games. Windows lays a colour filter over your screen: nothing inside the game is touched." Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,22"/>
+                <StackPanel x:Name="ColBody"/>
+              </StackPanel>
+            </ScrollViewer>
+
             <ScrollViewer x:Name="PageProfile" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">
                 <TextBlock Text="Profile" Style="{StaticResource H1}"/>
