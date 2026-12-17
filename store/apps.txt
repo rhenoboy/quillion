@@ -151,7 +151,7 @@ AntiMicroX | AntiMicroX.antimicrox | Use a controller as keyboard
 ViGEmBus | ViGEm.ViGEmBus | Driver other controller apps need
 
 [Everyday]
-Google Chrome | Google.Chrome | Browser
+Google Chrome | Google.Chrome | Browser | Google LLC
 Firefox | Mozilla.Firefox | Browser
 Brave | Brave.Brave | Browser that blocks ads
 Opera GX | Opera.OperaGX | Browser for gamers
