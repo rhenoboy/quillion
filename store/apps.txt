@@ -133,7 +133,6 @@ Voicemeeter | VB-Audio.Voicemeeter | Mix your microphone and sounds
 Logitech G HUB | Logitech.GHUB | Logitech mice, keyboards and headsets | Logitech Inc
 Razer Synapse 4 | RazerInc.RazerInstaller.Synapse4 | Razer gear | Razer USA Ltd.
 SteelSeries GG | SteelSeries.GG | SteelSeries gear and clips
-Corsair iCUE | Corsair.iCUE.5 | Corsair gear and fans | Corsair Memory, Inc.
 NZXT CAM | NZXT.CAM | Coolers, fans and temperatures
 Elgato Stream Deck | Elgato.StreamDeck | Buttons for streaming
 OpenRGB | OpenRGB.OpenRGB | All lights in one app
