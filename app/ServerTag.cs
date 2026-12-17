@@ -20,7 +20,19 @@ namespace Pulse
     {
         const double Days = 14; // without internet or Discord the last answer stays good this long
 
-        static string HelperId() { Presence.Look(); return Presence.UserId; } // Quillion runs as another account: the helper knows
+        /// Quillion runs as another account: a copy of Quillion asks Discord as the person at the desk (see Presence).
+        static string HelperId()
+        {
+            Presence.Look(); if (Presence.UserId != null || !DeskUser.IsOther) return Presence.UserId;
+            try
+            {
+                string me = System.Reflection.Assembly.GetExecutingAssembly().Location, file = Path.Combine(DeskUser.Local, "Quillion", "discord-id.txt"); try { File.Delete(file); } catch { }
+                int err; DeskRun.Start(me, "--whoami \"" + file + "\"", Path.GetDirectoryName(me), 0.25, out err);
+                string id = File.Exists(file) ? File.ReadAllText(file).Trim() : ""; try { File.Delete(file); } catch { }
+                return Regex.IsMatch(id, @"^\d{15,22}$") ? id : null;
+            }
+            catch { return null; }
+        }
         public static bool On
         {
             get

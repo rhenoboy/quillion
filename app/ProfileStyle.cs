@@ -318,7 +318,7 @@ namespace Pulse
                     for (int i = 0; i < keys.Length; i++) if (set[i + 1] != null && !(keys[i] == "pfBanner" && S("pfBanner", "") == "Picture")) Settings.SetMem(keys[i], set[i + 1] == "" ? null : set[i + 1]); // your own banner picture stays
                     PfSet("pfDeco", set[1]); PfSide(); PfEditors(); PfPop();
                 });
-                AutomationProperties.SetName(b, "Look " + set[0]); b.Margin = new Thickness(0, 0, 8, 8); b.Padding = new Thickness(16, 8, 16, 8); sets.Children.Add(b);
+                if (!ServerTag.On) b.Opacity = .45; AutomationProperties.SetName(b, "Look " + set[0]); b.Margin = new Thickness(0, 0, 8, 8); b.Padding = new Thickness(16, 8, 16, 8); sets.Children.Add(b);
             }
             p.Children.Add(sets);
             PfTiles(p, "Avatar decoration", "pfDeco", PfDecos, (id, c, c2, go) => { var g = new Grid { Width = 40, Height = 40 }; g.Children.Add(PfFaceDot(40, c)); var d = PfDeco(id, 40, c, go); if (d != null) g.Children.Add(d); return g; });
@@ -335,12 +335,12 @@ namespace Pulse
         {
             to.Children.Add(TeamText(title, "Small", 16));
             var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; var c = Theme.C(PfColor); var c2 = PfSecond(PfStyle.Mine, c);
-            Action mark = () => { foreach (var b in row.Children.OfType<Button>()) { bool on = ServerTag.On && (string)b.Tag == S(key, ""); var box = (Border)((StackPanel)b.Content).Children[0]; if (on) Themed(box, Border.BorderBrushProperty, "Accent"); else box.BorderBrush = Brushes.Transparent; } };
+            Action mark = () => { foreach (var b in row.Children.OfType<Button>()) { bool on = ServerTag.On && (string)b.Tag == S(key, ""); var first = ((StackPanel)b.Content).Children[0]; var box = first as Border ?? (Border)((Grid)first).Children[0]; if (on) Themed(box, Border.BorderBrushProperty, "Accent"); else box.BorderBrush = Brushes.Transparent; } };
             foreach (var x in list)
             {
                 string id = x[0]; var pic = draw(id, c, c2, false); pic.HorizontalAlignment = HorizontalAlignment.Center; pic.VerticalAlignment = VerticalAlignment.Center;
                 var box = new Border { Width = 96, Height = 72, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(2), Background = Solid(Theme.C("#0F1216")), Child = pic };
-                var s = new StackPanel(); s.Children.Add(box); var n = TeamText(x[1], "Small", 4); n.FontSize = 11.5; n.HorizontalAlignment = HorizontalAlignment.Center; s.Children.Add(n);
+                var s = new StackPanel(); if (!ServerTag.On && id != "") { box.Opacity = .38; var g = new Grid(); g.Children.Add(box); var lk = new TextBlock { Text = "\uE72E", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 13, Foreground = Brushes.White, Margin = new Thickness(0, 5, 7, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top }; g.Children.Add(lk); s.Children.Add(g); } else s.Children.Add(box); var n = TeamText(x[1], "Small", 4); n.FontSize = 11.5; n.HorizontalAlignment = HorizontalAlignment.Center; s.Children.Add(n);
                 var b = new Button { Style = (Style)win.FindResource("Bare"), Content = s, Tag = id, Margin = new Thickness(0, 0, 8, 10) }; AutomationProperties.SetName(b, title + ": " + x[1]);
                 b.Click += (o, e) => { if (TagLocked()) return; PfSet(key, id); mark(); PfSide(); PfPop(); }; row.Children.Add(b);
                 if (id == "" || !Motion) continue;
