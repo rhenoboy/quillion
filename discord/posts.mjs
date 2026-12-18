@@ -22,7 +22,8 @@ const media = (name) => ({ type: 12, items: [{ media: { url: art(name).url } }] 
 export const sec = (icon, title, body, button) => ({ type: 9, components: [text(`${ic(icon)} **${title}**${body ? '\n' + body : ''}`)], accessory: button });
 export const item = (icon, title, body) => text(`${ic(icon)} **${title}**${body ? '\n' + body : ''}`);
 export const link = (label, url, icon) => ({ type: 2, style: 5, label, url, emoji: be(icon) });
-export const btn = (custom_id, label, icon, style = 2) => ({ type: 2, style, custom_id, label, emoji: be(icon) });
+export const btn = (custom_id, label, icon, style = 1) => // full blue; links stay grey (Discord decides that)
+  ({ type: 2, style, custom_id, label, emoji: be(icon) });
 export const row = (...components) => ({ type: 1, components });
 /** One panel: the banner, then the parts. Send as { flags: V2, components: panel(...) }. */
 export const panel = (banner, ...parts) => [{ type: 17, accent_color: TINT[banner] || BRAND, components: [...(banner ? [media(banner)] : []), ...parts.flat(), translateRow()] }];

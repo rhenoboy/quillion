@@ -452,7 +452,7 @@ await fixNames(); // channels made in this run get their emoji too
       if (m.author.id === ctx.me.id && (m.flags & V2) && !ticket && !JSON.stringify(m.components).includes('"type":13') && m.components.some((x) => x.type === 17)) {
         const comps = m.components, was = JSON.stringify(comps);
         if (!was.includes('"tr:')) comps.filter((x) => x.type === 17).pop().components.push(translateRow());
-        const walkM = (cs) => (cs || []).forEach((x) => { if (x.type === 12) for (const it of x.items || []) { const b = it.media && it.media.url && it.media.url.match(/\/dc\/b\/([a-z-]+)\.(gif|png)/); if (b && !/^(load|wait)-/.test(b[1])) it.media = { url: art(b[1]).url }; } walkM(x.components); });
+        const walkM = (cs) => (cs || []).forEach((x) => { if (x.type === 2 && x.style === 2) x.style = 1; /* full blue buttons */ if (x.type === 12) for (const it of x.items || []) { const b = it.media && it.media.url && it.media.url.match(/\/dc\/b\/([a-z-]+)\.(gif|png)/); if (b && !/^(load|wait)-/.test(b[1])) it.media = { url: art(b[1]).url }; } walkM(x.components); });
         walkM(comps);
         for (const box of comps.filter((x) => x.type === 17)) { const g = (box.components || []).find((x) => x.type === 12), t = g && tintOf(g.items[0].media.url); if (t && box.accent_color !== t) box.accent_color = t; }
         if (JSON.stringify(comps) === was) continue;

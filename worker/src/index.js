@@ -216,7 +216,7 @@ const ACTIONS = {
   ban: { title: '🔨  Ban someone', hint: 'They are removed from the server and cannot join again. Undo it in Server Settings › Bans.' },
   invis: { title: '👻  Make someone invisible', hint: 'They stay in the server but see no channel at all - until you make them visible again.' },
 };
-const btn = (custom_id, label, style = 2, emoji) => ({ type: 2, style, custom_id, label, ...(emoji ? { emoji: { name: emoji } } : {}) });
+const btn = (custom_id, label, style = 1, emoji) => ({ type: 2, style, custom_id, label, ...(emoji ? { emoji: { name: emoji } } : {}) });
 const row = (...components) => ({ type: 1, components });
 const MUTES = [['10m', 10], ['1 hour', 60], ['1 day', 1440], ['1 week', 10080]];
 
@@ -391,7 +391,7 @@ async function openTicket(i, env, kind) {
       footer: { text: 'Only you and the Quillion team can see this channel. Add screenshots below!', icon_url: (cfg && cfg.icon) || undefined },
       timestamp: new Date().toISOString(),
     }],
-    components: [row(btn('tk:close', 'Close ticket', 2, '🔒'))],
+    components: [row(btn('tk:close', 'Close ticket', 1, '🔒'))],
   });
   if (kind === 'plugin') // the review: an upload link, then the AI, then the team (see "plugin reviews")
     await dapi(env, 'POST', `/channels/${ch.id}/messages`, { flags: V2, components: reviewPanel({ name: subject.replace(/[*_`~|<>@#]/g, '').slice(0, 40), stage: 'upload' }, await pluginToken(env, ch.id, u.id)), allowed_mentions: { parse: [] } });
@@ -566,7 +566,7 @@ async function welcomeNewMembers(env) {
     if (hours < NEW_ACCOUNT_HOURS)
       await secLog(env, cfg, {
         content: `🆕 **New account joined:** <@${m.author.id}> (${m.author.username}) - the account is only **${hours < 1 ? Math.round(hours * 60) + ' minutes' : Math.round(hours) + ' hours'}** old.`,
-        components: [row(btn(`ap:do:hide:${m.author.id}`, 'Make invisible', 2, '👻'), btn(`ap:do:ban:${m.author.id}`, 'Ban', 4, '🔨'))],
+        components: [row(btn(`ap:do:hide:${m.author.id}`, 'Make invisible', 1, '👻'), btn(`ap:do:ban:${m.author.id}`, 'Ban', 4, '🔨'))],
       });
   }
   const size = await memberTotal(env, guild).catch(() => guild.approximate_member_count || 0);
@@ -836,7 +836,7 @@ function reviewPanel(st, token) {
   if (st.stage === 'team') { const s0 = statusAt(new Date()); c.push(media(`wait-${s0.state}`), { type: 10, id: STATUS_TEXT, content: waitLine(s0) },
     { type: 10, content: `-# ${st.verdict === 'allowed' ? 'The AI found nothing against the rules' : 'The AI is not sure, so the team looks closely'}${st.summary ? `: ${st.summary}` : '.'}${(st.reasons || []).length ? ' ' + st.reasons.join(' ') : ''}`.slice(0, 900) },
     { type: 14, divider: true, spacing: 1 },
-    { type: 1, components: [{ type: 2, style: 3, custom_id: 'pl:ok', label: 'Approve & publish', emoji: v2Emojis().check ? { id: v2Emojis().check.id, name: v2Emojis().check.name } : undefined }, { type: 2, style: 2, custom_id: 'pl:meh', label: 'Not really useful' }, { type: 2, style: 4, custom_id: 'pl:no', label: 'Not approved' }] },
+    { type: 1, components: [{ type: 2, style: 3, custom_id: 'pl:ok', label: 'Approve & publish', emoji: v2Emojis().check ? { id: v2Emojis().check.id, name: v2Emojis().check.name } : undefined }, { type: 2, style: 1, custom_id: 'pl:meh', label: 'Not really useful' }, { type: 2, style: 4, custom_id: 'pl:no', label: 'Not approved' }] },
     { type: 10, content: '-# Only the team can use these buttons. The maker gets a private message.' }); }
   if (st.stage === 'approved') c.push(media('review'), { type: 10, content: `## ${name} is approved` }, { type: 10, content: steps(3) },
     { type: 10, content: `Approved by <@${st.by}>. It becomes public: the team makes it ready for the Quillion app, then it shows up in **#plugins** and everyone can add it.` },
@@ -1514,7 +1514,7 @@ async function readToken(env, kind, token) {
 async function panelLink(i, env, origin) {
   const token = await makeToken(env, 'link', i.member.user.id, LINK_TIME);
   return json({ type: 4, data: { flags: 64, embeds: [{ title: '🔑 Your panel is ready', color: BRAND, description: `This link is only for you and works for **3 minutes**.\nDo not share it with anyone.` }],
-    components: [row({ type: 2, style: 5, label: 'Go to the panel', url: `${origin}/panel#${token}` }, { type: 2, style: 2, label: 'Use it in the Quillion app', custom_id: 'ap:app' }, { type: 2, style: 2, label: 'Chat test', custom_id: 'ap:chat' })] } });
+    components: [row({ type: 2, style: 5, label: 'Go to the panel', url: `${origin}/panel#${token}` }, { type: 2, style: 1, label: 'Use it in the Quillion app', custom_id: 'ap:app' }, { type: 2, style: 1, label: 'Chat test', custom_id: 'ap:chat' })] } });
 }
 async function appCode(i, env) {
   const code = await makeToken(env, 'applink', i.member.user.id, LINK_TIME);
