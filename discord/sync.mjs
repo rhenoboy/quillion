@@ -122,8 +122,13 @@ await ensureChannel('tiktok', '📱｜tiktok', /info|start here/i, 'Every new Qu
 
 // 0p. plugins: #plugins (QUILLION, read-only) lists the official plugins, #plugin-lab (COMMUNITY) is where people make
 //     them together. Members may not upload files there: a .qln runs as administrator, so plugins are shared as a GitHub link.
-//     Both open together with Quillion 3.5.0: add the empty file discord/plugins-live then.
-if (existsSync('discord/plugins-live')) {
+//     Both open once Quillion 3.5.0 is out for everyone (not while it is only for the Beta testers):
+//     beta.yml runs this file again right after it makes a version public.
+const publicVersion = await fetch('https://api.github.com/repos/rhenoboy/quillion/releases/latest', { headers: { 'User-Agent': 'quillion-bot', ...(process.env.GH_TOKEN ? { Authorization: `Bearer ${process.env.GH_TOKEN}` } : {}) } })
+  .then((r) => r.ok ? r.json() : {}).then((j) => String(j.tag_name || '').replace(/^v/, '')).catch(() => '');
+const atLeast = (v, w) => { const a = v.split('.').map(Number), b = w.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return true; };
+console.log(`Newest public Quillion: ${publicVersion || 'unknown'}`);
+if (publicVersion && atLeast(publicVersion, '3.5.0')) {
   await ensureChannel('plugins', '🧩｜plugins', /\| QUILLION/, 'Official Quillion plugins: add only the parts you want. In Quillion, click Plugins.');
   if (!ctx.ch['plugin-lab']) {
     const all = await api('GET', `/guilds/${ctx.guild.id}/channels`), cat = all.find((c) => c.type === 4 && /\| COMMUNITY/.test(c.name));

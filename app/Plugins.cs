@@ -674,6 +674,7 @@ namespace Pulse
             {
                 Environment.SetEnvironmentVariable("QUILLION_PLUGININDEX", null); PluginStore.TestKey = null;
                 var online = PluginStore.Index(out why); ok("online: the list of plugins (" + online.Count + ")", why == null && online.Count >= 8);
+                E<RadioButton>("NavPlugins").IsChecked = true; for (int i = 0; i < 60 && plugBusy; i++) wait(0.1); bool adm0 = isAdmin; isAdmin = true; plugIndex = online; PlugDraw(); Log("Ready.", "ok"); wait(0.4); E<ScrollViewer>("PagePlugins").ScrollToTop(); Shot("plugins_fresh"); isAdmin = adm0;
                 foreach (var d in online)
                 {
                     string id = J.Str(d, "id"); PluginFile one = null; try { one = PluginStore.Read(PluginStore.Get(id), out why); } catch (Exception ex) { why = ex.Message; }
@@ -682,7 +683,7 @@ namespace Pulse
                     PlugPut(one, false);
                     foreach (var pg in one.Pages) { E<RadioButton>("Nav" + pg.Id).IsChecked = true; wait(0.4); ok("online: " + one.Name + " opens", curPage == pg.Id && E<StackPanel>("PlugBody" + pg.Id).Children.Count > 0); }
                 }
-                E<RadioButton>("NavPlugins").IsChecked = true; plugIndex = null; wait(1.5); Shot("plugins_online");
+                E<RadioButton>("NavPlugins").IsChecked = true; plugIndex = null; wait(1.5); Log("Ready.", "ok"); wait(0.2); Shot("plugins_online");
                 foreach (var id in plugs.Keys.ToList()) PlugRemove(id);
                 foreach (var id in plugFiles.Keys.ToList()) Settings.SetMem("plugGone." + id, null);
             }
