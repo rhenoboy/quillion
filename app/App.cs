@@ -26,8 +26,8 @@ using IOPath = System.IO.Path;
 [assembly: AssemblyCompany("Quillion contributors")]
 [assembly: AssemblyProduct("Quillion")]
 [assembly: AssemblyCopyright("Copyright (c) The Quillion contributors - MIT license")]
-[assembly: AssemblyVersion("3.4.1.0")]
-[assembly: AssemblyFileVersion("3.4.1.0")]
+[assembly: AssemblyVersion("3.4.2.0")]
+[assembly: AssemblyFileVersion("3.4.2.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace Pulse
@@ -35,9 +35,9 @@ namespace Pulse
     public partial class PulseApp
     {
         const string AppName = "Quillion";
-        const string Version = "3.4.1";
+        const string Version = "3.4.2";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Colors", "Lyrics", "Launcher", "Get", "Fast", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
+        static readonly string[] Pages = { "Dashboard", "Game", "Overlay", "Crosshair", "Colors", "Lyrics", "Launcher", "Get", "Fast", "Ping", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
 
         // game overlay
         OverlayWindow overlay;
@@ -465,6 +465,7 @@ namespace Pulse
             {
                 PfFlush(); // what you typed just before closing
                 CalmStop(); // other apps get their normal speed back
+                PingClose(); // and the Wi-Fi may look for networks again
                 ScreenColor.Stop(); // normal colours again (Windows would do it too)
                 if (liveTimer != null) liveTimer.Stop();
                 if (autoRamTimer != null) autoRamTimer.Stop();
@@ -533,7 +534,7 @@ namespace Pulse
             E<Button>("BtnScan").Click += (s, e) => StartScan();
             E<Button>("BtnClean").Click += (s, e) => CleanSelectedClicked();
             E<Button>("BtnApplyRec").Click += (s, e) => ApplyTweaksWithRestore(tweaks.Where(t => t.Rec && CanUse(t) && !t.IsOn).ToList(), "recommended");
-            E<Button>("BtnRevertAll").Click += (s, e) => RevertTweaks(tweaks.Where(t => t.Cat != Catalog.CatLaptop && t.Cat != Catalog.CatMemory).ToList());
+            E<Button>("BtnRevertAll").Click += (s, e) => RevertTweaks(tweaks.Where(t => t.Cat != Catalog.CatLaptop && t.Cat != Catalog.CatMemory && t.Cat != "Ping").ToList());
             E<Button>("BtnLaptopApply").Click += (s, e) => ApplyTweaksWithRestore(tweaks.Where(t => t.Cat == Catalog.CatLaptop && t.Rec && CanUse(t) && t.Managed == null && !t.IsOn).ToList(), "laptop");
             E<Button>("BtnLaptopUndo").Click += (s, e) => RevertTweaks(tweaks.Where(t => t.Cat == Catalog.CatLaptop).ToList());
             E<Button>("PmEff").Click += (s, e) => SetPowerMode("Efficiency");
@@ -576,6 +577,7 @@ namespace Pulse
             if (curPage == "Colors" && name != "Colors") GameColorsLeave();
             if (curPage == "Get" && name != "Get") GetAppsLeave();
             if (curPage == "Fast" && name != "Fast") FasterAppsLeave();
+            if (curPage == "Ping" && name != "Ping") PingLeave();
             bool leftChat = curPage == "Chat" && name != "Chat";
             if (leftChat) ChatLeave();
             SyncNav(name);
@@ -588,10 +590,11 @@ namespace Pulse
             if (name == "Game") { RenderGameHero(); if (started) ScanGames(true); }
             if (name == "Settings") BuildSettingsLists();
             if (name == "Team") ShowTeam();
-            if (name == "Profile") ShowProfile();
+            if (name == "Profile") { ShowProfile(); TagSoon(); }
             if (name == "Colors") ShowGameColors();
             if (name == "Get") ShowGetApps();
             if (name == "Fast") ShowFasterApps();
+            if (name == "Ping") ShowPing();
             if (name == "Chat") ShowChat();
             if (name == "Crosshair") { BuildXhProfiles(); BuildXhScreens(); }
             if (name == "Launcher" && lnItems == null) ScanApps();
@@ -675,6 +678,7 @@ namespace Pulse
             StartGameColors();
             StartLaptopKeeper();
             StartFasterApps();
+            StartPing();
             StartMusic();
             StartAwake();
             StartChat();
@@ -847,7 +851,7 @@ namespace Pulse
             if (lapPending > 0) { score -= Math.Min(12, 2 * lapPending); add("warn", lapPending + (lapPending == 1 ? " laptop tweak is" : " laptop tweaks are") + " not on yet.", "Laptop Optimize", "Laptop"); }
             int memPending = tweaks.Count(t => t.Cat == Catalog.CatMemory && t.Rec && CanUse(t) && !t.IsOn);
             if (memPending > 0) { score -= Math.Min(8, 2 * memPending); add("info", memPending + (memPending == 1 ? " memory tweak" : " memory tweaks") + " can free up RAM.", "Memory", "Memory"); }
-            int pending = tweaks.Count(t => t.Rec && t.Cat != Catalog.CatLaptop && t.Cat != Catalog.CatMemory && CanUse(t) && !t.IsOn);
+            int pending = tweaks.Count(t => t.Rec && t.Cat != Catalog.CatLaptop && t.Cat != Catalog.CatMemory && t.Cat != "Ping" && CanUse(t) && !t.IsOn);
             if (pending > 0) { score -= Math.Min(15, 3 * pending); add("warn", pending + (pending == 1 ? " recommended tweak is" : " recommended tweaks are") + " not on yet.", "Review", "Performance"); }
 
             if (startupEnabled > 10) { score -= 10; add("warn", startupEnabled + " apps start with Windows. Disable the ones you do not need.", "Manage", "Startup"); }
@@ -893,8 +897,8 @@ namespace Pulse
                 else go.Visibility = Visibility.Collapsed;
                 list.Children.Add(row);
             }
-            int on = tweaks.Count(t => t.Cat != Catalog.CatLaptop && t.Cat != Catalog.CatMemory && t.IsOn);
-            int total = tweaks.Count(t => t.Cat != Catalog.CatLaptop && t.Cat != Catalog.CatMemory);
+            int on = tweaks.Count(t => t.Cat != Catalog.CatLaptop && t.Cat != Catalog.CatMemory && t.Cat != "Ping" && t.IsOn);
+            int total = tweaks.Count(t => t.Cat != Catalog.CatLaptop && t.Cat != Catalog.CatMemory && t.Cat != "Ping");
             E<TextBlock>("TweakSummary").Text = on + " of " + total + " tweaks active";
             int lapOn = tweaks.Count(t => t.Cat == Catalog.CatLaptop && t.Managed == null && t.IsOn);
             int lapTotal = tweaks.Count(t => t.Cat == Catalog.CatLaptop && t.Managed == null);
@@ -923,8 +927,9 @@ namespace Pulse
         {
             tweakToggles.Clear();
             BuildTweakList(E<StackPanel>("LaptopTweakList"), tweaks.Where(t => t.Cat == Catalog.CatLaptop), "ZERO-DELAY LAPTOP TWEAKS");
+            BuildTweakList(E<StackPanel>("PingTweakList"), tweaks.Where(t => t.Cat == "Ping"), "LESS LAG");
             BuildTweakList(E<StackPanel>("MemTweakList"), tweaks.Where(t => t.Cat == Catalog.CatMemory), "MEMORY-SAVING TWEAKS");
-            BuildTweakList(E<StackPanel>("TweakList"), tweaks.Where(t => t.Cat != Catalog.CatLaptop && t.Cat != Catalog.CatMemory), null);
+            BuildTweakList(E<StackPanel>("TweakList"), tweaks.Where(t => t.Cat != Catalog.CatLaptop && t.Cat != Catalog.CatMemory && t.Cat != "Ping"), null);
         }
 
         void BuildTweakList(StackPanel panel, IEnumerable<Tweak> items, string singleHeader)

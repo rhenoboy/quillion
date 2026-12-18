@@ -45,7 +45,7 @@ namespace Pulse
         /// Asks Discord and our bot. "" = no answer, so nothing changes; "why" says what to do.
         public static string Ask(string savedId, out string id, out string why)
         {
-            id = Environment.GetEnvironmentVariable("QUILLION_DISCORDID") ?? Presence.WhoIsThis() ?? HelperId() ?? savedId; why = "";
+            id = Environment.GetEnvironmentVariable("QUILLION_DISCORDID") ?? (savedId != null && Regex.IsMatch(savedId, @"^\d{15,22}$") ? savedId : null) ?? Presence.WhoIsThis() ?? HelperId(); why = "";
             if (id == null || !Regex.IsMatch(id, @"^\d{15,22}$")) { id = null; why = "Open the Discord app on this PC first, then try it again. Discord in your browser does not work for this."; return ""; }
             try
             {
@@ -71,20 +71,22 @@ namespace Pulse
 
     public partial class PulseApp
     {
-        DispatcherTimer tagTimer; bool tagBusy; TextBlock tagSay;
+        DispatcherTimer tagTimer; bool tagBusy; TextBlock tagSay; DateTime tagLast = DateTime.MinValue;
 
-        /// Only for who clicked Check my tag before: looks again a little after the start, and every six hours.
+        /// Nobody has to click Check my tag: Quillion looks a little after the start and every half hour,
+        /// and again when you open your profile (TagSoon).
         void StartServerTag()
         {
-            if (selfTest || Settings.Get("tagId") == null) return;
+            if (selfTest || tagTimer != null) return;
             tagTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(25) };
-            tagTimer.Tick += (s, e) => { tagTimer.Interval = TimeSpan.FromHours(6); TagCheck(false); };
+            tagTimer.Tick += (s, e) => { tagTimer.Interval = TimeSpan.FromMinutes(30); TagCheck(false); };
             tagTimer.Start();
         }
+        void TagSoon() { if (!selfTest && (DateTime.Now - tagLast).TotalMinutes > 5) TagCheck(false); }
 
         void TagCheck(bool asked)
         {
-            if (tagBusy) return; tagBusy = true;
+            if (tagBusy) return; tagBusy = true; tagLast = DateTime.Now;
             if (asked && tagSay != null) { Themed(tagSay, TextBlock.ForegroundProperty, "Muted"); tagSay.Text = "Checking..."; }
             string saved = Settings.Get("tagId"); bool was = ServerTag.On;
             var t = new Thread(() =>
@@ -96,7 +98,6 @@ namespace Pulse
                     if (r != "")
                     {
                         Settings.SetMem("tagId", id); Settings.SetMem("tagOk", r == "yes" ? "1" : null); Settings.SetMem("tagAt", r == "yes" ? J.NowMs.ToString("0", Inv) : null); Settings.Save();
-                        if (asked && tagTimer == null) { StartServerTag(); if (tagTimer != null) tagTimer.Interval = TimeSpan.FromHours(6); }
                     }
                     if (r == "no") why = "You don't wear the QLN tag yet. Did you just put it on? Wait a minute, then check again.";
                     if (ServerTag.On != was)
@@ -117,12 +118,12 @@ namespace Pulse
             tagSay = null;
             if (ServerTag.On) { to.Children.Add(TeamText("You wear the QLN tag, so everything is open. Start with a whole look, or pick every part yourself.", "Small", 2)); return; }
             to.Children.Add(TeamText("For people who wear our server tag in Discord. Your picture, text, colour and banner are free for everyone.", "Small", 2));
-            int n = 1; foreach (var x in new[] { "Join our Discord server", "In Discord, open User Settings, Profiles, Server Tag and choose QLN", "Come back here and click Check my tag" }) to.Children.Add(TeamText(n++ + ".  " + x, "Small", n == 2 ? 12 : 4));
+            int n = 1; foreach (var x in new[] { "Join our Discord server", "In Discord, open User Settings, Profiles, Server Tag and choose QLN", "Quillion sees it by itself in a moment. In a hurry? Click Check my tag" }) to.Children.Add(TeamText(n++ + ".  " + x, "Small", n == 2 ? 12 : 4));
             var row = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) };
             row.Children.Add(TeamButton("Check my tag", "Primary", b => TagCheck(true)));
             var join = TeamButton("Join our Discord", "Ghost", b => OpenLink(SupportInvite, "Opened the Quillion Discord invite.")); join.Margin = new Thickness(10, 0, 0, 0); row.Children.Add(join); to.Children.Add(row);
             tagSay = TeamText(PfStyle.Saved.ToString().Trim('.') != "" ? "Your look is saved. It comes back when you wear the tag." : "", "Small", 8); to.Children.Add(tagSay);
-            to.Children.Add(TeamText("Quillion asks the Discord app on this PC who you are, and our bot if you wear the tag. Only your public Discord number is sent.", "Small", 8));
+            to.Children.Add(TeamText("Quillion asks the Discord app on this PC who you are, and our bot if you wear the tag. It looks by itself every half hour. Only your public Discord number is sent.", "Small", 8));
         }
 
         /// Someone clicks a locked part: show what to do instead of doing nothing.
