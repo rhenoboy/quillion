@@ -4,7 +4,7 @@
 
 import PANEL_HTML from './panel.html'; // the admin panel: our own page, see "web panel" below
 
-const BRAND = 0x6cb6ff, art = (name) => ({ url: `https://quillion-optimizer.pages.dev/dc/${name}.gif?v=1` }); // the moving logo of each channel
+const BRAND = 0x6cb6ff, art = (name) => ({ url: `https://quillion-optimizer.pages.dev/dc/b/${name}.png?v=2` }); // the banner of each channel (site/dc/b)
 const RED = 0xff2e4d, GREEN = 0x3ddc84, BLUE = 0x4f9bff, ORANGE = 0xf5a524;
 
 export default {
@@ -278,7 +278,7 @@ async function hiddenRole(env, g, guild, name) {
 // ------------------------------------------------------------ tickets
 // #tickets has buttons per kind -> a short form -> the bot makes a private channel in "🎫 | TICKETS" that only
 // that member, the Moderators and the Owner can see. "Close ticket" (member or team) logs it in #staff and removes the channel.
-const TICKET_CAT = '🎫 | TICKETS';
+const TICKET_CAT = 'TICKETS', isTicketCat = (c) => c.type === 4 && /^\W*\|?\s*tickets$/i.test(c.name);
 const KINDS = {
   help: { label: 'Help', emoji: '❓', color: BLUE, ask: 'What do you need help with?' },
   bug: { label: 'Bug', emoji: '🐞', color: ORANGE, ask: 'What went wrong? Steps, Quillion and Windows version' },
@@ -331,7 +331,7 @@ async function openTicket(i, env, kind) {
   if (open) return edit(i, { content: `You already have an open ticket: <#${open.id}> - add to that one, or close it first.` });
   const mod = roles.find((r) => /moderator/i.test(r.name));
   const staff = mod ? [{ id: mod.id, type: 0, allow: TICKET_ALLOW, deny: '0' }] : [];
-  let cat = chans.find((c) => c.type === 4 && c.name === TICKET_CAT);
+  let cat = chans.find(isTicketCat);
   if (!cat) cat = await dapi(env, 'POST', `/guilds/${g}/channels`, { name: TICKET_CAT, type: 4, permission_overwrites: [{ id: g, type: 0, allow: '0', deny: '1024' }, ...staff] }, 'Tickets category');
   const name = `${kind}-${(u.username || 'member').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20) || 'member'}`;
   const ch = await dapi(env, 'POST', `/guilds/${g}/channels`, {
@@ -698,9 +698,9 @@ async function memberTotal(env, guild) {
 async function memberCounter(env) {
   const cfg = await channels(env.REPO);
   if (!cfg || !cfg.guild) return;
-  const chan = (await dapi(env, 'GET', `/guilds/${cfg.guild}/channels`)).find((c) => c.type === 0 && c.name.startsWith('👥'));
+  const chan = (await dapi(env, 'GET', `/guilds/${cfg.guild}/channels`)).find((c) => c.type === 0 && /(^|｜)members-\d+$/.test(c.name));
   if (!chan) return;
-  const name = `👥｜members-${await memberTotal(env, await dapi(env, 'GET', `/guilds/${cfg.guild}`))}`;
+  const name = `members-${await memberTotal(env, await dapi(env, 'GET', `/guilds/${cfg.guild}`))}`;
   if (chan.name !== name) await dapi(env, 'PATCH', `/channels/${chan.id}`, { name }, 'Member counter');
 }
 
@@ -712,8 +712,8 @@ async function downloadCounter(env) {
   const rels = await getJson(`https://api.github.com/repos/${env.REPO}/releases?per_page=100`, 600);
   if (!Array.isArray(rels)) return;
   const total = rels.reduce((n, r) => n + (r.assets || []).reduce((m, a) => m + (a.download_count || 0), 0), 0);
-  const chan = (await dapi(env, 'GET', `/guilds/${cfg.guild}/channels`)).find((c) => c.type === 0 && c.name.startsWith('⬇️'));
-  const name = `⬇️｜downloads-${total}`;
+  const chan = (await dapi(env, 'GET', `/guilds/${cfg.guild}/channels`)).find((c) => c.type === 0 && /(^|｜)downloads-\d+$/.test(c.name));
+  const name = `downloads-${total}`;
   if (chan && chan.name !== name) await dapi(env, 'PATCH', `/channels/${chan.id}`, { name }, 'Download counter');
   await websitePost(env, cfg, rels, total).catch((e) => console.log(`website post: ${e.message}`));
 }
@@ -723,19 +723,18 @@ async function websitePost(env, cfg, rels, total) {
   const ch = cfg.channels.website;
   if (!ch || !rels.length) return;
   const msgs = await dapi(env, 'GET', `/channels/${ch}/messages?limit=20`);
-  const post = msgs.filter((m) => m.embeds && m.embeds[0] && /pages\.dev/.test(m.embeds[0].title || '')).pop();
+  // the panel of #website (made by discord/sync.mjs): its text with id 50 holds the numbers
+  const post = msgs.filter((m) => m.flags & (1 << 15)).pop();
   if (!post) return;
   const guild = await dapi(env, 'GET', `/guilds/${cfg.guild}?with_counts=true`);
   const members = await memberTotal(env, guild).catch(() => guild.approximate_member_count);
   const latest = rels.find((r) => !r.draft), v = latest.tag_name.replace(/^v/i, '');
-  const e = post.embeds[0];
-  const fields = [
-    { name: '📦  Newest version', value: `[v${v}](https://quillion-optimizer.pages.dev/changelog.html#v${v}) · <t:${Math.floor(Date.parse(latest.published_at) / 1000)}:R>`, inline: true },
-    { name: '⬇️  Downloads', value: String(total), inline: true },
-    { name: '👥  Discord', value: `${members} members · ${guild.approximate_presence_count} online`, inline: true },
-  ];
-  if (JSON.stringify(fields) === JSON.stringify((e.fields || []).map((f) => ({ name: f.name, value: f.value, inline: f.inline })))) return;
-  await dapi(env, 'PATCH', `/channels/${ch}/messages/${post.id}`, { embeds: [{ ...e, fields }] });
+  const line = `**Newest version** [v${v}](https://quillion-optimizer.pages.dev/changelog.html#v${v}) · <t:${Math.floor(Date.parse(latest.published_at) / 1000)}:R>\n**Downloads** ${total}  ·  **Discord** ${members} members, ${guild.approximate_presence_count} online`;
+  let found = false, same = false;
+  const walk = (cs) => (cs || []).forEach((c) => { if (c.id === 50 && c.type === 10) { found = true; same = c.content === line; c.content = line; } walk(c.components); });
+  walk(post.components);
+  if (!found || same) return;
+  await dapi(env, 'PATCH', `/channels/${ch}/messages/${post.id}`, { components: post.components, allowed_mentions: { parse: [] } });
 }
 
 function announceForm() {

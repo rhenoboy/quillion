@@ -1,16 +1,51 @@
 // Runs on every push: registers the slash commands, posts/updates the info embeds and writes channels.json for the Worker.
-import { writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { api, context, field, removeOldPlainPosts, botMessages, allowBotToPost, RED, BLUE, GREEN, ORANGE, YELLOW, PURPLE } from './lib.mjs';
-import { infoPosts, LAYOUT, card, art, BRAND } from './posts.mjs';
+import { infoPosts, LAYOUT, art, BRAND, V2, SITE, panel, head, sep, sec, item, foot, btn, setEmojis } from './posts.mjs';
 
 let ctx = await context();
+
+// 0. the calm look: names without emoji ("⚡ | START HERE" -> "START HERE", "👋｜welcome" -> "welcome"),
+//    and our own line icons (discord/icons/*.png) as the bot's own emoji, used in every panel
+{
+  const plain = (n) => n.replace(/^[^A-Za-z0-9]*[｜|]\s*/, '').replace(/^[^A-Za-z0-9#]+/, '').trim();
+  for (const c of await api('GET', `/guilds/${ctx.guild.id}/channels`)) {
+    if (![0, 2, 4, 5, 13, 15].includes(c.type)) continue;
+    const n = plain(c.name); if (!n || n === c.name) continue;
+    await api('PATCH', `/channels/${c.id}`, { name: n }); console.log(`Renamed "${c.name}" to "${n}".`);
+  }
+  ctx = await context();
+  const have = ((await api('GET', `/applications/${ctx.app.id}/emojis`)) || {}).items || [], EMO = {};
+  for (const f of readdirSync(new URL('./icons/', import.meta.url)).filter((x) => x.endsWith('.png'))) {
+    const key = f.slice(0, -4), name = `q_${key}`.replace(/[^A-Za-z0-9_]/g, '_');
+    let e = have.find((x) => x.name === name);
+    if (!e) { e = await api('POST', `/applications/${ctx.app.id}/emojis`, { name, image: 'data:image/png;base64,' + readFileSync(new URL(`./icons/${f}`, import.meta.url)).toString('base64') }); console.log(`Icon ${name} uploaded.`); }
+    EMO[key] = { id: e.id, name };
+  }
+  setEmojis(EMO);
+}
+/** Puts a panel in a channel: updates our panel there, or replaces the old style post (the oldest embed of the bot). */
+const V2_KEEP = 50; // a text the Worker fills in itself (the numbers on #website): kept as it is
+const walk = (cs, f) => (cs || []).forEach((c) => { f(c); walk(c.components, f); if (c.accessory) f(c.accessory); });
+async function putPanel(chId, components) {
+  const mine = (await api('GET', `/channels/${chId}/messages?limit=50`)).filter((m) => m.author.id === ctx.me.id);
+  const now = mine.filter((m) => m.flags & V2).pop();
+  if (now) {
+    let kept; walk(now.components, (c) => { if (c.id === V2_KEEP && c.content) kept = c.content; });
+    if (kept) walk(components, (c) => { if (c.id === V2_KEEP) c.content = kept; });
+    await api('PATCH', `/channels/${chId}/messages/${now.id}`, { components, allowed_mentions: { parse: [] } }); return 'updated';
+  }
+  const old = mine.filter((m) => m.embeds.length).pop();
+  if (old) await api('DELETE', `/channels/${chId}/messages/${old.id}`);
+  await api('POST', `/channels/${chId}/messages`, { flags: V2, components, allowed_mentions: { parse: [] } }); return old ? 'replaced' : 'posted';
+}
 
 // 0. the #tickets channel: made once in the read-only INFO category (same permissions as that category)
 if (!ctx.ch.tickets) {
   const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
   const info = all.find((c) => c.type === 4 && /info|start here/i.test(c.name));
   await api('POST', `/guilds/${ctx.guild.id}/channels`, {
-    name: '🎫｜tickets', type: 0, parent_id: info ? info.id : undefined,
+    name: 'tickets', type: 0, parent_id: info ? info.id : undefined,
     topic: 'Need the team privately? Click a button to open your own private ticket.',
     permission_overwrites: info ? info.permission_overwrites : [],
   });
@@ -23,7 +58,7 @@ if (!ctx.ch['ticket-logs']) {
   const staffCat = all.find((c) => c.type === 4 && /staff/i.test(c.name));
   const staffChan = all.find((c) => c.id === ctx.ch.staff);
   await api('POST', `/guilds/${ctx.guild.id}/channels`, {
-    name: '📄｜ticket-logs', type: 0, parent_id: staffCat ? staffCat.id : undefined,
+    name: 'ticket-logs', type: 0, parent_id: staffCat ? staffCat.id : undefined,
     topic: 'A PDF of every closed ticket - only the team can see this.',
     permission_overwrites: (staffChan || staffCat || { permission_overwrites: [{ id: ctx.guild.id, type: 0, allow: '0', deny: '1024' }] }).permission_overwrites,
   });
@@ -35,7 +70,7 @@ if (!ctx.ch['new-members']) {
   const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
   const info = all.find((c) => c.type === 4 && /info|start here/i.test(c.name));
   await api('POST', `/guilds/${ctx.guild.id}/channels`, {
-    name: '🎉｜new-members', type: 0, parent_id: info ? info.id : undefined,
+    name: 'new-members', type: 0, parent_id: info ? info.id : undefined,
     topic: 'Everyone who joins gets a welcome here. Say hi in general!',
     permission_overwrites: info ? info.permission_overwrites : [],
   });
@@ -59,14 +94,14 @@ async function ensureChannel(key, name, catTest, topic, copyFrom) {
   console.log(`Made the #${key} channel.`);
   ctx = await context();
 }
-await ensureChannel('security-log', '🛡️｜security-log', /staff/i, 'Raids, nukes, new accounts, AutoMod alerts and the trap channel - only the team can see this.', ctx.ch.staff);
-await ensureChannel('dont-type-here', '🚫｜dont-type-here', /community/i, '⚠️ Do NOT type here. Anything posted here = automatic 5 hour mute and you lose access to the server for 5 hours.');
+await ensureChannel('security-log', 'security-log', /staff/i, 'Raids, nukes, new accounts, AutoMod alerts and the trap channel - only the team can see this.', ctx.ch.staff);
+await ensureChannel('dont-type-here', 'dont-type-here', /community/i, '⚠️ Do NOT type here. Anything posted here = automatic 5 hour mute and you lose access to the server for 5 hours.');
 
 // 0f. #is-it-safe: why antivirus tools sometimes flag Quillion, and how to check it yourself
-await ensureChannel('is-it-safe', '🛡️｜is-it-safe', /quillion/i, 'Why a virus scanner can flag Quillion - and how to check it is safe yourself.');
+await ensureChannel('is-it-safe', 'is-it-safe', /quillion/i, 'Why a virus scanner can flag Quillion - and how to check it is safe yourself.');
 
 // 0e. #roles: members pick or drop roles with buttons any time, plus an opt-in role for update pings
-await ensureChannel('roles', '🎭｜roles', /info|start here/i, 'Click a button to get or remove a role.');
+await ensureChannel('roles', 'roles', /info|start here/i, 'Click a button to get or remove a role.');
 if (!ctx.guild.roles.some((r) => /update pings/i.test(r.name))) {
   await api('POST', `/guilds/${ctx.guild.id}/roles`, { name: '🔔 | Update pings', color: 0x3ddc84, hoist: false, mentionable: false, permissions: '0' });
   console.log('Made the Update pings role.');
@@ -80,7 +115,7 @@ if (!ctx.guild.roles.some((r) => /\| *partner$/i.test(r.name))) {
   console.log('Made the Partner role.');
   ctx = await context();
 }
-await ensureChannel('partners', '🤝｜partners', /info|start here/i, 'Servers and projects Quillion works together with. Want to partner? Click the button in this channel.');
+await ensureChannel('partners', 'partners', /info|start here/i, 'Servers and projects Quillion works together with. Want to partner? Click the button in this channel.');
 if (!ctx.ch['partner-chat']) {
   const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
   const cat = all.find((c) => c.type === 4 && /community/i.test(c.name));
@@ -88,7 +123,7 @@ if (!ctx.ch['partner-chat']) {
   const team = ctx.guild.roles.filter((r) => /owner|moderator/i.test(r.name));
   const ALLOW = String(0x400 | 0x800 | 0x10000 | 0x8000 | 0x4000 | 0x40);
   await api('POST', `/guilds/${ctx.guild.id}/channels`, {
-    name: '🤝｜partner-chat', type: 0, parent_id: cat ? cat.id : undefined,
+    name: 'partner-chat', type: 0, parent_id: cat ? cat.id : undefined,
     topic: 'Private chat for our partners and the Quillion team - shoutouts, giveaways, plans.',
     permission_overwrites: [{ id: ctx.guild.id, type: 0, allow: '0', deny: '1024' }, ...[partner, ...team].filter(Boolean).map((r) => ({ id: r.id, type: 0, allow: ALLOW, deny: '0' }))],
   });
@@ -102,7 +137,7 @@ if (!ctx.ch.giveaways) {
   const cat = all.find((c) => c.type === 4 && /community/i.test(c.name));
   // everyone: see + react, but not type (0x800 send, 0x800000000 / 0x4000000000 threads)
   await api('POST', `/guilds/${ctx.guild.id}/channels`, {
-    name: '🎉｜giveaways', type: 0, parent_id: cat ? cat.id : undefined, topic: 'Click 🎉 under a giveaway to join. Winners are drawn by the bot when the time is up.',
+    name: 'giveaways', type: 0, parent_id: cat ? cat.id : undefined, topic: 'Click 🎉 under a giveaway to join. Winners are drawn by the bot when the time is up.',
     permission_overwrites: [{ id: ctx.guild.id, type: 0, allow: String(0x400 | 0x40 | 0x10000), deny: String(0x800n | 0x800000000n | 0x4000000000n) }],
   });
   console.log('Made the #giveaways channel.');
@@ -115,10 +150,10 @@ if (!ctx.guild.roles.some((r) => /giveaway pings/i.test(r.name))) {
 }
 
 // 0l. #website: the Quillion website, kept up to date by the Worker (newest version, downloads, members)
-await ensureChannel('website', '🌐｜website', /info|start here/i, 'Our website: https://quillion-optimizer.pages.dev - features, screenshots, the full changelog and the download.');
+await ensureChannel('website', 'website', /info|start here/i, 'Our website: https://quillion-optimizer.pages.dev - features, screenshots, the full changelog and the download.');
 
 // 0m. #tiktok: every new Quillion TikTok (posted from the admin panel), read-only
-await ensureChannel('tiktok', '📱｜tiktok', /info|start here/i, 'Every new Quillion TikTok - follow us: https://www.tiktok.com/@quillion_optemizer');
+await ensureChannel('tiktok', 'tiktok', /info|start here/i, 'Every new Quillion TikTok - follow us: https://www.tiktok.com/@quillion_optemizer');
 
 // 0p. plugins: #plugins (QUILLION, read-only) lists the official plugins, #plugin-lab (COMMUNITY) is where people make
 //     them together. Members may not upload files there: a .qln runs as administrator, so plugins are shared as a GitHub link.
@@ -129,11 +164,11 @@ const publicVersion = await fetch('https://api.github.com/repos/rhenoboy/quillio
 const atLeast = (v, w) => { const a = v.split('.').map(Number), b = w.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return true; };
 console.log(`Newest public Quillion: ${publicVersion || 'unknown'}`);
 if (publicVersion && atLeast(publicVersion, '3.5.0')) {
-  await ensureChannel('plugins', '🧩｜plugins', /\| QUILLION/, 'Official Quillion plugins: add only the parts you want. In Quillion, click Plugins.');
+  await ensureChannel('plugins', 'plugins', /^\W*\|?\s*quillion$/i, 'Official Quillion plugins: add only the parts you want. In Quillion, click Plugins.');
   if (!ctx.ch['plugin-lab']) {
-    const all = await api('GET', `/guilds/${ctx.guild.id}/channels`), cat = all.find((c) => c.type === 4 && /\| COMMUNITY/.test(c.name));
+    const all = await api('GET', `/guilds/${ctx.guild.id}/channels`), cat = all.find((c) => c.type === 4 && /\bcommunity\b/i.test(c.name));
     await api('POST', `/guilds/${ctx.guild.id}/channels`, {
-      name: '🧪｜plugin-lab', type: 0, parent_id: cat ? cat.id : undefined, rate_limit_per_user: 10,
+      name: 'plugin-lab', type: 0, parent_id: cat ? cat.id : undefined, rate_limit_per_user: 10,
       topic: 'Make Quillion plugins together: ideas, questions and help. No files: share a GitHub link.',
       permission_overwrites: [{ id: ctx.guild.id, type: 0, allow: '0', deny: String(0x8000) }], // no attachments
     });
@@ -147,9 +182,9 @@ if (!ctx.guild.roles.some((r) => /beta tester/i.test(r.name))) {
   console.log('Made the Beta tester role.'); ctx = await context();
 }
 if (!ctx.ch['beta-testers']) {
-  const all = await api('GET', `/guilds/${ctx.guild.id}/channels`), cat = all.find((c) => c.type === 4 && /\| QUILLION/.test(c.name)), can = String(0x400 | 0x800 | 0x10000 | 0x8000 | 0x4000 | 0x40);
+  const all = await api('GET', `/guilds/${ctx.guild.id}/channels`), cat = all.find((c) => c.type === 4 && /^\W*\|?\s*quillion$/i.test(c.name)), can = String(0x400 | 0x800 | 0x10000 | 0x8000 | 0x4000 | 0x40);
   await api('POST', `/guilds/${ctx.guild.id}/channels`, {
-    name: '🧪｜beta-testers', type: 0, parent_id: cat ? cat.id : undefined, topic: 'Only for Beta testers: new versions two days early, for Windows and Android.',
+    name: 'beta-testers', type: 0, parent_id: cat ? cat.id : undefined, topic: 'Only for Beta testers: new versions two days early, for Windows and Android.',
     permission_overwrites: [{ id: ctx.guild.id, type: 0, allow: '0', deny: '1024' }, ...ctx.guild.roles.filter((r) => /beta tester|owner|moderator/i.test(r.name)).map((r) => ({ id: r.id, type: 0, allow: can, deny: '0' })), ...(ctx.role ? [{ id: ctx.role.id, type: 0, allow: String(Number(can) | 0x2000), deny: '0' }] : [])],
   });
   console.log('Made the #beta-testers channel.'); ctx = await context();
@@ -160,14 +195,14 @@ if (!ctx.ch['beta-testers']) {
 {
   const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
   for (const old of all.filter((c) => c.type === 2 && c.name.startsWith('⬇️'))) { await api('DELETE', `/channels/${old.id}`); console.log('Removed the old voice counter.'); }
-  if (!all.some((c) => c.type === 0 && c.name.startsWith('⬇️'))) {
+  if (!all.some((c) => c.type === 0 && /(^|｜)downloads-\d+$/.test(c.name))) {
     const info = all.find((c) => c.type === 4 && /info|start here/i.test(c.name));
     let total = 0;
     try {
       const rels = await (await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY || 'rhenoboy/quillion'}/releases?per_page=100`, { headers: { 'User-Agent': 'quillion-bot' } })).json();
       total = rels.reduce((n, r) => n + (r.assets || []).reduce((m, a) => m + (a.download_count || 0), 0), 0);
     } catch { }
-    const made = await api('POST', `/guilds/${ctx.guild.id}/channels`, { name: `⬇️｜downloads-${total}`, type: 0, parent_id: info ? info.id : undefined, position: 0,
+    const made = await api('POST', `/guilds/${ctx.guild.id}/channels`, { name: `downloads-${total}`, type: 0, parent_id: info ? info.id : undefined, position: 0,
       topic: 'The name of this channel is the live number of Quillion downloads (PC + Android), updated every 10 minutes.', permission_overwrites: info ? info.permission_overwrites : [] });
     await api('POST', `/channels/${made.id}/messages`, { embeds: [{ title: '⬇️  Live download counter', color: 0x3ddc84,
       description: 'The **name of this channel** shows how many times Quillion has been downloaded - PC and Android together.\nIt updates by itself every 10 minutes. Thank you for every download! ❤️' }] });
@@ -179,11 +214,11 @@ if (!ctx.ch['beta-testers']) {
 // 0j. member counter: a read-only channel right under #dont-type-here ("👥｜members-12"), kept up to date by the Worker.
 try {
   const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
-  if (!all.some((c) => c.type === 0 && c.name.startsWith('👥'))) {
+  if (!all.some((c) => c.type === 0 && /(^|｜)members-\d+$/.test(c.name))) {
     const list = await api('GET', `/guilds/${ctx.guild.id}/members?limit=1000`);
     const total = list.filter((m) => !m.user.bot && (!m.premium_since || m.user.id === ctx.guild.owner_id)).length;
     const trap = all.find((c) => c.id === ctx.ch['dont-type-here']), info = all.find((c) => c.type === 4 && /info|start here/i.test(c.name));
-    const made = await api('POST', `/guilds/${ctx.guild.id}/channels`, { name: `👥｜members-${total}`, type: 0, parent_id: (trap && trap.parent_id) || undefined,
+    const made = await api('POST', `/guilds/${ctx.guild.id}/channels`, { name: `members-${total}`, type: 0, parent_id: (trap && trap.parent_id) || undefined,
       topic: 'The name of this channel is the live member counter, updated every 5 minutes.', permission_overwrites: info ? info.permission_overwrites : [] });
     // right after the trap channel: renumber the channels that share its place
     const same = all.filter((c) => c.type === 0 && trap && c.parent_id === trap.parent_id).sort((a, b) => a.position - b.position || (BigInt(a.id) > BigInt(b.id) ? 1 : -1)).map((c) => c.id);
@@ -200,8 +235,8 @@ try {
 {
   const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
   let cat = all.find((c) => c.type === 4 && /voice/i.test(c.name));
-  if (!cat) { cat = await api('POST', `/guilds/${ctx.guild.id}/channels`, { name: '🔊 | VOICE', type: 4 }); console.log('Made the VOICE category.'); }
-  for (const [name, limit] of [['🎙️ | Quillion Talk', 0], ['🎮 | Gaming', 0], ['🎧 | Chill', 0]]) {
+  if (!cat) { cat = await api('POST', `/guilds/${ctx.guild.id}/channels`, { name: 'VOICE', type: 4 }); console.log('Made the VOICE category.'); }
+  for (const [name, limit] of [['Quillion Talk', 0], ['Gaming', 0], ['Chill', 0]]) {
     if (all.some((c) => c.type === 2 && c.name === name)) continue;
     await api('POST', `/guilds/${ctx.guild.id}/channels`, { name, type: 2, parent_id: cat.id, user_limit: limit, bitrate: 64000 });
     console.log(`Made the voice channel ${name}.`);
@@ -233,8 +268,8 @@ try {
     }
     // the two counters and the trap stay at the very top; voice, staff and tickets go to the bottom
     all = await api('GET', `/guilds/${g}/channels`);
-    const counter = all.find((c) => c.type === 0 && c.name.startsWith('⬇️')); if (counter && counter.parent_id) await api('PATCH', `/channels/${counter.id}`, { parent_id: null, permission_overwrites: counter.permission_overwrites });
-    const top = [find('dont-type-here'), all.find((c) => c.type === 0 && c.name.startsWith('👥')), counter].filter(Boolean);
+    const counter = all.find((c) => c.type === 0 && /(^|｜)downloads-\d+$/.test(c.name)); if (counter && counter.parent_id) await api('PATCH', `/channels/${counter.id}`, { parent_id: null, permission_overwrites: counter.permission_overwrites });
+    const top = [find('dont-type-here'), all.find((c) => c.type === 0 && /(^|｜)members-\d+$/.test(c.name)), counter].filter(Boolean);
     await api('PATCH', `/guilds/${g}/channels`, top.map((c, position) => ({ id: c.id, position })));
     const rest = all.filter((c) => c.type === 4 && !order.includes(c.id)).sort((a, b) => a.position - b.position).map((c) => c.id);
     await api('PATCH', `/guilds/${g}/channels`, [...order, ...rest].map((id, position) => ({ id, position })));
@@ -311,37 +346,33 @@ console.log('Slash commands registered.');
 // the official plugins, from plugins/<id>/plugin.json
 const PLUGINS = (await import('node:fs')).readdirSync('plugins', { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(`plugins/${d.name}/plugin.json`))
   .map((d) => JSON.parse(readFileSync(`plugins/${d.name}/plugin.json`, 'utf8'))).sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name));
-const posts = infoPosts({ L, REPO, REPO_URL, PLUGINS });
+const SOON = existsSync('plugins/soon.json') ? JSON.parse(readFileSync('plugins/soon.json', 'utf8')) : []; // plugins that are coming
+const U = (k) => (ctx.ch[k] ? `https://discord.com/channels/${ctx.guild.id}/${ctx.ch[k]}` : SITE);
+const posts = infoPosts({ L, U, REPO, REPO_URL, PLUGINS, SOON });
 
 await allowBotToPost(ctx, posts.map((p) => p[0]).filter((k) => !ctx.forum[k]).concat(['downloads', 'changelog', 'announcements']));
 // the admin panel (private channel for Owner + Moderators): one button that opens our own page, see "web panel" in worker/src/index.js
-posts.push(['admin-panel', card('admin', '🛠️ Admin panel', [
-  'Everything for the team in one place, on our own page.', '',
-  '**Members:** mute, ban or hide someone', '**Posts:** news, giveaways, partners and TikToks', '**Server:** raid mode, numbers, open bugs and top ideas',
-  '### 🔑 How it works', '**1.** Click **Open panel**', '**2.** You get a link that only works for you, for 3 minutes', '**3.** Need it again later? Just click again', '',
-  'Only the Owner and Moderators can get in.',
-]), [], [{ type: 1, components: [{ type: 2, style: 1, custom_id: 'ap:open', label: 'Open panel', emoji: { name: '🔑' } }] }]]);
+posts.push(['admin-panel', panel('admin',
+  head('Admin panel', 'Everything for the team in one place, on our own page.'), sep(),
+  item('members', 'Members', 'Mute, ban or hide someone.'), item('news', 'Posts', 'News, giveaways, partners and TikToks.'), item('shield', 'Server', 'Raid mode, numbers, open bugs and top ideas.'),
+  sep(), sec('key', 'Open the panel', 'You get a link that only works for you, for 3 minutes. Need it again later? Just click again.', btn('ap:open', 'Open panel', 'key', 1)),
+  foot('Only the Owner and Moderators can get in.')), []]);
 
-for (const [key, embed, oldHeaders, components] of posts) {
+for (const [key, components, oldHeaders] of posts) {
   if (!ctx.ch[key]) { console.log(`No ${key} channel - skipped`); continue; }
   if (ctx.forum[key]) { console.log(`${key} is a forum - its rules live in the forum guidelines`); continue; }
   await removeOldPlainPosts(ctx, key, oldHeaders);
-  const body = { embeds: Array.isArray(embed) ? embed : [embed], components: components || [], allowed_mentions: { parse: [] } };
-  const mine = (await botMessages(ctx, key)).filter((m) => m.embeds.length);
-  if (mine.length) await api('PATCH', `/channels/${ctx.ch[key]}/messages/${mine[mine.length - 1].id}`, body); // oldest bot post = the info post
-  else await api('POST', `/channels/${ctx.ch[key]}/messages`, body);
-  console.log(`${key}: ${mine.length ? 'updated' : 'posted'}`);
+  console.log(`${key}: ${await putPanel(ctx.ch[key], components)}`);
 }
 
 // 2b. the two counters and the newest download + changelog post get their logo too
 {
   const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
-  const counters = [['👥', card('members', '👥 Live member counter', ['The name of this channel shows how big our community is. It updates by itself.', '', '**Invite your friends:** `discord.gg/quillion`'])],
-    ['⬇️', card('downloads', '⬇️ Live download counter', ['The name of this channel shows how often Quillion was downloaded, on PC and Android together. It updates by itself.', '', 'Thank you for every download.'])]];
-  for (const [sign, embed] of counters) {
-    const c = all.find((x) => x.type === 0 && x.name.startsWith(sign)); if (!c) continue;
-    const m = (await api('GET', `/channels/${c.id}/messages?limit=20`)).filter((x) => x.author.id === ctx.me.id && x.embeds.length).pop();
-    await api(m ? 'PATCH' : 'POST', `/channels/${c.id}/messages${m ? `/${m.id}` : ''}`, { embeds: [embed] });
+  const counters = [[/(^|｜)members-\d+$/, panel('members', head('Live member counter', 'The name of this channel shows how big our community is. It updates by itself.'), foot('Invite your friends: discord.gg/quillion'))],
+    [/(^|｜)downloads-\d+$/, panel('downloads', head('Live download counter', 'The name of this channel shows how often Quillion was downloaded, on PC and Android together. It updates by itself.'), foot('Thank you for every download.'))]];
+  for (const [test, components] of counters) {
+    const c = all.find((x) => x.type === 0 && test.test(x.name)); if (!c) continue;
+    console.log(`counter ${c.name}: ${await putPanel(c.id, components)}`);
   }
   for (const key of ['downloads', 'changelog']) {
     const m = (await botMessages(ctx, key)).find((x) => x.embeds.length); if (!m || (m.embeds[0].image && m.embeds[0].image.url === art(key).url)) continue;

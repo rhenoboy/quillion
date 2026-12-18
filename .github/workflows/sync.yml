@@ -6,7 +6,7 @@ name: Update server
 on:
   push:
     branches: [main]
-    paths: ['discord/**', '!discord/channels.json', '!discord/bot.json', 'plugins/*/plugin.json', '.github/workflows/sync.yml']
+    paths: ['discord/**', '!discord/channels.json', '!discord/bot.json', 'plugins/*/plugin.json', 'plugins/soon.json', '.github/workflows/sync.yml']
   workflow_dispatch:
 
 permissions:
