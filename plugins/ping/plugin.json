@@ -1,0 +1,13 @@
+{
+  "id": "ping",
+  "name": "Ping",
+  "version": "1.0.0",
+  "about": "Where your lag comes from, the closest game servers, and no Wi-Fi lag spikes while you play.",
+  "by": "Quillion team",
+  "group": "Gaming",
+  "class": "QuillionPing.PingPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "wasBuiltIn": true,
+  "pages": [ { "id": "Ping", "tab": "Ping", "icon": "\uE701", "title": "Ping", "sub": "Less lag: find out where it comes from, and stop the lag spikes Windows makes itself." } ]
+}

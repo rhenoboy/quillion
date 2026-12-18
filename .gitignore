@@ -13,3 +13,6 @@ android/out/
 # 3D library and font for drawing the stickers
 stickers/three/
 stickers/look.png
+
+# built plugins
+dist-plugins/

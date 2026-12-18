@@ -5,13 +5,38 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'store/**', '.github/workflows/site.yml']
+    paths: ['site/**', 'store/**', 'plugins/**', 'app/PluginApi.cs', '.github/workflows/site.yml']
   schedule:
     - cron: '23 4 * * *' # every morning: the newest downloads for Get apps in Quillion
   workflow_dispatch:
 
 jobs:
+  # the official plugins: built against Quillion.exe and signed with QLN_PLUGIN_KEY, then they go to /plugins/
+  plugins:
+    runs-on: windows-latest
+    env:
+      HAS_KEY: ${{ secrets.QLN_PLUGIN_KEY != '' }}
+    steps:
+      - name: Signing key check
+        if: env.HAS_KEY != 'true'
+        run: echo "::warning::No QLN_PLUGIN_KEY secret - plugins are built as a check, but not put online (Quillion would refuse them)."
+      - uses: actions/checkout@v4
+      - name: Build and sign the plugins
+        shell: powershell
+        env:
+          QLN_PLUGIN_KEY: ${{ secrets.QLN_PLUGIN_KEY }}
+        run: |
+          .\app\build.ps1
+          .\plugins\build.ps1 -Out plugins-out
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          name: plugins
+          retention-days: 1
+          path: plugins-out
+
   deploy:
+    needs: plugins
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -22,6 +47,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: plugins
+          path: site/plugins
       - name: Newest downloads for Get apps
         env:
           GH_TOKEN: ${{ github.token }}

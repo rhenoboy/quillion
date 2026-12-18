@@ -1,0 +1,87 @@
+# Quillion plugins
+
+A plugin adds pages to Quillion: under Optimize, Gaming, Apps or Tools. People pick the plugins they want on the
+**Plugins** page, so Quillion only has what they use.
+
+A plugin is one `.qln` file. It is a zip with:
+
+| File | What it is |
+| --- | --- |
+| `plugin.json` | Its name, version and pages |
+| `plugin.dll` | Its code, built against `Quillion.exe` |
+| `signature` | Only in official plugins: our team signs them |
+
+## Official plugins and your own
+
+Plugins run with the same rights as Quillion, so as administrator. That is why Quillion checks the signature of
+each plugin every time it starts.
+
+- **Official plugins** are in this folder. GitHub builds and signs them, and they go to
+  `quillion-optimizer.pages.dev/plugins/`. Everyone can add them on the Plugins page.
+- **Your own plugin** has no signature. It only works on your own PC, after you turn on *Allow my own plugins*
+  and say yes to a warning. Quillion remembers that exact file: if anything in it changes, it is not loaded.
+
+Want your plugin to be official? Open a pull request that adds its folder here. Our team checks the code and
+tests it. Once it is merged, GitHub signs it and everyone can add it.
+
+Not allowed in an official plugin: cheats, anything that goes around anti-cheat, school or work filters, or that
+sends data about people without telling them.
+
+## Make one
+
+1. Copy the `ping` folder and give it your own id, for example `plugins/my-thing/`.
+2. Change `plugin.json`:
+
+```json
+{
+  "id": "my-thing",
+  "name": "My thing",
+  "version": "1.0.0",
+  "about": "One sentence about what it does.",
+  "by": "Your name",
+  "group": "Tools",
+  "class": "MyThing.MyPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "pages": [ { "id": "MyThing", "tab": "My thing", "icon": "\uE945", "title": "My thing", "sub": "What this page is for." } ]
+}
+```
+
+- `id`: small letters, numbers and `-`.
+- `group`: `Optimize`, `Gaming`, `Apps` or `Tools`.
+- `pages`: 1 to 4. A page id starts with a capital and must not be the name of another page.
+- `icon`: a Segoe Fluent Icons code (optional).
+
+3. Write the code. One class extends `Quillion.Plugin`:
+
+```csharp
+using System.Windows.Controls;
+using Quillion;
+
+namespace MyThing
+{
+    public class MyPlugin : Plugin
+    {
+        public override void Show(string page, StackPanel body)
+        {
+            var card = Q.Section(body, "Hello");
+            card.Children.Add(Q.Text("This is my plugin.", "Small", 2));
+            card.Children.Add(Q.Button("Say hi", "Primary", b => Q.Log("Hi!", "ok")));
+        }
+    }
+}
+```
+
+What `Plugin` can do: `Start`, `Show`, `Leave`, `GameChanged` (with `WatchGames`), `Closing`, `Tweaks` (switches,
+like the tweaks of Quillion) and `Test`. What it can use: everything in `Q`. Both are in
+[`app/PluginApi.cs`](../app/PluginApi.cs). Use only C# 5, and save settings with keys that start with your id.
+
+4. Build it:
+
+```powershell
+.\app\build.ps1
+.\plugins\build.ps1
+```
+
+Your `.qln` is in `dist-plugins\`. In Quillion, turn on *Allow my own plugins* on the Plugins page, then click
+*Install a .qln file*, or double-click the file.

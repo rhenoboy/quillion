@@ -179,14 +179,6 @@ namespace Pulse
                 new PSet(SubProc, HeteroLong, 2)));
             L.Add(new Tweak
             {
-                Id = "net_noscan", Cat = "Ping", Name = "No Wi-Fi scans while you play", Rec = true, Admin = true, Note = "Wi-Fi only",
-                Desc = "About once a minute Windows looks for other Wi-Fi networks. On many laptops that gives a short lag spike, every minute. While a game runs, Quillion stops that scan and turns it on again when you close the game. Your Wi-Fi stays connected; if it drops during the game, it comes back after.",
-                Test = () => Settings.Get("noScan") == "1",
-                Apply = () => Settings.Set("noScan", "1"),
-                Revert = () => Settings.Set("noScan", null)
-            });
-            L.Add(new Tweak
-            {
                 Id = "lap_keyboard", Cat = CatLaptop, Name = "Instant keyboard response", Rec = true,
                 Desc = "Sets the key-repeat delay to the shortest value and the repeat rate to the fastest. Holding a key responds immediately.",
                 Test = () => Reg.IsString(Kbd, "KeyboardDelay", "0"),
@@ -350,7 +342,7 @@ namespace Pulse
             });
             L.Add(new Tweak
             {
-                Id = "net_throttle", Cat = "Ping", Name = "Disable multimedia network throttling", Risk = "Advanced", Admin = true, Note = "Restart",
+                Id = "net_throttle", Cat = "Gaming", Name = "Disable multimedia network throttling", Risk = "Advanced", Admin = true, Note = "Restart",
                 Desc = "Removes the network throttling Windows applies during media playback and reserves less CPU for background tasks (SystemResponsiveness 10).",
                 Test = () => Reg.IsDword(MMSys, "NetworkThrottlingIndex", -1),
                 Apply = () => { Reg.SetDword(MMSys, "NetworkThrottlingIndex", -1); Reg.SetDword(MMSys, "SystemResponsiveness", 10); },

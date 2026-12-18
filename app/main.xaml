@@ -680,6 +680,7 @@
                 <RadioButton x:Name="GrpGaming" Style="{StaticResource Nav}" Tag="&#xE7FC;" Content="Gaming"/>
                 <RadioButton x:Name="GrpApps" Style="{StaticResource Nav}" Tag="&#xE8A9;" Content="Apps"/>
                 <RadioButton x:Name="GrpTools" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Tools"/>
+                <RadioButton x:Name="GrpPlugins" Style="{StaticResource Nav}" Tag="&#xEA86;" Content="Plugins"/>
                 <TextBlock x:Name="MenuLabel2" Text="App" FontSize="12" Foreground="{DynamicResource Muted}" Margin="30,10,0,6"/>
                 <RadioButton x:Name="GrpChat" Style="{StaticResource Nav}" Tag="&#xE8F2;" Content="Chat" Visibility="Collapsed"/>
                 <RadioButton x:Name="GrpProfile" Style="{StaticResource Nav}" Tag="&#xE77B;" Content="Profile"/>
@@ -694,7 +695,7 @@
                   <RadioButton x:Name="NavColors" GroupName="pages"/>
                   <RadioButton x:Name="NavGet" GroupName="pages"/>
                   <RadioButton x:Name="NavFast" GroupName="pages"/>
-                  <RadioButton x:Name="NavPing" GroupName="pages"/>
+                  <RadioButton x:Name="NavPlugins" GroupName="pages"/>
                   <RadioButton x:Name="NavLauncher" GroupName="pages"/>
                   <RadioButton x:Name="NavPlanner" GroupName="pages"/>
                   <RadioButton x:Name="NavMusic" GroupName="pages"/>
@@ -1883,13 +1884,12 @@
 
             <!-- ============ PROFILE (the card and the fields are made in Profile.cs) ============ -->
             <!-- ============ GAME COLORS (built in GameColors.cs) ============ -->
-            <!-- ============ PING (built in Ping.cs) ============ -->
-            <ScrollViewer x:Name="PagePing" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+            <!-- ============ PLUGINS (built in Plugins.cs) ============ -->
+            <ScrollViewer x:Name="PagePlugins" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">
-                <TextBlock Text="Ping" Style="{StaticResource H1}"/>
-                <TextBlock Text="Less lag: find out where it comes from, and stop the lag spikes Windows makes itself." Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,22"/>
-                <StackPanel x:Name="PingBody"/>
-                <StackPanel x:Name="PingTweakList"/>
+                <TextBlock Text="Plugins" Style="{StaticResource H1}"/>
+                <TextBlock Text="Pick the parts you want in Quillion. What you don't use, you leave out." Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,22"/>
+                <StackPanel x:Name="PluginsBody"/>
               </StackPanel>
             </ScrollViewer>
 

@@ -1,5 +1,5 @@
-// Quillion - Ping: measures where lag comes from (your Wi-Fi or the internet) and stops the lag spike Windows makes
-// about once a minute on Wi-Fi: the scan for other networks. Quillion turns that scan off while a game runs, and on again after.
+// Quillion plugin: Ping. Finds out where lag comes from (your Wi-Fi or your internet), how far the game server
+// cities are, and stops the Wi-Fi scan Windows makes about once a minute while a game runs.
 // Nothing here changes DNS or routes: on a school or work PC that would go around its filters.
 using System;
 using System.Collections.Generic;
@@ -8,14 +8,14 @@ using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
-using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using Quillion;
 
-namespace Pulse
+namespace QuillionPing
 {
     class PingResult { public string Name; public int Sent, Lost; public double Avg, Worst, Jitter; public bool Ok { get { return Sent > Lost; } } }
 
@@ -54,7 +54,7 @@ namespace Pulse
         {
             try
             {
-                string o; Shell.Run(Shell.Sys("netsh.exe"), "wlan show interfaces", out o, Encoding.GetEncoding(System.Globalization.CultureInfo.CurrentCulture.TextInfo.OEMCodePage), 8000);
+                string o; Q.Run("netsh.exe", "wlan show interfaces", out o, 8000);
                 var sig = Regex.Match(o, @"(\d{1,3})\s*%"); var band = Regex.Match(o, @"(2[.,]4|5|6)\s*GHz");
                 return (sig.Success ? "signal " + sig.Groups[1].Value + "%" : "") + (band.Success ? (sig.Success ? ", " : "") + band.Groups[1].Value.Replace(',', '.') + " GHz" : "");
             }
@@ -87,54 +87,62 @@ namespace Pulse
         public static bool Scans(string wifi, bool on)
         {
             if (string.IsNullOrEmpty(wifi) || wifi.IndexOf('"') >= 0) return false;
-            try { return Shell.Run(Shell.Sys("netsh.exe"), "wlan set autoconfig enabled=" + (on ? "yes" : "no") + " interface=\"" + wifi + "\"", out wifi, null, 10000) == 0; } catch { return false; }
+            try { return Q.Run("netsh.exe", "wlan set autoconfig enabled=" + (on ? "yes" : "no") + " interface=\"" + wifi + "\"", out wifi, 10000) == 0; } catch { return false; }
         }
     }
 
-    public partial class PulseApp
+    public class PingPlugin : Plugin
     {
-        bool pingBusy; StackPanel pingOut; Button pingGo;
+        bool busy; StackPanel output; Button go;
         const string NoScan = "noScan", ScanOff = "scanOff"; // the setting, and the Wi-Fi card that is off right now
 
-        void StartPing()
+        public override void Start()
         {
             // Quillion stopped hard while a game ran: the Wi-Fi must find networks again
-            string off = Settings.Get(ScanOff); if (off != null && !selfTest && !Settings.Test) { Settings.Set(ScanOff, null); ThreadPool.QueueUserWorkItem(_ => Lag.Scans(off, true)); }
+            string off = Q.Get(ScanOff); if (off != null && !Q.Testing) { Q.Set(ScanOff, null); ThreadPool.QueueUserWorkItem(_ => Lag.Scans(off, true)); }
         }
 
-        /// Called when games start and stop.
-        void ScanUpdate()
+        public override IEnumerable<PluginTweak> Tweaks()
         {
-            if (selfTest || Settings.Test || !isAdmin) return;
-            bool want = Settings.Get(NoScan) == "1" && curGame != null; string off = Settings.Get(ScanOff);
+            yield return new PluginTweak
+            {
+                Id = "net_noscan", Name = "No Wi-Fi scans while you play", Recommended = true, Admin = true, Note = "Wi-Fi only",
+                Desc = "About once a minute Windows looks for other Wi-Fi networks. On many laptops that gives a short lag spike, every minute. While a game runs, Quillion stops that scan and turns it on again when you close the game. Your Wi-Fi stays connected; if it drops during the game, it comes back after.",
+                IsOn = () => Q.Get(NoScan) == "1", TurnOn = () => Q.Set(NoScan, "1"), TurnOff = () => { Q.Set(NoScan, null); GameChanged(null); }
+            };
+        }
+
+        public override bool WatchGames { get { return Q.Get(NoScan) == "1" || Q.Get(ScanOff) != null; } }
+
+        public override void GameChanged(string game)
+        {
+            if (Q.Testing || !Q.IsAdmin) return;
+            bool want = Q.Get(NoScan) == "1" && game != null; string off = Q.Get(ScanOff);
             if (want && off == null)
             {
                 IPAddress r; var n = Lag.Active(out r); if (!Lag.WiFi(n)) return;
-                string name = n.Name; Settings.Set(ScanOff, name);
-                ThreadPool.QueueUserWorkItem(_ => { if (Lag.Scans(name, false)) win.Dispatcher.BeginInvoke(new Action(() => Log("Wi-Fi scans are off while you play: no more lag spike every minute.", "ok"))); else win.Dispatcher.BeginInvoke(new Action(() => Settings.Set(ScanOff, null))); });
+                string name = n.Name; Q.Set(ScanOff, name);
+                ThreadPool.QueueUserWorkItem(_ => { if (Lag.Scans(name, false)) Q.UI(() => Q.Log("Wi-Fi scans are off while you play: no more lag spike every minute.", "ok")); else Q.UI(() => Q.Set(ScanOff, null)); });
             }
-            else if (!want && off != null) { Settings.Set(ScanOff, null); ThreadPool.QueueUserWorkItem(_ => Lag.Scans(off, true)); }
+            else if (!want && off != null) { Q.Set(ScanOff, null); ThreadPool.QueueUserWorkItem(_ => Lag.Scans(off, true)); }
         }
-        void PingClose() { string off = Settings.Get(ScanOff); if (off != null && !selfTest && !Settings.Test) { Lag.Scans(off, true); Settings.Set(ScanOff, null); } }
+        public override void Closing() { string off = Q.Get(ScanOff); if (off != null && !Q.Testing) { Lag.Scans(off, true); Q.Set(ScanOff, null); } }
 
-        // ------------------------------------------------------------ the page
-        void ShowPing()
+        public override void Show(string page, StackPanel to)
         {
-            var to = E<StackPanel>("PingBody"); to.Children.Clear();
-            var card = PfSection(to, "Where does my lag come from?");
-            card.Children.Add(TeamText("Quillion pings your router and the internet for a few seconds. Then you know if it is your Wi-Fi or your connection. Best while nothing big downloads.", "Small", 2));
-            pingGo = TeamButton("Test my ping", "Primary", b => PingTest()); pingGo.HorizontalAlignment = HorizontalAlignment.Left; pingGo.Margin = new Thickness(0, 12, 0, 0); card.Children.Add(pingGo);
-            pingOut = new StackPanel { Margin = new Thickness(0, 12, 0, 0) }; AutomationProperties.SetLiveSetting(pingOut, AutomationLiveSetting.Polite); card.Children.Add(pingOut);
-            BuildTweakLists();
-            var w = tweaks.FirstOrDefault(t => t.Id == "lap_wifi");
-            if (w != null && w.IsAvailable && !w.IsOn) { var tip = PfSection(to, null); tip.Children.Add(TwoSides(TeamText("Wi-Fi power saving is on. That adds delay to every packet while charging. Turn on Wi-Fi maximum performance on the Laptop page.", "Small", 0), TeamButton("Laptop", "Ghost", b => E<RadioButton>("NavLaptop").IsChecked = true))); }
-            to.Children.Add(TeamText("Ping is mostly your Wi-Fi and the distance to the game server. Quillion does not reroute your connection: apps that do that are paid VPNs, and on a school or work PC they go around its filters.", "Small", 18));
+            var card = Q.Section(to, "Where does my lag come from?");
+            card.Children.Add(Q.Text("Quillion pings your router and the internet for a few seconds, and measures how far the game servers are. Best while nothing big downloads.", "Small", 2));
+            go = Q.Button("Test my ping", "Primary", b => Test()); go.HorizontalAlignment = HorizontalAlignment.Left; go.Margin = new Thickness(0, 12, 0, 0); card.Children.Add(go);
+            output = new StackPanel { Margin = new Thickness(0, 12, 0, 0) }; AutomationProperties.SetLiveSetting(output, AutomationLiveSetting.Polite); card.Children.Add(output);
+            var list = new StackPanel(); to.Children.Add(list); Q.TweakList(this, list, "LESS LAG");
+            if (Q.IsOn("lap_wifi") == false) { var tip = Q.Section(to, null); tip.Children.Add(Q.TwoSides(Q.Text("Wi-Fi power saving is on. That adds delay to every packet while charging. Turn on Wi-Fi maximum performance on the Laptop page.", "Small", 0), Q.Button("Laptop", "Ghost", b => Q.Open("Laptop")))); }
+            to.Children.Add(Q.Text("Ping is mostly your Wi-Fi and the distance to the game server. This plugin does not reroute your connection: apps that do that are paid VPNs, and on a school or work PC they go around its filters.", "Small", 18));
         }
-        void PingLeave() { pingOut = null; pingGo = null; }
+        public override void Leave(string page) { output = null; go = null; }
 
-        void PingTest()
+        void Test()
         {
-            if (pingBusy) return; pingBusy = true; pingGo.IsEnabled = false; pingOut.Children.Clear(); pingOut.Children.Add(TeamText("Testing for about 8 seconds...", "Small", 0));
+            if (busy) return; busy = true; go.IsEnabled = false; output.Children.Clear(); output.Children.Add(Q.Text("Testing for about 8 seconds...", "Small", 0));
             var t = new Thread(() =>
             {
                 IPAddress r; var n = Lag.Active(out r); PingResult home = null, net = null; List<KeyValuePair<string, double>> cities = null; var c = new Thread(() => cities = Lag.Servers()) { IsBackground = true }; c.Start(); string info = Lag.WiFi(n) ? Lag.WiFiInfo() : "";
@@ -144,42 +152,42 @@ namespace Pulse
                     net = Lag.Measure("The internet", IPAddress.Parse("1.1.1.1"), 30, 200); a.Join();
                 }
                 c.Join(12000);
-                win.Dispatcher.BeginInvoke(new Action(() => { pingBusy = false; if (pingGo != null) pingGo.IsEnabled = true; PingShow(n, home, net, info, cities); }));
+                Q.UI(() => { busy = false; if (go != null) go.IsEnabled = true; ShowResult(n, home, net, info, cities); });
             }) { IsBackground = true, Name = "Ping test" };
             t.Start();
         }
 
-        void PingShow(NetworkInterface n, PingResult home, PingResult net, string info, List<KeyValuePair<string, double>> cities)
+        void ShowResult(NetworkInterface n, PingResult home, PingResult net, string info, List<KeyValuePair<string, double>> cities)
         {
-            if (pingOut == null) return; pingOut.Children.Clear();
-            if (n == null) { pingOut.Children.Add(TeamText("No connection found. Check your Wi-Fi or cable.", "Small", 0)); return; }
+            if (output == null) return; output.Children.Clear();
+            if (n == null) { output.Children.Add(Q.Text("No connection found. Check your Wi-Fi or cable.", "Small", 0)); return; }
             var grid = new Grid(); grid.ColumnDefinitions.Add(new ColumnDefinition()); grid.ColumnDefinitions.Add(new ColumnDefinition());
             int col = 0;
             foreach (var x in new[] { home, net })
             {
                 var s = new StackPanel { Margin = new Thickness(0, 0, 20, 0) }; Grid.SetColumn(s, col++);
-                s.Children.Add(TeamText(x.Name + (x == home && Lag.WiFi(n) ? " (Wi-Fi" + (info != "" ? ", " + info : "") + ")" : x == home ? " (cable)" : ""), "Small", 0));
-                var big = TeamText(x.Ok ? Math.Round(x.Avg) + " ms" : "no answer", "H1", 2); s.Children.Add(big);
-                s.Children.Add(TeamText(x.Ok ? "worst " + Math.Round(x.Worst) + " ms, jitter " + Math.Round(x.Jitter) + " ms" + (x.Lost > 0 ? ", " + x.Lost + " of " + x.Sent + " lost" : "") : "", "Small", 2));
+                s.Children.Add(Q.Text(x.Name + (x == home && Lag.WiFi(n) ? " (Wi-Fi" + (info != "" ? ", " + info : "") + ")" : x == home ? " (cable)" : ""), "Small", 0));
+                var big = Q.Text(x.Ok ? Math.Round(x.Avg) + " ms" : "no answer", "H1", 2); s.Children.Add(big);
+                s.Children.Add(Q.Text(x.Ok ? "worst " + Math.Round(x.Worst) + " ms, jitter " + Math.Round(x.Jitter) + " ms" + (x.Lost > 0 ? ", " + x.Lost + " of " + x.Sent + " lost" : "") : "", "Small", 2));
                 grid.Children.Add(s);
             }
-            pingOut.Children.Add(grid);
-            { var v = TeamText(PingVerdict(Lag.WiFi(n), home, net, info), "Small", 14); v.FontSize = 14.5; Themed(v, TextBlock.ForegroundProperty, "Text"); pingOut.Children.Add(v); }
+            output.Children.Add(grid);
+            { var v = Q.Text(Verdict(Lag.WiFi(n), home, net, info), "Small", 14); v.FontSize = 14.5; Q.Theme(v, TextBlock.ForegroundProperty, "Text"); output.Children.Add(v); }
             if (cities == null || cities.Count == 0) return;
-            pingOut.Children.Add(TeamText("Closest game servers", "CardTitle", 22));
-            pingOut.Children.Add(TeamText("Fortnite, Valorant, League and many more games have servers in these cities. Lower is better.", "Small", 2));
+            output.Children.Add(Q.Text("Closest game servers", "CardTitle", 22));
+            output.Children.Add(Q.Text("Fortnite, Valorant, League and many more games have servers in these cities. Lower is better.", "Small", 2));
             var list = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
             for (int i = 0; i < cities.Count; i++)
             {
-                var b = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 0, 8, 8) }; Themed(b, Border.BackgroundProperty, i == 0 ? "NavActive" : "Inset");
-                var t = new TextBlock { Text = cities[i].Key + "  " + Math.Round(cities[i].Value) + " ms" }; Themed(t, TextBlock.ForegroundProperty, i == 0 ? "AccentText" : "Text"); b.Child = t; list.Children.Add(b);
+                var b = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 0, 8, 8) }; Q.Theme(b, Border.BackgroundProperty, i == 0 ? "NavActive" : "Inset");
+                var t = new TextBlock { Text = cities[i].Key + "  " + Math.Round(cities[i].Value) + " ms" }; Q.Theme(t, TextBlock.ForegroundProperty, i == 0 ? "AccentText" : "Text"); b.Child = t; list.Children.Add(b);
             }
-            pingOut.Children.Add(list);
-            pingOut.Children.Add(TeamText("Can you pick a server in your game? Pick " + cities[0].Key + ", or the region it is in. Fortnite: Europe. Roblox and most other games choose a server close to you by themselves.", "Small", 6));
+            output.Children.Add(list);
+            output.Children.Add(Q.Text("Can you pick a server in your game? Pick " + cities[0].Key + ", or the region it is in. Fortnite: Europe. Roblox and most other games choose a server close to you by themselves.", "Small", 6));
         }
 
         /// What it means, in plain words. Also used by the test.
-        static string PingVerdict(bool wifi, PingResult home, PingResult net, string info)
+        internal static string Verdict(bool wifi, PingResult home, PingResult net, string info)
         {
             bool homeBad = !home.Ok || home.Avg > 10 || home.Worst > 80 || home.Lost > 0, netBad = !net.Ok || net.Avg - home.Avg > 60 || net.Lost > home.Lost + 1;
             if (!home.Ok && !net.Ok) return "Nothing answered. Your network may block pings: that is normal on some school and work networks.";
@@ -189,16 +197,16 @@ namespace Pulse
             return "All good: your Wi-Fi and internet are fast and steady. If a game still lags, it is the distance to its server: pick a server close to you in the game.";
         }
 
-        void PingTest(Action<string, bool> ok)
+        public override void Test(Action<string, bool> ok)
         {
             Func<double, double, int, PingResult> pr = (a, w, l) => new PingResult { Name = "x", Sent = 30, Lost = l, Avg = a, Worst = w };
-            ok("ping: Wi-Fi spikes are the Wi-Fi", PingVerdict(true, pr(4, 140, 0), pr(20, 150, 0), "signal 60%, 2.4 GHz").StartsWith("Your Wi-Fi is the problem") && PingVerdict(true, pr(4, 140, 0), pr(20, 150, 0), "signal 60%, 2.4 GHz").Contains("5 GHz"));
-            ok("ping: a slow internet is the internet", PingVerdict(true, pr(3, 9, 0), pr(95, 120, 0), "").StartsWith("Your Wi-Fi is fine"));
-            ok("ping: all good", PingVerdict(false, pr(1, 3, 0), pr(14, 22, 0), "").StartsWith("All good"));
-            ok("ping: blocked pings are explained", PingVerdict(true, pr(0, 0, 30), pr(0, 0, 30), "").StartsWith("Nothing answered"));
+            ok("ping: Wi-Fi spikes are the Wi-Fi", Verdict(true, pr(4, 140, 0), pr(20, 150, 0), "signal 60%, 2.4 GHz").StartsWith("Your Wi-Fi is the problem") && Verdict(true, pr(4, 140, 0), pr(20, 150, 0), "signal 60%, 2.4 GHz").Contains("5 GHz"));
+            ok("ping: a slow internet is the internet", Verdict(true, pr(3, 9, 0), pr(95, 120, 0), "").StartsWith("Your Wi-Fi is fine"));
+            ok("ping: all good", Verdict(false, pr(1, 3, 0), pr(14, 22, 0), "").StartsWith("All good"));
+            ok("ping: blocked pings are explained", Verdict(true, pr(0, 0, 30), pr(0, 0, 30), "").StartsWith("Nothing answered"));
             ok("ping: a Wi-Fi name with odd signs is refused", !Lag.Scans("a\" & del", false) && !Lag.Scans("", false));
             IPAddress r; var n = Lag.Active(out r); var one = r == null ? null : Lag.Measure("router", r, 3, 50); ok("ping: measuring works", n == null || one != null && one.Sent == 3); var near = Lag.Servers(); ok("ping: server cities, closest first", near.Count == 0 || near.Count >= 4 && near[0].Value <= near[near.Count - 1].Value);
-            E<RadioButton>("NavPing").IsChecked = true; DoEvents(); ok("ping: the page", pingGo != null && E<StackPanel>("PingTweakList").Children.Count > 1);
+            ok("ping: the switch is there", Tweaks().Any(t => t.Id == "net_noscan"));
         }
     }
 }
