@@ -1208,11 +1208,23 @@ async function claimTicket(env, msgs, owner, ch) {
   const call = msgs.find((m) => hasPart(m, AI_CALLED)); if (!call || hasPart(call, AI_HELPER)) return;
   const h = msgs.slice(msgs.indexOf(call) + 1).find((m) => (!m.author.bot && m.author.id !== owner) || hasPart(m, TEAM_ANSWER)); if (!h) return;
   const name = h.author.bot ? partText(h, TEAM_ANSWER).replace(/^###\s*/, '').split('\n')[0] : `<@${h.author.id}>`;
-  const pings = (call.components || []).filter((x) => x.type === 10).slice(0, 1);
-  await dapi(env, 'PATCH', `/channels/${ch}/messages/${call.id}`, { allowed_mentions: { parse: [] }, components: [...pings, { type: 17, accent_color: 0x35d07f, components: [
+  await showHelper(env, ch, call, name, Date.parse(h.timestamp));
+}
+/** "X is helping you": the called panel turns into it, or it is a new message when nobody called the team. */
+async function showHelper(env, ch, call, name, since) {
+  const box = { type: 17, accent_color: 0x35d07f, components: [
     { type: 12, items: [{ media: { url: art('load-here').url } }] },
     { type: 10, id: AI_HELPER, content: `### ${qi('members')} ${name} is helping you\nFrom the Quillion team. Talk with them right here.` },
-    { type: 10, id: AI_CALLED, content: `-# Since <t:${Math.floor(Date.parse(h.timestamp) / 1000)}:R> · the AI helper stays out of this ticket` }] }] });
+    { type: 10, ...(call ? { id: AI_CALLED } : {}), content: `-# Since <t:${Math.floor(since / 1000)}:R> · the AI helper stays out of this ticket` }] };
+  if (!call) return dapi(env, 'POST', `/channels/${ch}/messages`, { flags: V2, allowed_mentions: { parse: [] }, components: [box] });
+  const pings = (call.components || []).filter((x) => x.type === 10).slice(0, 1);
+  return dapi(env, 'PATCH', `/channels/${ch}/messages/${call.id}`, { allowed_mentions: { parse: [] }, components: [...pings, box] });
+}
+/** Someone answers from the admin panel or the app: they count as the team member who helps, at once and also when the team was not called. */
+async function helpFromPanel(env, ch, uid) {
+  const msgs = (await dapi(env, 'GET', `/channels/${ch}/messages?limit=40`)).reverse(), call = msgs.find((m) => hasPart(m, AI_CALLED));
+  if (call ? hasPart(call, AI_HELPER) : msgs.some((m) => hasPart(m, AI_HELPER))) return; // someone already helps
+  await showHelper(env, ch, call, `<@${uid}>`, Date.now());
 }
 /** The team is called: the Moderators and the owner get a ping in the ticket, staff hears it, and the AI stops here. */
 async function callTeam(env, cfg, c, owner, why) {
@@ -1840,6 +1852,7 @@ async function panelTicketAct(env, cfg, staff, q) {
   const me = staff.member.user, name = staff.member.nick || me.global_name || me.username;
   if (q.act === 'ticket-reply') {
     const text = String(v.text || '').trim().slice(0, 1800); if (!text) throw new Error('Write an answer first.');
+    await helpFromPanel(env, id, me.id).catch((e) => console.log(`panel helper: ${e.message}`)); // never in the way of the answer itself
     await dapi(env, 'POST', `/channels/${id}/messages`, { flags: V2, allowed_mentions: { parse: [] }, components: teamAnswer(me, name, text) });
     return { ok: true, title: 'Sent', text: 'Your answer is in the ticket.' };
   }
