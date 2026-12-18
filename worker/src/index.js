@@ -278,7 +278,7 @@ async function hiddenRole(env, g, guild, name) {
 // ------------------------------------------------------------ tickets
 // #tickets has buttons per kind -> a short form -> the bot makes a private channel in "🎫 | TICKETS" that only
 // that member, the Moderators and the Owner can see. "Close ticket" (member or team) logs it in #staff and removes the channel.
-const TICKET_CAT = 'TICKETS', isTicketCat = (c) => c.type === 4 && /^\W*\|?\s*tickets$/i.test(c.name);
+const TICKET_CAT = '🎫 | TICKETS', isTicketCat = (c) => c.type === 4 && /^\W*\|?\s*tickets$/i.test(c.name);
 const KINDS = {
   help: { label: 'Help', emoji: '❓', color: BLUE, ask: 'What do you need help with?' },
   bug: { label: 'Bug', emoji: '🐞', color: ORANGE, ask: 'What went wrong? Steps, Quillion and Windows version' },
@@ -700,7 +700,7 @@ async function memberCounter(env) {
   if (!cfg || !cfg.guild) return;
   const chan = (await dapi(env, 'GET', `/guilds/${cfg.guild}/channels`)).find((c) => c.type === 0 && /(^|｜)members-\d+$/.test(c.name));
   if (!chan) return;
-  const name = `members-${await memberTotal(env, await dapi(env, 'GET', `/guilds/${cfg.guild}`))}`;
+  const name = `👥｜members-${await memberTotal(env, await dapi(env, 'GET', `/guilds/${cfg.guild}`))}`;
   if (chan.name !== name) await dapi(env, 'PATCH', `/channels/${chan.id}`, { name }, 'Member counter');
 }
 
@@ -713,7 +713,7 @@ async function downloadCounter(env) {
   if (!Array.isArray(rels)) return;
   const total = rels.reduce((n, r) => n + (r.assets || []).reduce((m, a) => m + (a.download_count || 0), 0), 0);
   const chan = (await dapi(env, 'GET', `/guilds/${cfg.guild}/channels`)).find((c) => c.type === 0 && /(^|｜)downloads-\d+$/.test(c.name));
-  const name = `downloads-${total}`;
+  const name = `⬇️｜downloads-${total}`;
   if (chan && chan.name !== name) await dapi(env, 'PATCH', `/channels/${chan.id}`, { name }, 'Download counter');
   await websitePost(env, cfg, rels, total).catch((e) => console.log(`website post: ${e.message}`));
 }

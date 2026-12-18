@@ -118,7 +118,7 @@ export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
       row(link('Open the website', SITE, 'globe'), link('Changelog', `${SITE}/changelog`, 'changelog'), download('website')), foot(DL_NOTE)), []],
 
     ['plugins', panel('plugins',
-      head('Plugins', 'Pick the parts you want in Quillion. In the app, click **Plugins**, then **Add**.'), sep(),
+      head('Plugins', 'Pick the parts you want in Quillion. In the app, click **Plugins**, then **Add**.', '-# Plugins are in Quillion 3.5 and newer.'), sep(),
       ...(PLUGINS.length ? PLUGINS.map(plug) : [text('The first plugins come with Quillion 3.5.')]),
       sep(), text(`### ${ic('lab')} Coming soon`), ...(SOON.length ? SOON.map((p) => item(p.icon || 'plugin', p.name, `${p.about}${p.group ? `\n-# ${p.group}` : ''}`)) : [text(`New plugins we are working on show up here. Ideas go in ${L('plugin-lab')}.`)]),
       sep(), row(link('How to make a plugin', `${REPO_URL}/tree/main/plugins`, 'code')),

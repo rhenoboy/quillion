@@ -5,15 +5,32 @@ import { infoPosts, LAYOUT, art, BRAND, V2, SITE, panel, head, sep, sec, item, f
 
 let ctx = await context();
 
-// 0. the calm look: names without emoji ("⚡ | START HERE" -> "START HERE", "👋｜welcome" -> "welcome"),
+// 0. names: one emoji per channel and category, always the same form ("👋｜welcome", "⚡ | START HERE"),
 //    and our own line icons (discord/icons/*.png) as the bot's own emoji, used in every panel
+const NAMES = {
+  welcome: '👋', rules: '📜', roles: '🎭', 'new-members': '🎉', announcements: '📢', changelog: '📝', giveaways: '🎁', tiktok: '🎬',
+  downloads: '📥', plugins: '🧩', 'beta-testers': '🧪', website: '🌐', 'is-it-safe': '🛡️', 'open-source': '🔓', help: '❓', tickets: '🎫',
+  'bug-reports': '🐞', general: '💬', setups: '📸', ideas: '💡', 'plugin-lab': '🛠️', boosters: '💎', partners: '🤝', 'partner-chat': '🔐',
+  staff: '🔒', 'admin-panel': '🔑', 'ticket-logs': '📄', 'security-log': '🛡️', 'dont-type-here': '🚫', 'Quillion Talk': '🎙️', Gaming: '🎮', Chill: '🎧',
+};
+const CATS = { 'START HERE': '⚡', NEWS: '📢', QUILLION: '📦', SUPPORT: '🛟', COMMUNITY: '💬', PARTNERS: '🤝', VOICE: '🔊', TICKETS: '🎫', STAFF: '🔒', INFO: 'ℹ️' };
 {
   const plain = (n) => n.replace(/^[^A-Za-z0-9]*[｜|]\s*/, '').replace(/^[^A-Za-z0-9#]+/, '').trim();
-  for (const c of await api('GET', `/guilds/${ctx.guild.id}/channels`)) {
-    if (![0, 2, 4, 5, 13, 15].includes(c.type)) continue;
-    const n = plain(c.name); if (!n || n === c.name) continue;
-    await api('PATCH', `/channels/${c.id}`, { name: n }); console.log(`Renamed "${c.name}" to "${n}".`);
-  }
+  const want = (c) => {
+    const p = plain(c.name), up = p.toUpperCase();
+    if (c.type === 4) return CATS[up] ? `${CATS[up]} | ${up}` : c.name;
+    const m = p.match(/^(members|downloads)-(\d+)$/); if (m) return `${m[1] === 'members' ? '👥' : '⬇️'}｜${p}`; // the counters
+    const e = NAMES[p]; if (!e) return c.name;
+    return c.type === 2 ? `${e} | ${p}` : `${e}｜${p}`;
+  };
+  globalThis.fixNames = async () => {
+    for (const c of await api('GET', `/guilds/${ctx.guild.id}/channels`)) {
+      if (![0, 2, 4, 5, 13, 15].includes(c.type)) continue;
+      const n = want(c); if (!n || n === c.name) continue;
+      await api('PATCH', `/channels/${c.id}`, { name: n }); console.log(`Renamed "${c.name}" to "${n}".`);
+    }
+  };
+  await fixNames();
   ctx = await context();
   const have = ((await api('GET', `/applications/${ctx.app.id}/emojis`)) || {}).items || [], EMO = {};
   for (const f of readdirSync(new URL('./icons/', import.meta.url)).filter((x) => x.endsWith('.png'))) {
@@ -157,13 +174,8 @@ await ensureChannel('tiktok', 'tiktok', /info|start here/i, 'Every new Quillion 
 
 // 0p. plugins: #plugins (QUILLION, read-only) lists the official plugins, #plugin-lab (COMMUNITY) is where people make
 //     them together. Members may not upload files there: a .qln runs as administrator, so plugins are shared as a GitHub link.
-//     Both open once Quillion 3.5.0 is out for everyone (not while it is only for the Beta testers):
-//     beta.yml runs this file again right after it makes a version public.
-const publicVersion = await fetch('https://api.github.com/repos/rhenoboy/quillion/releases/latest', { headers: { 'User-Agent': 'quillion-bot', ...(process.env.GH_TOKEN ? { Authorization: `Bearer ${process.env.GH_TOKEN}` } : {}) } })
-  .then((r) => r.ok ? r.json() : {}).then((j) => String(j.tag_name || '').replace(/^v/, '')).catch(() => '');
-const atLeast = (v, w) => { const a = v.split('.').map(Number), b = w.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return true; };
-console.log(`Newest public Quillion: ${publicVersion || 'unknown'}`);
-if (publicVersion && atLeast(publicVersion, '3.5.0')) {
+//     The panel says which Quillion has them (Beta testers get a new version two days early).
+{
   await ensureChannel('plugins', 'plugins', /^\W*\|?\s*quillion$/i, 'Official Quillion plugins: add only the parts you want. In Quillion, click Plugins.');
   if (!ctx.ch['plugin-lab']) {
     const all = await api('GET', `/guilds/${ctx.guild.id}/channels`), cat = all.find((c) => c.type === 4 && /\bcommunity\b/i.test(c.name));
@@ -202,7 +214,7 @@ if (!ctx.ch['beta-testers']) {
       const rels = await (await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY || 'rhenoboy/quillion'}/releases?per_page=100`, { headers: { 'User-Agent': 'quillion-bot' } })).json();
       total = rels.reduce((n, r) => n + (r.assets || []).reduce((m, a) => m + (a.download_count || 0), 0), 0);
     } catch { }
-    const made = await api('POST', `/guilds/${ctx.guild.id}/channels`, { name: `downloads-${total}`, type: 0, parent_id: info ? info.id : undefined, position: 0,
+    const made = await api('POST', `/guilds/${ctx.guild.id}/channels`, { name: `⬇️｜downloads-${total}`, type: 0, parent_id: info ? info.id : undefined, position: 0,
       topic: 'The name of this channel is the live number of Quillion downloads (PC + Android), updated every 10 minutes.', permission_overwrites: info ? info.permission_overwrites : [] });
     await api('POST', `/channels/${made.id}/messages`, { embeds: [{ title: '⬇️  Live download counter', color: 0x3ddc84,
       description: 'The **name of this channel** shows how many times Quillion has been downloaded - PC and Android together.\nIt updates by itself every 10 minutes. Thank you for every download! ❤️' }] });
@@ -218,7 +230,7 @@ try {
     const list = await api('GET', `/guilds/${ctx.guild.id}/members?limit=1000`);
     const total = list.filter((m) => !m.user.bot && (!m.premium_since || m.user.id === ctx.guild.owner_id)).length;
     const trap = all.find((c) => c.id === ctx.ch['dont-type-here']), info = all.find((c) => c.type === 4 && /info|start here/i.test(c.name));
-    const made = await api('POST', `/guilds/${ctx.guild.id}/channels`, { name: `members-${total}`, type: 0, parent_id: (trap && trap.parent_id) || undefined,
+    const made = await api('POST', `/guilds/${ctx.guild.id}/channels`, { name: `👥｜members-${total}`, type: 0, parent_id: (trap && trap.parent_id) || undefined,
       topic: 'The name of this channel is the live member counter, updated every 5 minutes.', permission_overwrites: info ? info.permission_overwrites : [] });
     // right after the trap channel: renumber the channels that share its place
     const same = all.filter((c) => c.type === 0 && trap && c.parent_id === trap.parent_id).sort((a, b) => a.position - b.position || (BigInt(a.id) > BigInt(b.id) ? 1 : -1)).map((c) => c.id);
@@ -235,8 +247,8 @@ try {
 {
   const all = await api('GET', `/guilds/${ctx.guild.id}/channels`);
   let cat = all.find((c) => c.type === 4 && /voice/i.test(c.name));
-  if (!cat) { cat = await api('POST', `/guilds/${ctx.guild.id}/channels`, { name: 'VOICE', type: 4 }); console.log('Made the VOICE category.'); }
-  for (const [name, limit] of [['Quillion Talk', 0], ['Gaming', 0], ['Chill', 0]]) {
+  if (!cat) { cat = await api('POST', `/guilds/${ctx.guild.id}/channels`, { name: '🔊 | VOICE', type: 4 }); console.log('Made the VOICE category.'); }
+  for (const [name, limit] of [['🎙️ | Quillion Talk', 0], ['🎮 | Gaming', 0], ['🎧 | Chill', 0]]) {
     if (all.some((c) => c.type === 2 && c.name === name)) continue;
     await api('POST', `/guilds/${ctx.guild.id}/channels`, { name, type: 2, parent_id: cat.id, user_limit: limit, bitrate: 64000 });
     console.log(`Made the voice channel ${name}.`);
@@ -381,6 +393,8 @@ for (const [key, components, oldHeaders] of posts) {
     console.log(`${key}: logo added`);
   }
 }
+
+await fixNames(); // channels made in this run get their emoji too
 
 // 3. channel ids for the Worker (it can't ask Discord itself)
 writeFileSync(new URL('./channels.json', import.meta.url), JSON.stringify({ guild: ctx.guild.id, icon, channels: ctx.ch }, null, 2) + '\n');
