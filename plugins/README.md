@@ -80,16 +80,6 @@ What `Plugin` can do: `Start`, `Show`, `Leave`, `GameChanged` (with `WatchGames`
 A page can also be a `.xaml` file in your folder: it is built into the plugin. Use `DynamicResource` for the styles
 of Quillion (`H1`, `Card`, `Primary`, ...).
 
-## The official plugins
-
-| Plugin | Where |
-| --- | --- |
-| Get apps, Faster apps, Launcher, Planner | Apps |
-| Ping, Game colors, Lyrics, Crosshair | Gaming |
-
-They use `shared/Kit.cs` with the same helper names as inside Quillion, and may use the inside of Quillion
-because they are built from this repository.
-
 4. Build it:
 
 ```powershell
@@ -99,3 +89,13 @@ because they are built from this repository.
 
 Your `.qln` is in `dist-plugins\`. In Quillion, turn on *Allow my own plugins* on the Plugins page, then click
 *Install a .qln file*, or double-click the file.
+
+## The official plugins
+
+| Plugin | Where |
+| --- | --- |
+| Get apps, Faster apps, Launcher, Planner | Apps |
+| Ping, Game colors, Lyrics, Crosshair | Gaming |
+
+They use `shared/Kit.cs` with the same helper names as inside Quillion, and may use the inside of Quillion
+because they are built from this repository.
