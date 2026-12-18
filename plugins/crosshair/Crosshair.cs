@@ -14,8 +14,11 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using Pulse;
+using Quillion;
+using Quillion.Kit;
 
-namespace Pulse
+namespace QuillionCrosshair
 {
     /// What the crosshair looks like - shared by the overlay, the preview and the per-game profiles.
     class CrosshairLook
@@ -199,7 +202,7 @@ namespace Pulse
         }
     }
 
-    public partial class PulseApp
+    public partial class CrosshairPlugin : KitPlugin
     {
         CrosshairWindow crosshair;
         CrosshairLook xhLook = new CrosshairLook();   // the look you are editing (= the default for all games)

@@ -1,0 +1,21 @@
+{
+  "id": "crosshair",
+  "name": "Crosshair",
+  "version": "1.0.0",
+  "about": "Your own crosshair on top of every game, with a profile per game.",
+  "by": "Quillion team",
+  "group": "Gaming",
+  "class": "QuillionCrosshair.CrosshairPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "wasBuiltIn": true,
+  "pages": [
+    {
+      "id": "Crosshair",
+      "tab": "Crosshair",
+      "icon": "\ue710",
+      "title": "Crosshair",
+      "sub": ""
+    }
+  ]
+}

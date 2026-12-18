@@ -62,9 +62,8 @@ namespace Pulse
         {
             if (gameScanning) return;
             bool auto = Settings.Get("gbAuto") == "1";
-            bool xhProfiles = crosshair != null && Settings.Get("xhAuto") != "0" && !string.IsNullOrEmpty(Settings.Get("xhProfiles"));
             bool colors = PlugWatch;
-            if (win.WindowState == WindowState.Minimized && !auto && !xhProfiles && !colors) return;
+            if (win.WindowState == WindowState.Minimized && !auto && !colors) return;
             gameScanning = true;
             Task.Run(() => Games.Detect()).ContinueWith(t => win.Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -93,7 +92,6 @@ namespace Pulse
                 if (curGame != null && autoBoostPid != curGame.Pid) { autoBoostPid = curGame.Pid; SessionBoost(curGame); }
                 else if (curGame == null && autoBoostPid != 0) { autoBoostPid = 0; RestoreBoost(false); }
             }
-            CrosshairOnGame();
             PlugGames();
             FrameGenOnGame(curGame);
             bool visible = E<FrameworkElement>("PageGame").Visibility == Visibility.Visible;

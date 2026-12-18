@@ -589,7 +589,7 @@ namespace Pulse
                 {
                     var l = look0.Split(','); Settings.SetMem("look", l[0]); Settings.SetMem("accent", l[1]); Settings.SetMem("layout", l[2]); ApplyLayout(); ThemeChanged();
                     win.Width = 1260; go("Dashboard"); wait(60); Shot("demo_Home");
-                    foreach (var p in new[] { "Performance", "Memory", "Cleanup", "Game", "Crosshair", "Overlay", "Settings", "Profile", "Discord" }) { go(p); Shot("demo_" + p); }
+                    foreach (var p in new[] { "Performance", "Memory", "Cleanup", "Game", "Overlay", "Settings", "Profile", "Discord" }) { go(p); Shot("demo_" + p); }
                 }
             }
             catch (Exception ex) { rep.AppendLine("FAIL " + ex); }
