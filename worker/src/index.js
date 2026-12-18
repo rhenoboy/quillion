@@ -73,7 +73,7 @@ export default {
     // tickets: anyone can open one (tk:...), so this comes before the staff-only admin panel
     if ((i.type === 3 || i.type === 5) && String(i.data.custom_id || '').startsWith('tk:')) return tickets(i, ctx, env);
     // plugin reviews: Approve / Not approved (team only)
-    if ((i.type === 3 || i.type === 5) && String(i.data.custom_id || '').startsWith('pl:')) return pluginButtons(i, env);
+    if ((i.type === 3 || i.type === 5) && String(i.data.custom_id || '').startsWith('pl:')) return pluginButtons(i, env, ctx);
 
     // admin panel: buttons (type 3) and the announcement form (type 5) - only for Owner / Moderators
     if (i.type === 3 || i.type === 5) {
@@ -155,6 +155,14 @@ export class Clicks {
   async alarm() { await this.clean(); }
   async fetch(request) {
     const q = await request.json();
+    if (String(q.op).startsWith('strike')) { // plugin strikes: one per review (its message id), counted per maker
+      this.sql.exec('CREATE TABLE IF NOT EXISTS strikes (review TEXT PRIMARY KEY, user TEXT NOT NULL, plugin TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL)');
+      let added = false;
+      if (q.op === 'strike-add') { const had = this.sql.exec('SELECT 1 FROM strikes WHERE review = ?', String(q.review)).toArray().length; if (!had) { this.sql.exec('INSERT INTO strikes VALUES (?, ?, ?, ?, ?)', String(q.review), String(q.user), String(q.plugin || '').slice(0, 60), String(q.by), Date.now()); added = true; } }
+      if (q.op === 'strike-reset') this.sql.exec('DELETE FROM strikes WHERE user = ?', String(q.user));
+      const n = this.sql.exec('SELECT COUNT(*) AS n FROM strikes WHERE user = ?', String(q.user)).toArray()[0].n;
+      return new Response(JSON.stringify({ n, added }));
+    }
     if (q.op === 'add') this.sql.exec('INSERT INTO clicks VALUES (?, ?, ?, 1, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, src = excluded.src, n = n + 1, at = excluded.at', String(q.id), String(q.name).slice(0, 60), String(q.from), Date.now());
     if (q.op === 'forget') this.sql.exec('DELETE FROM clicks WHERE id = ?', String(q.id));
     await this.clean();
@@ -318,6 +326,8 @@ async function tickets(i, ctx, env) {
   const kind = id.split(':')[2];
   // 1. a kind button in #tickets -> the form
   if (id.startsWith('tk:open:') && KINDS[kind]) {
+    if (kind === 'plugin' && (await strikes(env, { op: 'strike-count', user: who(i).id }).catch(() => ({ n: 0 }))).n >= STRIKES)
+      return json({ type: 4, data: { flags: 64, content: `You can not send plugins any more: you got ${STRIKES} strikes for plugins that were not allowed.` } });
     const k = KINDS[kind];
     const input = (custom_id, label, style, max_length, placeholder, required) => ({ type: 1, components: [{ type: 4, custom_id, label, style, max_length, placeholder, required }] });
     return json({ type: 9, data: {
@@ -791,6 +801,12 @@ async function statusJob(env) {
 
 // ------------------------------------------------------------ plugin reviews: a ticket, an upload page, the AI, then the team
 let ORIGIN = ''; // the address of this Worker, for the upload link
+const STRIKES = 3; // this many not-allowed plugins and someone may not send plugins any more
+async function strikes(env, body) {
+  if (!env.CLICKS) return { n: 0, added: false };
+  return (await env.CLICKS.get(env.CLICKS.idFromName('strikes')).fetch('https://strikes/', { method: 'POST', body: JSON.stringify(body) })).json();
+}
+const strikeButton = { type: 1, components: [{ type: 2, style: 4, custom_id: 'pl:strike', label: 'Give a strike' }] };
 const PLUGIN_TIME = 7 * 86400; // the upload link works for a week
 function reviewPanel(st, token) {
   const name = st.name || 'your plugin', c = [], state = { type: 10, id: REVIEW_STATE, content: `-# Plugin: ${name} · stage: ${st.stage}` };
@@ -801,7 +817,8 @@ function reviewPanel(st, token) {
     { type: 10, content: 'Click **Upload your plugin** and add the files of your plugin folder: **plugin.json** and your **.cs** files (and **.xaml** if you have them).' }, ...(upload ? [{ type: 1, components: [upload] }] : []));
   if (st.stage === 'ai') c.push(media('load-ai'), { type: 10, content: steps(1) }, { type: 10, content: '-# This takes about a minute. You can leave this page open.' });
   if (st.stage === 'fix') c.push(media('review'), { type: 10, content: `## ${name} is not allowed yet` }, { type: 10, content: `${st.summary ? `*${st.summary}*\n\n` : ''}${(st.reasons || []).map((r) => `${qi('stop')} ${r}`).join('\n')}` },
-    { type: 14, divider: true, spacing: 1 }, { type: 10, content: 'Change it and upload the new version. Think the AI is wrong? Say it here, the team reads along.' }, ...(upload ? [{ type: 1, components: [upload] }] : []));
+    { type: 14, divider: true, spacing: 1 }, { type: 10, content: 'Change it and upload the new version. Think the AI is wrong? Say it here, the team reads along.' }, ...(upload ? [{ type: 1, components: [upload] }] : []),
+    { type: 14, divider: true, spacing: 1 }, strikeButton, { type: 10, content: `-# Team: a strike for a cheat or something harmful. At ${STRIKES} strikes the maker can not send plugins any more.` });
   if (st.stage === 'team') c.push(media('load-team'), { type: 10, content: steps(2) }, { type: 14, divider: true, spacing: 1 },
     { type: 10, content: `${qi(st.verdict === 'allowed' ? 'check' : 'help')} **${st.verdict === 'allowed' ? 'The AI found nothing against the rules' : 'The AI is not sure, the team looks closely'}**${st.summary ? `\n${st.summary}` : ''}${(st.reasons || []).length ? '\n' + st.reasons.map((r) => `-# ${r}`).join('\n') : ''}` },
     { type: 10, id: STATUS_TEXT, content: statusLine(statusAt(new Date())) },
@@ -809,7 +826,8 @@ function reviewPanel(st, token) {
     { type: 10, content: '-# Only the team can use these buttons.' });
   if (st.stage === 'approved') c.push(media('review'), { type: 10, content: `## ${name} is approved` }, { type: 10, content: steps(3) },
     { type: 10, content: `Approved by <@${st.by}>. The team adds it to the official plugins: then it shows up in **#plugins** and everyone can add it in Quillion.` });
-  if (st.stage === 'rejected') c.push(media('review'), { type: 10, content: `## ${name} is not approved` }, { type: 10, content: `${qi('stop')} ${st.reason || 'It does not fit the rules.'}\n-# Checked by <@${st.by}>. You can change it and upload it again.` }, ...(upload ? [{ type: 1, components: [upload] }] : []));
+  if (st.stage === 'rejected') c.push(media('review'), { type: 10, content: `## ${name} is not approved` }, { type: 10, content: `${qi('stop')} ${st.reason || 'It does not fit the rules.'}\n-# Checked by <@${st.by}>. You can change it and upload it again.` }, ...(upload ? [{ type: 1, components: [upload] }] : []),
+    { type: 14, divider: true, spacing: 1 }, strikeButton, { type: 10, content: `-# Team: a strike for a cheat or something harmful. At ${STRIKES} strikes the maker can not send plugins any more.` });
   c.push(state);
   return [{ type: 17, accent_color: st.stage === 'approved' ? COLORS.online : st.stage === 'fix' || st.stage === 'rejected' ? COLORS.offline : BRAND, components: c }];
 }
@@ -866,6 +884,7 @@ async function pluginApi(request, env, ctx) {
   let q; try { const raw = await request.text(); if (raw.length > 700000) return fail('That is too much: at most 400 KB.'); q = JSON.parse(raw); } catch { return fail('Something went wrong. Try it again.'); }
   const t = await readPluginToken(env, q.token); if (!t) return fail('This link is not valid any more. Ask for a new one in your ticket.', 403);
   if (env.TAG_LIMIT) { const { success } = await env.TAG_LIMIT.limit({ key: `plugin:${t.u}` }); if (!success) return fail('That was a bit too often. Try it again in a minute.', 429); }
+  if ((await strikes(env, { op: 'strike-count', user: t.u }).catch(() => ({ n: 0 }))).n >= STRIKES) return fail(`You can not send plugins any more: you got ${STRIKES} strikes.`, 403);
   const files = (Array.isArray(q.files) ? q.files : []).map((f) => ({ name: String(f.name || '').split(/[\\/]/).pop(), text: String(f.text || '') }));
   const total = files.reduce((n, f) => n + f.text.length, 0);
   if (!files.length || files.length > 25 || total > 420000 || files.some((f) => !/^[\w .()-]{1,80}\.(cs|xaml|json|md|txt)$/i.test(f.name))) return fail('Only plugin.json, .cs, .xaml, .md and .txt files: at most 25 files and 400 KB.');
@@ -895,8 +914,35 @@ async function pluginApi(request, env, ctx) {
   return json({ ok: true });
 }
 
+/** Give a strike: counted (once per review), the maker gets a private message, the panel says what happened. */
+async function giveStrike(i, env, r, by) {
+  let topic = i.channel && i.channel.topic; if (topic === undefined) topic = (await dapi(env, 'GET', `/channels/${i.channel_id}`).catch(() => ({}))).topic;
+  const owner = ownerOf(topic); if (!owner) return;
+  const { n, added } = await strikes(env, { op: 'strike-add', review: i.message.id, user: owner, plugin: r.name, by });
+  const banned = n >= STRIKES, left = Math.max(0, STRIKES - n);
+  const say = [{ type: 17, accent_color: COLORS.offline, components: [
+    { type: 12, items: [{ media: { url: art('review').url } }] },
+    { type: 10, content: `## Your plugin was not allowed` },
+    { type: 10, content: `${qi('stop')} **${r.name}** does not follow the rules for Quillion plugins. Cheats, going around anti-cheat or filters, and taking data from people are never allowed.` },
+    { type: 14, divider: true, spacing: 1 },
+    { type: 10, content: banned ? `**Strike ${n}/${STRIKES}.** You can not send plugins any more.` : `**Strike ${n}/${STRIKES}.** You have **${left} ${left === 1 ? 'chance' : 'chances'}** left. At ${STRIKES} strikes you can not send plugins any more.` },
+    { type: 10, content: `-# Why exactly is in your ticket <#${i.channel_id}>. Questions? Ask there.` },
+  ] }];
+  let dm = false;
+  if (added) try { const c = await dapi(env, 'POST', '/users/@me/channels', { recipient_id: owner }); await dapi(env, 'POST', `/channels/${c.id}/messages`, { flags: V2, components: say, allowed_mentions: { parse: [] } }); dm = true; } catch { /* private messages closed */ }
+  if (added && !dm) await dapi(env, 'POST', `/channels/${i.channel_id}/messages`, { allowed_mentions: { users: [owner] }, flags: V2, components: [{ type: 10, content: `<@${owner}>` }, ...say] }).catch(() => {});
+  // the panel: the strike button goes, a line says what happened
+  const comps = i.message.components, drop = (cs) => { for (let k = cs.length - 1; k >= 0; k--) { const c = cs[k]; if (c.type === 1 && (c.components || []).some((b) => b.custom_id === 'pl:strike')) cs.splice(k, 1); else if (c.components) drop(c.components); } };
+  drop(comps);
+  const box = comps.find((c) => c.type === 17) || comps[0];
+  box.components.push({ type: 10, content: added ? `${qi('stop')} **Strike ${n}/${STRIKES}** given by <@${by}>.${banned ? ' The maker can not send plugins any more.' : ''} ${dm ? 'They got a private message.' : 'Their private messages are closed, so they were told here.'}` : `-# This plugin already has its strike (${n}/${STRIKES}).` });
+  await dapi(env, 'PATCH', `/channels/${i.channel_id}/messages/${i.message.id}`, { components: comps, allowed_mentions: { parse: [] } });
+  const cfg = await channels(env.REPO);
+  if (added && cfg && cfg.channels && cfg.channels.staff) await dapi(env, 'POST', `/channels/${cfg.channels.staff}/messages`, { allowed_mentions: { parse: [] }, content: `⚠️ Plugin strike ${n}/${STRIKES} for <@${owner}> (${r.name}) by <@${by}>${banned ? ': no more plugins for them.' : '.'}` }).catch(() => {});
+}
+
 /** pl:ok and pl:no in a plugin review (team only). */
-async function pluginButtons(i, env) {
+async function pluginButtons(i, env, ctx) {
   if (!isStaff(i)) return json({ type: 4, data: { flags: 64, content: 'Only the Quillion team can approve plugins.' } });
   const r = reviewOf(i.message) || { name: 'this plugin' }, by = who(i).id;
   if (i.data.custom_id === 'pl:no') return json({ type: 9, data: { custom_id: 'pl:why', title: 'Not approved', components: [{ type: 1, components: [{ type: 4, custom_id: 'why', label: 'Why not? (the maker sees this)', style: 2, max_length: 500, required: true, placeholder: 'It reads files it does not need. Remove that part and upload it again.' }] }] } });
@@ -905,6 +951,10 @@ async function pluginButtons(i, env) {
     let topic = i.channel && i.channel.topic; if (topic === undefined) topic = (await dapi(env, 'GET', `/channels/${i.channel_id}`).catch(() => ({}))).topic;
     const owner = ownerOf(topic), token = owner ? await pluginToken(env, i.channel_id, owner) : null;
     return json({ type: 7, data: { flags: V2, components: reviewPanel({ name: r.name, stage: 'rejected', reason: why.replace(/@(everyone|here)/gi, '$1'), by }, token), allowed_mentions: { parse: [] } } });
+  }
+  if (i.data.custom_id === 'pl:strike') {
+    ctx.waitUntil(giveStrike(i, env, r, by).catch((e) => console.log(`strike: ${e.message}`)));
+    return json({ type: 6 }); // the panel changes in a moment
   }
   if (i.data.custom_id === 'pl:ok') return json({ type: 7, data: { flags: V2, components: reviewPanel({ name: r.name, stage: 'approved', by }), allowed_mentions: { users: [] } } });
   return json({ type: 4, data: { flags: 64, content: 'Unknown button.' } });
