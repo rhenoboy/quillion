@@ -326,7 +326,7 @@ async function tickets(i, ctx, env) {
   const kind = id.split(':')[2];
   // 1. a kind button in #tickets -> the form
   if (id.startsWith('tk:open:') && KINDS[kind]) {
-    if (kind === 'plugin' && (await strikes(env, { op: 'strike-count', user: who(i).id }).catch(() => ({ n: 0 }))).n >= STRIKES)
+    if (kind === 'plugin' && !isStaff(i) && (await strikes(env, { op: 'strike-count', user: who(i).id }).catch(() => ({ n: 0 }))).n >= STRIKES)
       return json({ type: 4, data: { flags: 64, content: `You can not send plugins any more: you got ${STRIKES} strikes for plugins that were not allowed.` } });
     const k = KINDS[kind];
     const input = (custom_id, label, style, max_length, placeholder, required) => ({ type: 1, components: [{ type: 4, custom_id, label, style, max_length, placeholder, required }] });
@@ -802,6 +802,9 @@ async function statusJob(env) {
 // ------------------------------------------------------------ plugin reviews: a ticket, an upload page, the AI, then the team
 let ORIGIN = ''; // the address of this Worker, for the upload link
 const STRIKES = 3; // this many not-allowed plugins and someone may not send plugins any more
+/** What a strike costs: hours invisible (sees no channel) and hours muted. The team is never punished. */
+const STRIKE_COST = { 1: { hide: 1, mute: 0 }, 2: { hide: 1, mute: 2 }, 3: { hide: 12, mute: 24 } };
+const hours = (h) => `${h} ${h === 1 ? 'hour' : 'hours'}`;
 async function strikes(env, body) {
   if (!env.CLICKS) return { n: 0, added: false };
   return (await env.CLICKS.get(env.CLICKS.idFromName('strikes')).fetch('https://strikes/', { method: 'POST', body: JSON.stringify(body) })).json();
@@ -918,14 +921,30 @@ async function pluginApi(request, env, ctx) {
 async function giveStrike(i, env, r, by) {
   let topic = i.channel && i.channel.topic; if (topic === undefined) topic = (await dapi(env, 'GET', `/channels/${i.channel_id}`).catch(() => ({}))).topic;
   const owner = ownerOf(topic); if (!owner) return;
-  const { n, added } = await strikes(env, { op: 'strike-add', review: i.message.id, user: owner, plugin: r.name, by });
-  const banned = n >= STRIKES, left = Math.max(0, STRIKES - n);
+  const g = i.guild_id, [guild, member] = await Promise.all([dapi(env, 'GET', `/guilds/${g}`), dapi(env, 'GET', `/guilds/${g}/members/${owner}`).catch(() => null)]);
+  const team = !member || isTeam(guild, member); // the team (and someone who left) gets no punishment and no plugin ban
+  // a team member's strike is only shown (a test), never kept
+  const { n, added } = team ? { n: (await strikes(env, { op: 'strike-count', user: owner })).n + 1, added: true } : await strikes(env, { op: 'strike-add', review: i.message.id, user: owner, plugin: r.name, by });
+  const banned = n >= STRIKES && !team, left = Math.max(0, STRIKES - n), cost = STRIKE_COST[Math.min(n, 3)];
+  const now = Math.floor(Date.now() / 1000), back = now + cost.hide * 3600, talk = now + cost.mute * 3600;
+  let punished = '';
+  if (added && !team) {
+    if (cost.mute) await dapi(env, 'PATCH', `/guilds/${g}/members/${owner}`, { communication_disabled_until: new Date(talk * 1000).toISOString() }, `Plugin strike ${n}/${STRIKES}`).catch(() => {});
+    if (cost.hide) {
+      const role = await hiddenRole(env, g, guild, QUARANTINE);
+      await dapi(env, 'PUT', `/guilds/${g}/members/${owner}/roles/${role}`, null, `Plugin strike ${n}/${STRIKES}`).catch(() => {});
+      const cfg0 = await channels(env.REPO); // the security log holds the end time: releaseQuarantine gives the access back by itself
+      if (cfg0 && cfg0.channels) await secLog(env, cfg0, { content: `🧩 **Plugin strike ${n}/${STRIKES}:** <@${owner}> is invisible for ${hours(cost.hide)}${cost.mute ? ` and muted for ${hours(cost.mute)}` : ''}, back <t:${back}:R>.\n-# release:${back} uid:${owner}`, components: [row(btn(`ap:do:show:${owner}`, 'Let them back now', 3, '👀'))] }).catch(() => {});
+    }
+    punished = [cost.hide && `You are **invisible** in the server for **${hours(cost.hide)}**: you see no channel until <t:${back}:t> (<t:${back}:R>).`, cost.mute && `You are **muted** for **${hours(cost.mute)}**: you can not talk until <t:${talk}:t> (<t:${talk}:R>).`].filter(Boolean).join('\n');
+  }
   const say = [{ type: 17, accent_color: COLORS.offline, components: [
     { type: 12, items: [{ media: { url: art('review').url } }] },
     { type: 10, content: `## Your plugin was not allowed` },
     { type: 10, content: `${qi('stop')} **${r.name}** does not follow the rules for Quillion plugins. Cheats, going around anti-cheat or filters, and taking data from people are never allowed.` },
     { type: 14, divider: true, spacing: 1 },
-    { type: 10, content: banned ? `**Strike ${n}/${STRIKES}.** You can not send plugins any more.` : `**Strike ${n}/${STRIKES}.** You have **${left} ${left === 1 ? 'chance' : 'chances'}** left. At ${STRIKES} strikes you can not send plugins any more.` },
+    { type: 10, content: banned ? `**Strike ${n}/${STRIKES}.** You knew this was not allowed. You can not send plugins any more.` : team ? `**Strike ${n}/${STRIKES}.** You are in the team, so there is no punishment (this is how a member would see it).` : `**Strike ${n}/${STRIKES}.** You have **${left} ${left === 1 ? 'chance' : 'chances'}** left. At ${STRIKES} strikes you can not send plugins any more.` },
+    ...(punished ? [{ type: 10, content: `${qi('stop')} ${punished.split('\n').join(`\n${qi('stop')} `)}` }] : []),
     { type: 10, content: `-# Why exactly is in your ticket <#${i.channel_id}>. Questions? Ask there.` },
   ] }];
   let dm = false;
@@ -935,7 +954,7 @@ async function giveStrike(i, env, r, by) {
   const comps = i.message.components, drop = (cs) => { for (let k = cs.length - 1; k >= 0; k--) { const c = cs[k]; if (c.type === 1 && (c.components || []).some((b) => b.custom_id === 'pl:strike')) cs.splice(k, 1); else if (c.components) drop(c.components); } };
   drop(comps);
   const box = comps.find((c) => c.type === 17) || comps[0];
-  box.components.push({ type: 10, content: added ? `${qi('stop')} **Strike ${n}/${STRIKES}** given by <@${by}>.${banned ? ' The maker can not send plugins any more.' : ''} ${dm ? 'They got a private message.' : 'Their private messages are closed, so they were told here.'}` : `-# This plugin already has its strike (${n}/${STRIKES}).` });
+  box.components.push({ type: 10, content: added ? `${qi('stop')} **Strike ${n}/${STRIKES}** given by <@${by}>.${team ? ' Team member: no punishment.' : ` Invisible ${hours(cost.hide)}${cost.mute ? `, muted ${hours(cost.mute)}` : ''}.`}${banned ? ' The maker can not send plugins any more.' : ''} ${dm ? 'They got a private message.' : 'Their private messages are closed, so they were told here.'}` : `-# This plugin already has its strike (${n}/${STRIKES}).` });
   await dapi(env, 'PATCH', `/channels/${i.channel_id}/messages/${i.message.id}`, { components: comps, allowed_mentions: { parse: [] } });
   const cfg = await channels(env.REPO);
   if (added && cfg && cfg.channels && cfg.channels.staff) await dapi(env, 'POST', `/channels/${cfg.channels.staff}/messages`, { allowed_mentions: { parse: [] }, content: `⚠️ Plugin strike ${n}/${STRIKES} for <@${owner}> (${r.name}) by <@${by}>${banned ? ': no more plugins for them.' : '.'}` }).catch(() => {});
