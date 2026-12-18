@@ -272,6 +272,24 @@ namespace Pulse
             if (curGame == null) return false; if (selfTest) return curGame.Foreground;
             try { uint pid; Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out pid); return pid == (uint)curGame.Pid; } catch { return false; }
         }
+        internal GameInfo PlugGameInfo { get { return curGame; } } // for official plugins
+        // the music state, for the Lyrics plugin
+        internal bool LyrSes { get { return musicSes != null; } }
+        internal bool LyrPlaying { get { return musicPlaying; } }
+        internal string LyrTrackKey { get { return musicTrackKey; } }
+        internal string LyrTitle { get { return musicNowTitle; } }
+        internal string LyrArtist { get { return musicNowArtist; } }
+        internal bool LyrHelperOk { get { return musicHelperOk; } }
+        internal bool LyrTitleSongKnown { get { return musicTitleSong != null; } }
+        internal double LyrLen { get { return musicLen; } }
+        internal double LyrTitleLen { get { return musicTitleLen; } }
+        internal DateTime LyrTitleStart { get { return musicTitleStart; } }
+        internal bool LyrTitleStartKnown { get { return musicTitleStartKnown; } }
+        internal double LyrTitlePos() { return MusicTitlePos(); }
+        internal double LyrPosBase { get { return musicPosBase; } }
+        internal DateTime LyrPosTime { get { return musicPosTime; } }
+        internal void LyrAskTime() { MusicAsk("time", 0); }
+        internal void PlugMusicTick() { foreach (var p in plugs.Values.ToList()) { var x = p; PlugSafe(x, () => x.MusicTick()); } }
         internal string PlugDataDir { get { return logDir; } }
         internal void PlugFrameGen() { FrameGenSoon(null); }
         internal void PlugBusy(int c) { SetBusy(c); }

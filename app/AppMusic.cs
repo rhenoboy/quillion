@@ -29,6 +29,7 @@ namespace Pulse
         int musicTick;
         string musicTrackKey = "";
         double musicLen;
+        double musicPosBase; DateTime musicPosTime = DateTime.MinValue; // the exact song time, see MusicReadSession
 
         // ------------------------------------------------------------ wiring
         void WireMusic()
@@ -274,7 +275,7 @@ namespace Pulse
             if (musicSes == null && musicRunning) MusicFromTitle(); else if (musicSes != null) musicTitleSong = null;
             MusicSaveSpotifyRam(false);
             MusicPushOverlay();
-            LyricsTick();
+            PlugMusicTick();
 
             bool chip = (musicSes != null || musicTitleSong != null) && Settings.Get("musicMini") != "0";
             E<FrameworkElement>("MiniPlayer").Visibility = chip ? Visibility.Visible : Visibility.Collapsed;

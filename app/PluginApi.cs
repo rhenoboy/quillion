@@ -40,6 +40,8 @@ namespace Quillion
         public virtual void Closing() { }
         /// Its switches. They show on its pages with Q.TweakList, and "Apply all" also uses the recommended ones.
         public virtual IEnumerable<PluginTweak> Tweaks() { return new PluginTweak[0]; }
+        /// About once a second while Quillion follows the music (Spotify).
+        public virtual void MusicTick() { }
         /// Checks for --profiletest: call ok(what, worked) for each check.
         public virtual void Test(Action<string, bool> ok) { }
     }

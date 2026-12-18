@@ -37,7 +37,7 @@ namespace Pulse
         const string AppName = "Quillion";
         const string Version = "3.5.0";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        static readonly List<string> Pages = new List<string> { "Dashboard", "Game", "Overlay", "Crosshair", "Colors", "Lyrics", "Plugins", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
+        static readonly List<string> Pages = new List<string> { "Dashboard", "Game", "Overlay", "Crosshair", "Plugins", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
 
         // game overlay
         OverlayWindow overlay;
@@ -445,7 +445,6 @@ namespace Pulse
             WireMotion();
             WireBudget();
             WireWallpaper();
-            WireLyrics();
             var ovAvatar = E<ToggleButton>("OvAvatar");
             ovAvatar.IsChecked = Settings.Get("ovAvatar") == "1";
             ovAvatar.Click += (s, e) =>
@@ -469,7 +468,6 @@ namespace Pulse
             {
                 PfFlush(); // what you typed just before closing
                 PlugClose(); // plugins undo what must not stay on
-                ScreenColor.Stop(); // normal colours again (Windows would do it too)
                 if (liveTimer != null) liveTimer.Stop();
                 if (autoRamTimer != null) autoRamTimer.Stop();
                 if (ovTimer != null) ovTimer.Stop();
@@ -481,7 +479,6 @@ namespace Pulse
                 OvPartsClose();
                 try { UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(win).Handle, HotkeyId); } catch { }
                 try { UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(win).Handle, HotkeyId + 1); } catch { }
-                try { UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(win).Handle, HotkeyId + 2); LyricsHide(); } catch { }
                 if (crosshair != null) crosshair.Close();
                 ChatHotkey(false); ChatPopClose(); ChatNewsClose(); if (chat != null) chat.Stop();
                 if (resBoosted || Settings.Get("resActive") == "1") { Screen.Restore(); Settings.Set("resActive", null); }
@@ -493,17 +490,13 @@ namespace Pulse
                 if (!RegisterHotKey(h, HotkeyId, 0x0002 | 0x0004 | 0x4000, 0x46)) Log("Hotkey Ctrl+Shift+F is already used by another app.", "warn");
                 // Ctrl + Shift + X: crosshair
                 if (!RegisterHotKey(h, HotkeyId + 1, 0x0002 | 0x0004 | 0x4000, 0x58)) Log("Hotkey Ctrl+Shift+X is already used by another app.", "warn");
-                if (!RegisterHotKey(h, HotkeyId + 2, 0x0002 | 0x0004 | 0x4000, 0x4C)) Log("Hotkey Ctrl+Shift+L is already used by another app.", "warn");
-                if (!selfTest && !RegisterHotKey(h, HotkeyId + 4, 0x0002 | 0x0004 | 0x4000, 0x4B)) Log("Hotkey Ctrl+Shift+K (Game colors) is already used by another app.", "warn");
                 // a second start of Quillion asks this window to come forward (also when this one runs as admin)
                 try { ChangeWindowMessageFilterEx(h, ShowMeMsg, 1 /*MSGFLT_ALLOW*/, IntPtr.Zero); ChangeWindowMessageFilterEx(h, ExitMsg, 1, IntPtr.Zero); } catch { }
                 System.Windows.Interop.HwndSource.FromHwnd(h).AddHook((IntPtr hwnd, int msg, IntPtr wp, IntPtr lp, ref bool handled) =>
                 {
                     if (msg == 0x0312 && wp.ToInt32() == HotkeyId) { SetOverlay(overlay == null || !overlay.IsVisible); handled = true; }
                     if (msg == 0x0312 && wp.ToInt32() == HotkeyId + 1) { CrosshairHotkey(); handled = true; }
-                    if (msg == 0x0312 && wp.ToInt32() == HotkeyId + 2) { LyricsHotkey(); handled = true; }
                     if (msg == 0x0312 && wp.ToInt32() == HotkeyId + 3) { ChatPopToggle(); handled = true; }
-                    if (msg == 0x0312 && wp.ToInt32() == HotkeyId + 4) { ColHotkey(); handled = true; }
                     Action plugKey; if (msg == 0x0312 && plugKeys.TryGetValue(wp.ToInt32(), out plugKey)) { try { plugKey(); } catch (Exception ex) { Log("A plugin hotkey had a problem: " + ex.Message, "warn"); } handled = true; }
                     if (msg == ExitMsg && msg != 0) { handled = true; win.Dispatcher.BeginInvoke(new Action(() => win.Close())); }
                     if (msg == ShowMeMsg && msg != 0)
@@ -579,7 +572,6 @@ namespace Pulse
             if (curPage == "Team" && name != "Team") TeamLeave();
             if (curPage == "Profile" && name != "Profile") ProfileLeave();
             if (curPage == "Dashboard" && name != "Dashboard") HomeLeave();
-            if (curPage == "Colors" && name != "Colors") GameColorsLeave();
             if (curPage == "Plugins" && name != "Plugins") PluginsLeave();
             PlugLeave(curPage, name);
             bool leftChat = curPage == "Chat" && name != "Chat";
@@ -595,7 +587,6 @@ namespace Pulse
             if (name == "Settings") BuildSettingsLists();
             if (name == "Team") ShowTeam();
             if (name == "Profile") { ShowProfile(); TagSoon(); }
-            if (name == "Colors") ShowGameColors();
             if (name == "Plugins") ShowPlugins();
             PlugShow(name);
             if (name == "Chat") ShowChat();
@@ -676,7 +667,6 @@ namespace Pulse
             if (Settings.Get("overlay") == "1" && !selfTest) SetOverlay(true);
             if (!selfTest) OvPartsUpdate();
             StartGameWatcher();
-            StartGameColors();
             StartLaptopKeeper();
             StartPlugins();
             PlugFileType();

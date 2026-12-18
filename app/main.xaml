@@ -691,8 +691,6 @@
                   <RadioButton x:Name="NavGame" GroupName="pages"/>
                   <RadioButton x:Name="NavOverlay" GroupName="pages"/>
                   <RadioButton x:Name="NavCrosshair" GroupName="pages"/>
-                  <RadioButton x:Name="NavLyrics" GroupName="pages"/>
-                  <RadioButton x:Name="NavColors" GroupName="pages"/>
                   <RadioButton x:Name="NavPlugins" GroupName="pages"/>
                   <RadioButton x:Name="NavMusic" GroupName="pages"/>
                   <RadioButton x:Name="NavDiscord" GroupName="pages"/>
@@ -1225,83 +1223,6 @@
               </StackPanel>
             </ScrollViewer>
 
-            <ScrollViewer x:Name="PageLyrics" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-              <StackPanel Margin="36,0,36,28">
-                <TextBlock Text="Lyrics" Style="{StaticResource H1}"/>
-                <TextBlock Text="The words of your Spotify song on top of your game, line by line with the music. Your clicks go straight to the game." Style="{StaticResource Sub}" Margin="0,4,0,22" TextWrapping="Wrap"/>
-
-                <Border Style="{StaticResource Hero}" Margin="0,0,0,16">
-                  <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <Border Width="104" Height="104" CornerRadius="16" Background="#FF1B1E26" BorderBrush="{DynamicResource AccentLine}" BorderThickness="1" VerticalAlignment="Center">
-                      <TextBlock Text="&#xE720;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="44" Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <StackPanel Grid.Column="1" Margin="28,0,16,0" VerticalAlignment="Center">
-                      <TextBlock x:Name="LyricsTitle" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource HeroText}" FontFamily="{DynamicResource HeadFont}"/>
-                      <TextBlock x:Name="LyricsState" Foreground="{DynamicResource AccentText}" Margin="0,4,0,12" TextTrimming="CharacterEllipsis"/>
-                      <StackPanel Orientation="Horizontal">
-                        <Border Background="{DynamicResource AccentSoft}" CornerRadius="{DynamicResource RSmall}" Padding="10,4">
-                          <TextBlock Text="Ctrl + Shift + L" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}" FontSize="12"/>
-                        </Border>
-                        <TextBlock Text="shows or hides them, even in a game" Foreground="{DynamicResource HeroSub}" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="12.5"/>
-                      </StackPanel>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
-                      <ToggleButton x:Name="LyricsToggle" Style="{StaticResource Switch}" HorizontalAlignment="Center">
-                        <ToggleButton.LayoutTransform><ScaleTransform ScaleX="1.4" ScaleY="1.4"/></ToggleButton.LayoutTransform>
-                      </ToggleButton>
-                      <TextBlock Text="Show lyrics" Foreground="{DynamicResource HeroSub}" FontSize="12" HorizontalAlignment="Center" Margin="0,8,0,0"/>
-                    </StackPanel>
-                  </Grid>
-                </Border>
-
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
-                  <StackPanel>
-                    <TextBlock Text="Place" Style="{StaticResource CardTitle}"/>
-                    <TextBlock Text="Pick a spot, or drag the words anywhere on your screen. While dragging, the mouse wheel changes the size." Style="{StaticResource Small}" Margin="0,2,0,12" TextWrapping="Wrap"/>
-                    <WrapPanel>
-                      <Button x:Name="Lyrics_top" Style="{StaticResource Ghost}" Content="Top" Padding="16,7" Margin="0,0,8,0"/>
-                      <Button x:Name="Lyrics_middle" Style="{StaticResource Ghost}" Content="Under the middle" Padding="16,7" Margin="0,0,8,0"/>
-                      <Button x:Name="Lyrics_bottom" Style="{StaticResource Ghost}" Content="Bottom" Padding="16,7" Margin="0,0,8,0"/>
-                      <Button x:Name="Lyrics_own" Style="{StaticResource Ghost}" Content="Drag it yourself" Padding="16,7"/>
-                    </WrapPanel>
-                  </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
-                  <StackPanel>
-                    <TextBlock Text="Look" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
-                    <Grid>
-                      <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="82"/></Grid.ColumnDefinitions>
-                      <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="34"/><RowDefinition Height="34"/></Grid.RowDefinitions>
-                      <TextBlock Text="Text size" VerticalAlignment="Center"/>
-                      <Slider Grid.Column="1" x:Name="LyricsSize" Style="{StaticResource Slim}" Minimum="14" Maximum="72"/>
-                      <TextBlock Grid.Column="2" x:Name="LyricsSizeVal" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-                      <TextBlock Grid.Row="1" Text="Background" VerticalAlignment="Center" ToolTip="0% = see-through, only the words"/>
-                      <Slider Grid.Row="1" Grid.Column="1" x:Name="LyricsBack" Style="{StaticResource Slim}" Minimum="0" Maximum="100"/>
-                      <TextBlock Grid.Row="1" Grid.Column="2" x:Name="LyricsBackVal" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-                      <TextBlock Grid.Row="2" Text="Timing" VerticalAlignment="Center"/>
-                      <Slider Grid.Row="2" Grid.Column="1" x:Name="LyricsShift" Style="{StaticResource Slim}" Minimum="-30" Maximum="30"/>
-                      <TextBlock Grid.Row="2" Grid.Column="2" x:Name="LyricsShiftVal" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-                    </Grid>
-                    <Grid Margin="170,0,82,0">
-                      <TextBlock Text="◀ words come later" Style="{StaticResource Small}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                      <TextBlock Text="words come earlier ▶" Style="{StaticResource Small}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                      <Button x:Name="BtnLyricsTiming" Style="{StaticResource Ghost}" Content="Reset timing" Padding="12,4" HorizontalAlignment="Center"/>
-                    </Grid>
-                  </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource Card}" Padding="18,14">
-                  <StackPanel>
-                    <TextBlock Text="Good to know" Style="{StaticResource CardTitle}"/>
-                    <TextBlock Style="{StaticResource Small}" Margin="0,6,0,0" TextWrapping="Wrap" Text="- Use windowed or borderless fullscreen. In old-style exclusive fullscreen Windows hides every overlay."/>
-                    <TextBlock Style="{StaticResource Small}" Margin="0,4,0,0" TextWrapping="Wrap" Text="- Not every song has timed lyrics. Quillion tells you above when it can't find them."/>
-                    <TextBlock Style="{StaticResource Small}" Margin="0,4,0,0" TextWrapping="Wrap" Text="- Lyrics come from LRCLIB, a free and open database. Only the artist and song name are sent, and only while this is on."/>
-                  </StackPanel>
-                </Border>
-              </StackPanel>
-            </ScrollViewer>
 
             <ScrollViewer x:Name="PageCrosshair" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">
@@ -1844,13 +1765,6 @@
 
 
 
-            <ScrollViewer x:Name="PageColors" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-              <StackPanel Margin="36,0,36,28">
-                <TextBlock Text="Game colors" Style="{StaticResource H1}"/>
-                <TextBlock Text="More colour in grey games. Windows lays a colour filter over your screen: nothing inside the game is touched." Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,22"/>
-                <StackPanel x:Name="ColBody"/>
-              </StackPanel>
-            </ScrollViewer>
 
             <ScrollViewer x:Name="PageProfile" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">

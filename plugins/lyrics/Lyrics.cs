@@ -20,8 +20,11 @@ using System.Windows.Input;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Threading;
+using Pulse;
+using Quillion;
+using Quillion.Kit;
 
-namespace Pulse
+namespace QuillionLyrics
 {
     struct LyricLine { public double At; public string Text; }
 
@@ -222,7 +225,7 @@ namespace Pulse
         }
     }
 
-    public partial class PulseApp
+    public partial class LyricsPlugin : KitPlugin
     {
         LyricsWindow lyricsWin;
         List<LyricLine> lyrics;
@@ -233,7 +236,6 @@ namespace Pulse
         DispatcherTimer lyricsNoteTimer;
         DateTime lyricsSync = DateTime.MinValue;
         bool lyricsSyncPlaying;
-        double musicPosBase; DateTime musicPosTime = DateTime.MinValue; // the exact song time, see MusicReadSession
 
         bool LyricsOn { get { return S("lyrics", "0") == "1"; } }
 
@@ -282,7 +284,7 @@ namespace Pulse
             else if (lyricsWin != null)
             {
                 lyricsWin.Edit(false); lyricsAt = -2;
-                if (lyrics == null || !LyricsOn || !musicPlaying) LyricsHide();
+                if (lyrics == null || !LyricsOn || !A.LyrPlaying) LyricsHide();
             }
             LyricsSpots();
         }
@@ -330,27 +332,27 @@ namespace Pulse
 
         double SongTime()
         {
-            if (musicSes == null) return musicTitleStartKnown ? MusicTitlePos() : -1;
-            if (musicPosTime == DateTime.MinValue) return -1;
-            return musicPosBase + (musicPlaying ? (DateTime.Now - musicPosTime).TotalSeconds : 0);
+            if (!A.LyrSes) return A.LyrTitleStartKnown ? A.LyrTitlePos() : -1;
+            if (A.LyrPosTime == DateTime.MinValue) return -1;
+            return A.LyrPosBase + (A.LyrPlaying ? (DateTime.Now - A.LyrPosTime).TotalSeconds : 0);
         }
 
         /// Called every second by the music timer: looks up the words when the song changes.
         void LyricsTick()
         {
             if (selfTest || !LyricsOn) return;
-            bool playing = musicPlaying && musicTrackKey != "" && !string.IsNullOrEmpty(musicNowTitle);
+            bool playing = A.LyrPlaying && A.LyrTrackKey != "" && !string.IsNullOrEmpty(A.LyrTitle);
             // running as another account: ask Spotify for the exact time again now and then, and right after play
             // or pause - you may have skipped through the song in Spotify itself
-            if (musicSes == null && musicHelperOk && musicTitleSong != null && lyrics != null && playing &&
-                (!lyricsSyncPlaying || (DateTime.Now - lyricsSync).TotalSeconds > 8)) { lyricsSync = DateTime.Now; MusicAsk("time", 0); }
+            if (!A.LyrSes && A.LyrHelperOk && A.LyrTitleSongKnown && lyrics != null && playing &&
+                (!lyricsSyncPlaying || (DateTime.Now - lyricsSync).TotalSeconds > 8)) { lyricsSync = DateTime.Now; A.LyrAskTime(); }
             lyricsSyncPlaying = playing;
             if (!playing) { if (lyricsWin != null && lyricsWin.IsVisible) LyricsHide(); return; }
-            if (musicTrackKey != lyricsKey)
+            if (A.LyrTrackKey != lyricsKey)
             {
-                double len = musicSes != null ? musicLen : musicTitleLen;
-                if (len <= 0 && (musicSes != null || (DateTime.Now - musicTitleStart).TotalSeconds < 4)) return; // the length arrives in a moment
-                string key = lyricsKey = musicTrackKey, title = musicNowTitle, artist = musicNowArtist ?? "";
+                double len = A.LyrSes ? A.LyrLen : A.LyrTitleLen;
+                if (len <= 0 && (A.LyrSes || (DateTime.Now - A.LyrTitleStart).TotalSeconds < 4)) return; // the length arrives in a moment
+                string key = lyricsKey = A.LyrTrackKey, title = A.LyrTitle, artist = A.LyrArtist ?? "";
                 int nr = ++lyricsNr;
                 lyrics = null; LyricsHide(); lyricsSync = DateTime.Now.AddSeconds(-6); // check the time again 2 seconds into the song
                 if (string.Equals(artist, "Spotify", StringComparison.OrdinalIgnoreCase)) { lyricsNote = "Waiting for the next song."; LyricsUi(); return; }
@@ -363,7 +365,7 @@ namespace Pulse
                     try { found = Lyrics.Find(title, artist, "", len); } catch { failed = true; }
                     win.Dispatcher.BeginInvoke(new Action(() =>
                     {
-                        if (nr != lyricsNr || key != musicTrackKey) return;
+                        if (nr != lyricsNr || key != A.LyrTrackKey) return;
                         if (!failed) { if (lyricsCache.Count > 40) lyricsCache.Clear(); lyricsCache[key] = found; }
                         LyricsFound(found, failed, title);
                     }));
@@ -400,7 +402,7 @@ namespace Pulse
 
         void LyricsStep()
         {
-            if (lyrics == null || !musicPlaying || musicTrackKey != lyricsKey) { LyricsHide(); return; }
+            if (lyrics == null || !A.LyrPlaying || A.LyrTrackKey != lyricsKey) { LyricsHide(); return; }
             double t = SongTime();
             if (t < 0) return; // Quillion opened halfway the song and does not know the time yet
             t += SD("lyricsTiming", 0) / 10 + 0.6; // just before it is sung, so you can read along

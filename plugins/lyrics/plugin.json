@@ -1,0 +1,21 @@
+{
+  "id": "lyrics",
+  "name": "Lyrics",
+  "version": "1.0.0",
+  "about": "The words of your Spotify song on top of your game, line by line.",
+  "by": "Quillion team",
+  "group": "Gaming",
+  "class": "QuillionLyrics.LyricsPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "wasBuiltIn": true,
+  "pages": [
+    {
+      "id": "Lyrics",
+      "tab": "Lyrics",
+      "icon": "\ue720",
+      "title": "Lyrics",
+      "sub": "The words of your Spotify song on top of your game, line by line with the music. Your clicks go straight to the game."
+    }
+  ]
+}

@@ -14,8 +14,11 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using Pulse;
+using Quillion;
+using Quillion.Kit;
 
-namespace Pulse
+namespace QuillionColors
 {
     /// One look: colour (saturation), contrast, brightness and warmth.
     class ColLook
@@ -81,7 +84,7 @@ namespace Pulse
         public static void Stop() { try { Set(null); if (ready && !Test) MagUninitialize(); } catch { } ready = false; }
     }
 
-    public partial class PulseApp
+    public partial class ColorsPlugin : KitPlugin
     {
         // name, colour, contrast, brightness, warmth
         static readonly string[][] ColPresets =
@@ -132,6 +135,7 @@ namespace Pulse
         bool ColGameInFront()
         {
             if (selfTest) return curGame.Foreground;
+            if (curGame == null) return false;
             try { uint pid; Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out pid); return pid == (uint)curGame.Pid; } catch { return false; }
         }
 
@@ -144,7 +148,7 @@ namespace Pulse
         // ------------------------------------------------------------ the page
         void ShowGameColors()
         {
-            var to = E<StackPanel>("ColBody"); to.Children.Clear(); colSliders.Clear();
+            var to = body; to.Children.Clear(); colSliders.Clear();
 
             // a picture that shows what changes: the normal colours on the left, yours on the right
             if (colBase == null) ColDrawScene();
@@ -272,7 +276,7 @@ namespace Pulse
             colBase = new byte[colW * colH * 4]; rtb.CopyPixels(colBase, colW * 4, 0);
         }
 
-        void GameColorsLeave() { colPreview = null; colGamesBox = null; colState = null; colSliders.Clear(); E<StackPanel>("ColBody").Children.Clear(); }
+        void GameColorsLeave() { colPreview = null; colGamesBox = null; colState = null; colSliders.Clear(); body.Children.Clear(); }
 
         // ------------------------------------------------------------ --selftest part
         void GameColorsTest(Action<string, bool> ok)

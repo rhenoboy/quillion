@@ -45,6 +45,25 @@ namespace Quillion.Kit
         protected void Shot(string name) { Q.Shot(name); }
         protected static void DoEvents() { Q.DoEvents(); }
         protected void Open(string pageId) { Q.Open(pageId); }
+        protected static string S(string key, string def) { string v = Q.Get(key); return string.IsNullOrEmpty(v) ? def : v; }
+        protected static System.Collections.Generic.IEnumerable<DependencyObject> Below(DependencyObject o)
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) { var c = VisualTreeHelper.GetChild(o, i); yield return c; foreach (var d in Below(c)) yield return d; }
+        }
+        protected static double SD(string key, double def) { double d; return double.TryParse(Q.Get(key), System.Globalization.NumberStyles.Float, Inv, out d) ? d : def; }
+        protected void InitSlider(string name, string valName, string key, double def, string unit, Action changed)
+        {
+            var sl = E<Slider>(name); var val = E<TextBlock>(valName);
+            sl.Value = SD(key, def); val.Text = ((int)sl.Value).ToString(Inv) + unit;
+            sl.ValueChanged += (s, e) => { Q.SetMem(key, ((int)sl.Value).ToString(Inv)); val.Text = ((int)sl.Value).ToString(Inv) + unit; if (changed != null) changed(); };
+            sl.PreviewMouseUp += (s, e) => Q.Set(key, Q.Get(key)); sl.LostMouseCapture += (s, e) => Q.Set(key, Q.Get(key));
+        }
+        protected void InitToggle(string name, string key, bool def, Action changed)
+        {
+            var t = E<System.Windows.Controls.Primitives.ToggleButton>(name);
+            t.IsChecked = S(key, def ? "1" : "0") == "1";
+            t.Click += (s, e) => { Q.Set(key, t.IsChecked == true ? "1" : "0"); if (changed != null) changed(); };
+        }
         protected string logDir { get { return Q.DataDir; } }
         /// For tests: wait while the window keeps drawing.
         protected static void wait(double seconds) { var sw = System.Diagnostics.Stopwatch.StartNew(); while (sw.Elapsed.TotalSeconds < seconds) { Q.DoEvents(); System.Threading.Thread.Sleep(15); } }

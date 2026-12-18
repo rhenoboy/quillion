@@ -1,0 +1,21 @@
+{
+  "id": "colors",
+  "name": "Game colors",
+  "version": "1.0.0",
+  "about": "More colour in grey games, per game, with Ctrl+Shift+K to pause.",
+  "by": "Quillion team",
+  "group": "Gaming",
+  "class": "QuillionColors.ColorsPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "wasBuiltIn": true,
+  "pages": [
+    {
+      "id": "Colors",
+      "tab": "Game colors",
+      "icon": "\ue790",
+      "title": "Game colors",
+      "sub": "More colour in grey games. Windows lays a colour filter over your screen: nothing inside the game is touched."
+    }
+  ]
+}
