@@ -359,26 +359,29 @@ function draw() {
   if (page === 'log') fill('s-log', S.log.map(log), 'Nothing yet');
 }
 // ---------- tickets: read, answer and close them here, and handle plugin reviews
-let tkId = null, tk = null;
+let tkId = null, tk = null; const drafts = {}; // drafts: what you typed stays when the page refreshes
 const who = (id) => S.people.find((p) => p.id === id) || { name: 'Someone who left', face: 'https://cdn.discordapp.com/embed/avatars/0.png' };
 const STAGE = { upload: 'Waiting for the files', ai: 'The AI is checking', fix: 'Not allowed by the AI', team: 'Waiting for the team', approved: 'Approved and public', meh: 'Not really useful', rejected: 'Not approved' };
 function tickets() {
   const list = S.tickets || [];
   if (tkId && !list.some((t) => t.id === tkId)) { tkId = null; tk = null; }
   if (!tkId && list.length) { openTicket(list[0].id); return; }
+  const cur = list.find((t) => t.id === tkId); if (tk && cur && cur.last > (tk.last || 0)) { tk.last = cur.last; reload(tkId); } // someone wrote: get the new messages
   $('#tl').replaceChildren(...(list.length ? list.map((t) => { const p = who(t.owner); return el('button', { class: 'tk', type: 'button', ...(t.id === tkId ? { 'aria-current': 'true' } : {}), onclick: () => openTicket(t.id) },
     el('img', { src: p.face, alt: '' }), el('div', {}, el('strong', {}, `${t.emoji} ${t.kind}`), el('small', {}, `${p.name} · ${ago(t.last)}`))); }) : [el('p', { class: 'none' }, 'No open tickets. Nice!')]));
   talk();
 }
+async function reload(id) { try { const t = (await call({ op: 'ticket', id })).ticket; if (tkId === id && tk) { t.last = tk.last; tk = t; talk(); } } catch { /* the next refresh will do */ } }
 async function openTicket(id) {
   tkId = id; tk = null; tickets();
-  try { const t = (await call({ op: 'ticket', id })).ticket; if (tkId === id) { tk = t; talk(); } } catch (e) { toast('That did not work', e.message, true); }
+  try { const t = (await call({ op: 'ticket', id })).ticket; if (tkId === id) { t.last = Math.max(0, ...t.messages.map((m) => m.at)); tk = t; talk(); } } catch (e) { toast('That did not work', e.message, true); }
 }
-async function ticketAct(name, v, b) { if (await act(name, { id: tkId, ...v }, b)) { if (name === 'ticket-close') { tkId = null; tk = null; } else await openTicket(tkId); } }
+async function ticketAct(name, v, b) { const id = tkId; if (await act(name, { id, ...v }, b)) { if (name === 'ticket-reply') delete drafts[id]; if (name === 'ticket-close') { tkId = null; tk = null; } else await openTicket(tkId); } }
 function talk() {
   const box = $('#tv'); if (!tkId) { box.replaceChildren(el('p', { class: 'none' }, 'Pick a ticket.')); return; }
   if (!tk) { box.replaceChildren(el('p', { class: 'none' }, 'Opening the ticket...')); return; }
-  const owner = who(tk.owner), r = tk.review, text = el('textarea', { maxLength: 1800, placeholder: `Answer ${owner.name}... (they see your name)`, 'aria-label': 'Your answer' });
+  const owner = who(tk.owner), r = tk.review, text = el('textarea', { maxLength: 1800, placeholder: `Answer ${owner.name}... (they see your name)`, 'aria-label': 'Your answer', oninput: (e) => { drafts[tk.id] = e.target.value; } });
+  const old = document.activeElement && box.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA' && box.dataset.id === tk.id ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null; text.value = drafts[tk.id] || ''; box.dataset.id = tk.id;
   const head = el('div', { class: 'tvh' }, el('div', {}, el('h2', {}, `#${tk.name}`), el('small', {}, `Opened by ${owner.name}`)), r && el('span', { class: 'stage' }, `${r.name}: ${STAGE[r.stage] || r.stage}`));
   const msgs = el('div', { class: 'talk' }, ...tk.messages.map((m) => el('div', { class: 'msg' + (m.bot ? ' bot' : '') }, el('img', { src: m.face, alt: '' }),
     el('div', {}, el('div', {}, el('strong', {}, m.name), el('time', {}, ago(m.at))), m.text && el('p', {}, plain(m.text)), m.files.length ? el('div', { class: 'files' }, ...m.files.map((f) => el('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer' }, `${f.name} · ${Math.ceil(f.size / 1024)} KB`))) : null))));
@@ -387,7 +390,7 @@ function talk() {
     : r.stage === 'fix' || r.stage === 'rejected' ? [hold('Hold: give a strike', 900, (b) => ticketAct('plugin-strike', {}, b))] : []);
   box.replaceChildren(head, plugin && plugin.length ? el('div', { class: 'acts' }, ...plugin) : '', msgs,
     el('div', { class: 'reply' }, text, el('div', { class: 'acts' }, btn('Send answer', 'blue', (b) => ticketAct('ticket-reply', { text: text.value }, b)), el('a', { class: 'go', href: go(tk.id), target: '_blank', rel: 'noopener noreferrer' }, 'Open in Discord'), el('span', { style: 'flex:1' }), hold('Hold: close ticket', 900, (b) => ticketAct('ticket-close', {}, b)))));
-  msgs.scrollTop = msgs.scrollHeight;
+  msgs.scrollTop = msgs.scrollHeight; if (old) { text.focus({ preventScroll: true }); text.setSelectionRange(...old); }
 }
 
 // the frame time line from the website

@@ -18,7 +18,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
+      - name: Test the bot first # a broken bot never goes online
+        env: { DISCORD_TOKEN: '', CLOUDFLARE_API_TOKEN: '' }
+        run: node worker/test.mjs
       - name: Use a neutral workers.dev name
         # The account's workers.dev subdomain shows up in the bot's address. Make sure it is a plain
         # Quillion name and never a personal one. The old name is masked so it never shows in the log.

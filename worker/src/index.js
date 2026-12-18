@@ -369,13 +369,14 @@ async function tickets(i, ctx, env) {
     if (!mine) return json({ type: 4, data: { flags: 64, content: 'Only the person who opened this ticket can ask the AI here.' } });
     if (id === 'tk:ask') return json({ type: 9, data: { custom_id: 'tk:askq', title: 'Ask Quillion AI', components: [{ type: 1, components: [{ type: 4, custom_id: 'q', label: 'Your question', style: 2, min_length: 2, max_length: 1000, required: true, placeholder: 'I did that, but the FPS counter still shows --. What now?' }] }] } });
     const q = String((((i.data.components || [])[0] || {}).components || [])[0]?.value || '').trim();
-    ctx.waitUntil(askAi(i, env, q).catch((e) => console.log(`ask AI: ${e.message}`)));
+    ctx.waitUntil(askAi(i, env, q).catch(async (e) => { console.log(`ask AI: ${e.message}`); await edit(i, { components: [{ type: 17, accent_color: 0x7c9cff, components: [{ type: 10, id: AI_QUESTION, content: quote(q) }, { type: 10, content: 'That did not work. Try it again, or call the team.' }, aiButtons(false)] }] }); }));
     return json({ type: 4, data: { flags: V2, allowed_mentions: { parse: [] }, components: aiTyping(q, who(i).global_name || who(i).username) } });
   }
   if (id === 'tk:human') {
     if (!mine && !isStaff(i)) return json({ type: 4, data: { flags: 64, content: 'Only the person who opened this ticket can call the team.' } });
-    ctx.waitUntil((async () => { const cfg = await channels(env.REPO); await callTeam(env, cfg, i.channel, ownerOf(i.channel.topic), 'Asked for the team.'); })().catch((e) => console.log(`call team: ${e.message}`)));
-    return json({ type: 4, data: { flags: 64, content: 'The team is called. Someone answers you here as soon as they can.' } });
+    ctx.waitUntil((async () => { const cfg = await channels(env.REPO); const now = await callTeam(env, cfg, i.channel, ownerOf(i.channel.topic), 'Asked for the team.');
+      await edit(i, { content: now ? 'The team is called. Someone answers you here as soon as they can.' : 'The team already knows. Someone answers you here as soon as they can.' }); })().catch((e) => { console.log(`call team: ${e.message}`); return edit(i, { content: 'That did not work. Try it again.' }); }));
+    return json({ type: 5, data: { flags: 64 } });
   }
   return json({ type: 4, data: { flags: 64, content: 'Unknown ticket button.' } });
 }
@@ -463,7 +464,7 @@ const NAMES = (u) => (u && (u.global_name || u.username)) || 'unknown';
 const when2 = (iso) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Brussels', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 
 function ticketPdf(ch, msgs, ownerId, closer) {
-  // each line: [font, size, text, gapBefore, color] - colors: 't' text, 'r' Quillion red, 'g' grey
+  // each line: [font, size, text, gapBefore, color] - colors: 't' text, 'r' Quillion blue, 'g' grey
   const lines = [];
   const names = {}; // @mentions as names: everyone who wrote or was mentioned in the ticket
   for (const m of msgs) { names[m.author.id] = NAMES(m.author); for (const x of m.mentions || []) names[x.id] = NAMES(x); }
@@ -482,7 +483,9 @@ function ticketPdf(ch, msgs, ownerId, closer) {
     add(when2(m.timestamp), 'F1', 8, 0, 'g');
     const body = [];
     if (m.content && !(m.author.bot && /^<@/.test(m.content))) body.push(m.content); // skip the bot's ping line
-    for (const e of (m.embeds && m.embeds.length ? m.embeds : [embedOf(m)].filter(Boolean))) {
+    const panel = (m.flags & V2) && !(embedOf(m) || {}).title; // answers of the team and the AI: every text in them
+    if (panel) body.push(wordsOf({ components: m.components }).replace(/<:q_\w+:\d+>\s?/g, '').replace(/<t:(\d+)(?::\w)?>/g, (all, t) => when2(+t * 1000)).replace(/^(#+|-#|>) /gm, '').replace(/\*\*/g, ''));
+    for (const e of panel ? [] : (m.embeds && m.embeds.length ? m.embeds : [embedOf(m)].filter(Boolean))) {
       if (e.title) body.push('**' + clean(e.title));
       if (e.description) body.push(e.description);
       for (const f of e.fields || []) body.push(`${clean(f.name)}: ${f.value}`);
@@ -517,10 +520,10 @@ function pdfText(s) {
 }
 
 function buildPdf(lines) {
-  const W = 595, H = 842, M = 50, TOP = H - 110; // the first page starts below the red header band
-  const COL = { t: '0.10 0.10 0.12', r: '0.87 0.13 0.25', g: '0.45 0.45 0.50' };
+  const W = 595, H = 842, M = 50, TOP = H - 110; // the first page starts below the dark header band
+  const COL = { t: '0.10 0.10 0.12', r: '0.10 0.42 0.75', g: '0.45 0.45 0.50' };
   const header = [
-    '0.87 0.13 0.25 rg 0 ' + (H - 80) + ' ' + W + ' 80 re f',
+    '0.063 0.075 0.090 rg 0 ' + (H - 80) + ' ' + W + ' 80 re f',
     `BT /F2 22 Tf 1 1 1 rg ${M} ${H - 47} Td (Quillion) Tj ET`,
     `BT /F1 11 Tf 1 1 1 rg ${M} ${H - 66} Td (Ticket transcript) Tj ET`,
   ];
@@ -650,15 +653,15 @@ async function releaseQuarantine(env) {
   const log = cfg && cfg.channels && (cfg.channels['security-log'] || cfg.channels.staff);
   if (!log) return;
   const now = Math.floor(Date.now() / 1000);
-  const due = (await dapi(env, 'GET', `/channels/${log}/messages?limit=100`))
-    .map((m) => ({ m, x: m.author.bot && (m.content || '').match(/-# release:(\d+) uid:(\d+)/) }))
-    .filter(({ x }) => x && Number(x[1]) <= now);
+  const all = (await dapi(env, 'GET', `/channels/${log}/messages?limit=100`))
+    .map((m) => ({ m, x: m.author.bot && (m.content || '').match(/-# release:(\d+) uid:(\d+)/) })).filter(({ x }) => x);
+  const due = all.filter(({ x }) => Number(x[1]) <= now), longer = new Set(all.filter(({ x }) => Number(x[1]) > now).map(({ x }) => x[2])); // still hidden for something else
   if (!due.length) return;
   const roles = await dapi(env, 'GET', `/guilds/${cfg.guild}/roles`);
   const q = roles.find((r) => r.name === QUARANTINE);
   for (const { m, x } of due) {
-    if (q) await dapi(env, 'DELETE', `/guilds/${cfg.guild}/members/${x[2]}/roles/${q.id}`, null, 'Trap time is over').catch(() => {});
-    await dapi(env, 'PATCH', `/channels/${log}/messages/${m.id}`, { content: m.content.replace(/-# release:\d+ uid:\d+/, `-# ✅ back in the server since <t:${now}:t>`), components: [] });
+    if (q && !longer.has(x[2])) await dapi(env, 'DELETE', `/guilds/${cfg.guild}/members/${x[2]}/roles/${q.id}`, null, 'Trap time is over').catch(() => {});
+    await dapi(env, 'PATCH', `/channels/${log}/messages/${m.id}`, { content: m.content.replace(/-# release:\d+ uid:\d+/, longer.has(x[2]) ? '-# this time is over, another one still runs' : `-# ✅ back in the server since <t:${now}:t>`), components: [] });
   }
 }
 
@@ -935,7 +938,7 @@ async function pluginApi(request, env, ctx) {
   if (!files.some((f) => /\.cs$/i.test(f.name))) return fail('Add at least one .cs file.');
   const m = await reviewMessage(env, t.ch).catch(() => null), r = m && reviewOf(m);
   if (!r) return fail('This ticket is closed.', 404);
-  if (r.stage === 'ai') return fail('The AI is still checking the last upload. Wait a moment.', 409);
+  if (r.stage === 'ai' && Date.now() - Date.parse(m.edited_timestamp || m.timestamp) < 300000) return fail('The AI is still checking the last upload. Wait a moment.', 409);
   if (r.stage === 'approved') return fail('This plugin is already approved.', 409);
   const name = String(info.name || r.name || 'your plugin').replace(/[*_`~|<>@#]/g, '').slice(0, 40) || 'your plugin';
   // the files go into the ticket for the team, as one text file
@@ -1097,7 +1100,7 @@ async function translateInto(i, env, m, lang, picked) {
 // It also stops as soon as someone of the team answers.
 const AI_HELPER = 506; // the called panel says who of the team helps
 const teamRole = (roles) => roles.find((r) => /\| *team$/i.test(r.name));
-const AI_TICKET = 500, AI_CALLED = 501, AI_QUESTION = 503, AI_CANTREAD = 504, AI_KINDS = /^\S+\s+(Help|Bug|Other) ticket/, AI_MAX = 8;
+const AI_TICKET = 500, AI_CALLED = 501, AI_QUESTION = 503, AI_CANTREAD = 504, AI_TYPING = 505, AI_KINDS = /^\S+\s+(Help|Bug|Other) ticket/, AI_MAX = 8;
 const seenLast = new Map(); // channel -> its newest message when we last looked (skip tickets where nothing happened)
 const hasPart = (m, id) => JSON.stringify(m.components || []).includes(`"id":${id}`);
 const aiWords = (m) => { let t = ''; const w = (cs) => (cs || []).forEach((c) => { if (c.id === AI_TICKET) t = c.content.replace(/^### .*\n/, ''); w(c.components); }); w(m.components); return t; };
@@ -1105,8 +1108,10 @@ async function ticketHelper(env) {
   if (!env.AI) return;
   const cfg = await channels(env.REPO); if (!cfg || !cfg.guild) return;
   const chans = (await dapi(env, 'GET', `/guilds/${cfg.guild}/channels`)).filter((c) => c.type === 0 && ownerOf(c.topic) && AI_KINDS.test(c.topic || ''));
-  for (const c of chans.slice(0, 10)) {
-    if (seenLast.get(c.id) === c.last_message_id) continue;
+  const open = new Set(chans.map((c) => c.id)); for (const id of seenLast.keys()) if (!open.has(id)) seenLast.delete(id); // closed tickets
+  // at most 4 tickets a minute (a Worker may only make so many requests), the one that waits longest first
+  const todo = chans.filter((c) => seenLast.get(c.id) !== c.last_message_id).sort((a, b) => (BigInt(a.last_message_id || a.id) < BigInt(b.last_message_id || b.id) ? -1 : 1));
+  for (const c of todo.slice(0, 4)) {
     try { if (await helpOne(env, cfg, c)) seenLast.set(c.id, c.last_message_id); } catch (e) { console.log(`ticket AI ${c.name}: ${e.message}`); }
   }
 }
@@ -1115,6 +1120,11 @@ async function helpOne(env, cfg, c) {
   const owner = ownerOf(c.topic), msgs = (await dapi(env, 'GET', `/channels/${c.id}/messages?limit=40`)).reverse(); // oldest first
   await claimTicket(env, msgs, owner, c.id);
   if (teamHasIt(msgs, owner)) return true;
+  for (const m of msgs.filter((x) => hasPart(x, AI_TYPING))) {
+    if (Date.now() - Date.parse(m.timestamp) < 150000) return false; // still writing: look again next minute
+    await dapi(env, 'DELETE', `/channels/${c.id}/messages/${m.id}`).catch(() => {}); msgs.splice(msgs.indexOf(m), 1); // it broke off
+    const q = partText(m, AI_QUESTION); if (q) { await dapi(env, 'POST', `/channels/${c.id}/messages`, { flags: V2, allowed_mentions: { parse: [] }, components: [{ type: 17, accent_color: 0x7c9cff, components: [{ type: 10, id: AI_QUESTION, content: q }] }] }); await callTeam(env, cfg, c, owner, 'The AI could not answer.'); return true; }
+  }
   const intro = introOf(msgs);
   const answers = msgs.filter((m) => hasPart(m, AI_TICKET)), last = answers[answers.length - 1];
   const after = (last ? msgs.slice(msgs.indexOf(last) + 1) : msgs).filter((m) => !m.author.bot && m.author.id === owner);
@@ -1182,7 +1192,7 @@ const quote = (q) => q.replace(/@(everyone|here)\b/gi, '$1').slice(0, 1000).spli
 const aiTyping = (q, name) => [{ type: 17, accent_color: 0x7c9cff, components: [
   ...(q ? [{ type: 10, id: AI_QUESTION, content: `${quote(q)}\n-# ${String(name || 'Member').replace(/[*_`~|#]/g, '')} asked` }] : []),
   { type: 12, items: [{ media: { url: art('load-think').url } }] },
-  { type: 10, content: `-# ${qi('check')} Read · writing an answer` }] }];
+  { type: 10, id: AI_TYPING, content: `-# ${qi('check')} Read · writing an answer` }] }];
 /** The answer: the question (when asked with the button), the words, how fast, and the buttons. */
 const aiPanel = (out, q, t0, name) => [{ type: 17, accent_color: 0x7c9cff, components: [
   ...(q ? [{ type: 10, id: AI_QUESTION, content: `${quote(q)}\n-# ${String(name || 'Member').replace(/[*_`~|#]/g, '')} asked` }, { type: 14, divider: true, spacing: 1 }] : []),
@@ -1205,7 +1215,7 @@ async function askAi(i, env, q) {
 }
 /** After the team is called: the first one of the team who talks in the ticket "takes" it, and the called panel changes to say who helps. */
 async function claimTicket(env, msgs, owner, ch) {
-  const call = msgs.find((m) => hasPart(m, AI_CALLED)); if (!call || hasPart(call, AI_HELPER)) return;
+  const call = msgs.filter((m) => hasPart(m, AI_CALLED)).pop(); if (!call || hasPart(call, AI_HELPER)) return; // the newest call
   const h = msgs.slice(msgs.indexOf(call) + 1).find((m) => (!m.author.bot && m.author.id !== owner) || hasPart(m, TEAM_ANSWER)); if (!h) return;
   const name = h.author.bot ? partText(h, TEAM_ANSWER).replace(/^###\s*/, '').split('\n')[0] : `<@${h.author.id}>`;
   await showHelper(env, ch, call, name, Date.parse(h.timestamp));
@@ -1222,7 +1232,7 @@ async function showHelper(env, ch, call, name, since) {
 }
 /** Someone answers from the admin panel or the app: they count as the team member who helps, at once and also when the team was not called. */
 async function helpFromPanel(env, ch, uid) {
-  const msgs = (await dapi(env, 'GET', `/channels/${ch}/messages?limit=40`)).reverse(), call = msgs.find((m) => hasPart(m, AI_CALLED));
+  const msgs = (await dapi(env, 'GET', `/channels/${ch}/messages?limit=40`)).reverse(), call = msgs.filter((m) => hasPart(m, AI_CALLED)).pop();
   if (call ? hasPart(call, AI_HELPER) : msgs.some((m) => hasPart(m, AI_HELPER))) return; // someone already helps
   await showHelper(env, ch, call, `<@${uid}>`, Date.now());
 }
@@ -1230,7 +1240,8 @@ async function helpFromPanel(env, ch, uid) {
 async function callTeam(env, cfg, c, owner, why) {
   if (!c || !c.id) return;
   const msgs = await dapi(env, 'GET', `/channels/${c.id}/messages?limit=40`).catch(() => []);
-  if (msgs.some((m) => hasPart(m, AI_CALLED))) return; // already called
+  const before = msgs.find((m) => hasPart(m, AI_CALLED)); // the newest call
+  if (before && (!hasPart(before, AI_HELPER) || Date.now() - Date.parse(before.timestamp) < 600000)) return; // already called (after someone helped: again after 10 minutes)
   const guild = await dapi(env, 'GET', `/guilds/${cfg.guild}`), mod = guild.roles.find((r) => /moderator/i.test(r.name)), team = teamRole(guild.roles), s = statusAt(new Date());
   await dapi(env, 'POST', `/channels/${c.id}/messages`, { flags: V2, allowed_mentions: { users: [guild.owner_id], roles: [mod, team].filter(Boolean).map((r) => r.id) }, components: [
     { type: 10, content: `<@${guild.owner_id}>${mod ? ` <@&${mod.id}>` : ''}${team ? ` <@&${team.id}>` : ''}` },
@@ -1238,6 +1249,7 @@ async function callTeam(env, cfg, c, owner, why) {
       { type: 10, id: AI_CALLED, content: `### ${qi('members')} The team is called\n${waitLine(s)}` }, { type: 10, content: `-# ${why} The AI helper stops here.` }] },
   ] });
   if (cfg.channels && cfg.channels.staff) await dapi(env, 'POST', `/channels/${cfg.channels.staff}/messages`, { allowed_mentions: { parse: [] }, content: `🎫 <#${c.id}> needs the team (${why}) · opened by <@${owner}>` }).catch(() => {});
+  return true;
 }
 
 function announceForm() {
@@ -1861,6 +1873,7 @@ async function panelTicketAct(env, cfg, staff, q) {
   const waits = [], ctx = { waitUntil: (p) => waits.push(p) };
   const i = { type: 3, guild_id: cfg.guild, channel_id: id, channel: c, message: m, member: { user: me, permissions: String(ADMINISTRATOR) } };
   if (q.act === 'plugin-strike') { await giveStrike(i, env, reviewOf(m) || { name: 'this plugin' }, me.id); return { ok: true, title: 'Strike given', text: 'The maker got a private message.' }; }
+  if (q.act !== 'plugin-strike' && (reviewOf(m) || {}).stage !== 'team') throw new Error('This plugin does not wait for the team (any more). Refresh the page.');
   const button = { 'plugin-ok': 'pl:ok', 'plugin-meh': 'pl:meh', 'plugin-no': 'pl:why' }[q.act]; if (!button) throw new Error('Unknown button.');
   if (button === 'pl:why') { const why = String(v.reason || '').trim().slice(0, 500); if (!why) throw new Error('Say why it is not approved.'); Object.assign(i, { type: 5, data: { custom_id: 'pl:why', components: [{ components: [{ custom_id: 'why', value: why }] }] } }); }
   else i.data = { custom_id: button };
@@ -1981,7 +1994,11 @@ async function getJson(url, ttl) {
   } catch { return null; }
 }
 const latestRelease = (repo) => getJson(`https://api.github.com/repos/${repo}/releases/latest`, 120);
-const channels = (repo) => getJson(`https://raw.githubusercontent.com/${repo}/main/discord/channels.json`, 300);
+let chanList = { at: 0, repo: '', get: null };
+const channels = (repo) => { // kept for a minute: every job asks for it, and a Worker may only make so many requests
+  if (!chanList.get || chanList.repo !== repo || Date.now() - chanList.at > 60000) { const mine = chanList = { at: Date.now(), repo, get: getJson(`https://raw.githubusercontent.com/${repo}/main/discord/channels.json`, 300) }; mine.get.then((x) => { if (!x && chanList === mine) chanList = { at: 0, repo: '', get: null }; }); }
+  return chanList.get;
+};
 
 function answer(name, rel, cfg) {
   const L = (k) => (cfg && cfg.channels && cfg.channels[k] ? `<#${cfg.channels[k]}>` : `#${k}`);

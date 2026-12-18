@@ -14,6 +14,7 @@ namespace Pulse
     public partial class PulseApp
     {
         StackPanel teamTickets; string teamTk; Dictionary<string, object> teamTkData;
+        readonly Dictionary<string, string> teamDrafts = new Dictionary<string, string>(); TextBox teamAnswerBox; double teamTkLast; // what you typed stays when the page refreshes
         static readonly Dictionary<string, string> TkStage = new Dictionary<string, string>
         {
             { "upload", "Waiting for the files" }, { "ai", "The AI is checking" }, { "fix", "Not allowed by the AI" }, { "team", "Waiting for the team" },
@@ -26,6 +27,7 @@ namespace Pulse
         void TeamTicketsDraw()
         {
             if (teamTickets == null || team == null) return;
+            int caret = teamAnswerBox != null && teamAnswerBox.IsKeyboardFocused ? teamAnswerBox.CaretIndex : -1; teamAnswerBox = null;
             teamTickets.Children.Clear();
             var list = J.List(team, "tickets");
             teamTickets.Children.Add(TwoSides(TeamText("Tickets", "CardTitle"), TeamText(list.Count == 0 ? "" : list.Count + " open", "Small")));
@@ -40,17 +42,26 @@ namespace Pulse
                 teamTickets.Children.Add(TeamRow(b));
             }
             if (teamTk != null) teamTickets.Children.Add(TeamTicketView());
+            if (caret >= 0 && teamAnswerBox != null) { teamAnswerBox.Focus(); teamAnswerBox.CaretIndex = Math.Min(caret, teamAnswerBox.Text.Length); }
+            // someone wrote in the open ticket: get the new messages
+            var cur = list.FirstOrDefault(t => J.Str(t, "id") == teamTk);
+            if (cur != null && teamTkData != null && J.Num(cur, "last") > teamTkLast) { teamTkLast = J.Num(cur, "last"); TeamTicketLoad(teamTk); }
         }
 
         void TeamTicketOpen(string id)
         {
             if (teamTk == id) { teamTk = null; teamTkData = null; TeamTicketsDraw(); return; } // a second click closes it
-            teamTk = id; teamTkData = null; TeamTicketsDraw();
+            teamTk = id; teamTkData = null; TeamTicketsDraw(); TeamTicketLoad(id);
+        }
+
+        void TeamTicketLoad(string id)
+        {
             TeamCall(J.New("op", "ticket", "id", id), d =>
             {
                 if (teamTk != id) return;
                 var t = J.Obj(d, "ticket");
-                if (t == null) { TeamTell(J.Str(d, "error"), true); teamTk = null; }
+                if (t == null) { if (teamTkData != null) return; TeamTell(J.Str(d, "error"), true); teamTk = null; }
+                else { var cur = J.List(team, "tickets").FirstOrDefault(x => J.Str(x, "id") == id); if (cur != null) teamTkLast = Math.Max(teamTkLast, J.Num(cur, "last")); }
                 teamTkData = t; TeamTicketsDraw();
             });
         }
@@ -58,7 +69,7 @@ namespace Pulse
         void TeamTicketAct(string act, Dictionary<string, object> v)
         {
             string id = teamTk; v["id"] = id;
-            TeamAct(act, v, () => { if (act == "ticket-close") { teamTk = null; teamTkData = null; } else if (teamTk == id) { teamTk = null; TeamTicketOpen(id); } });
+            TeamAct(act, v, () => { if (act == "ticket-reply") teamDrafts.Remove(id); if (act == "ticket-close") { teamTk = null; teamTkData = null; } else if (teamTk == id) { teamTk = null; TeamTicketOpen(id); } });
         }
 
         UIElement TeamTicketView()
@@ -109,7 +120,8 @@ namespace Pulse
 
             // answer, open in Discord, close
             var answer = new TextBox { Style = (Style)win.FindResource("Input"), MaxLength = 1800, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 72, Margin = new Thickness(0, 14, 0, 0) };
-            AutomationProperties.SetName(answer, "Answer " + who);
+            AutomationProperties.SetName(answer, "Answer " + who); string tkId = J.Str(t, "id"), draft;
+            if (teamDrafts.TryGetValue(tkId, out draft)) answer.Text = draft; answer.TextChanged += (s, e) => teamDrafts[tkId] = answer.Text; teamAnswerBox = answer;
             box.Children.Add(TeamText("Your answer (" + who + " sees your name)", "Small", 14)); box.Children.Add(answer);
             var acts = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
             var send = TeamButton("Send answer", "Primary", b => { if (answer.Text.Trim() == "") { TeamTell("Write an answer first.", true); return; } TeamTicketAct("ticket-reply", J.New("text", answer.Text.Trim())); });
@@ -140,8 +152,9 @@ namespace Pulse
                 click("Plugin ticket of keano"); wait(1.5);
                 ok("a ticket opens: its talk and its file", says("Is it good like this?") && find("Better_ping-source.txt · 4 KB") != null);
                 ok("a plugin waiting for the team has its buttons", find("Approve & publish") != null && find("Not really useful") != null && find("Not approved") != null); Shot("team_ticket");
-                var answer = Below(root).OfType<TextBox>().First(b => b.IsVisible && AutomationProperties.GetName(b) == "Answer keano"); answer.Text = "Looks good!"; click("Send answer"); wait(1.5);
-                ok("the answer is sent", System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "acts.txt")).Contains("ticket-reply 111111111111111111 Looks good!"));
+                var answer = Below(root).OfType<TextBox>().First(b => b.IsVisible && AutomationProperties.GetName(b) == "Answer keano"); answer.Text = "Looks good!"; TeamRefresh(); wait(1.5);
+                var again = Below(root).OfType<TextBox>().First(b => b.IsVisible && AutomationProperties.GetName(b) == "Answer keano"); ok("a refresh keeps the answer you are typing", again != answer && again.Text == "Looks good!"); click("Send answer"); wait(1.5);
+                ok("the answer is sent", System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "acts.txt")).Contains("ticket-reply 111111111111111111 Looks good!")); ok("and the box is empty after sending", Below(root).OfType<TextBox>().First(b => b.IsVisible && AutomationProperties.GetName(b) == "Answer keano").Text == "");
                 click("Approve & publish"); wait(1.5);
                 ok("approve & publish is sent", System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "acts.txt")).Contains("plugin-ok 111111111111111111"));
                 click("Not approved"); click("Send: not approved"); ok("not approved asks why first", teamSay.Text.Contains("Write why"));
