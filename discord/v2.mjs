@@ -4,6 +4,15 @@
 //   media gallery (the embed image) / text id 80 "## icon title" (+ thumbnail) / text id 81 description /
 //   text id 100+n "**name**\nvalue" per field / text id 90 "-# footer" / text id 91 "-# <t:unix:f>" / buttons
 export const V2 = 1 << 15, BRAND = 0x6cb6ff;
+/** Every channel its own colour: the stripe of its panels and the background of its banner (tiktok/dcbanner.html). */
+export const TINT = {
+  welcome: 0x6cb6ff, rules: 0xf5b14c, roles: 0xa78bfa, members: 0x2dd4bf, announcements: 0xff8a4c, changelog: 0x38bdf8, giveaways: 0xfacc15, tiktok: 0xf472b6,
+  downloads: 0x4ade80, beta: 0xa3e635, plugins: 0xc084fc, website: 0x60a5fa, safe: 0x34d399, source: 0x818cf8, help: 0x22d3ee, tickets: 0x7c9cff,
+  bugs: 0xf87171, ideas: 0xfde047, setups: 0xe879f9, lab: 0xfb923c, boosters: 0xf9a8d4, partners: 0x8b9cf9, admin: 0x94a3b8, trap: 0xef4444,
+  status: 0x6cb6ff, review: 0xc084fc,
+};
+/** The colour that goes with a banner address (…/dc/b/<name>.gif), or the brand blue. */
+export const tintOf = (url) => { const m = String(url || '').match(/\/dc\/b\/([a-z]+)\.gif/); return (m && TINT[m[1]]) || BRAND; };
 const ID = { title: 80, text: 81, footer: 90, time: 91, field: 100 };
 
 // a leading emoji in a title becomes one of our own line icons (discord/icons); fromV2 puts the emoji back
@@ -56,7 +65,7 @@ export function toV2(body) {
     if (e.url && n === 0) c.push({ type: 1, components: [{ type: 2, style: 5, label: 'Open', url: e.url, emoji: EM.link ? { id: EM.link.id, name: EM.link.name } : undefined }] });
     if (n === body.embeds.length - 1) c.push(...rows.map((r) => ({ type: 1, components: r.components.map(withIcon) })));
     if (!c.length) c.push({ type: 10, content: '\u200b' });
-    return { type: 17, accent_color: BRAND, components: c };
+    return { type: 17, accent_color: tintOf(e.image && e.image.url), components: c };
   });
   // "In my language" under every public message (not under answers only you see, and not when asked not to)
   if (!(body.flags & 64) && !body.noTranslate && boxes.length) boxes[boxes.length - 1].components.push(translateRow());

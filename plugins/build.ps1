@@ -42,7 +42,7 @@ foreach ($dir in Get-ChildItem $PSScriptRoot -Directory) {
         if ($p.ExitCode -ne 0) { throw "Could not sign $($m.id)." }
         Move-Item -Force "$qln.signed" $qln
     }
-    $index += [ordered]@{ id = $m.id; name = $m.name; version = $m.version; about = $m.about; group = $m.group; by = $m.by; wasBuiltIn = [bool]$m.wasBuiltIn; size = (Get-Item $qln).Length }
+    $index += [ordered]@{ id = $m.id; name = $m.name; version = $m.version; about = $m.about; group = $m.group; by = $m.by; wasBuiltIn = [bool]$m.wasBuiltIn; maker = $m.maker; size = (Get-Item $qln).Length }
     Write-Host ("{0}.qln {1} {2}" -f $m.id, (Get-Item $qln).Length, $(if ($key) { 'signed' } else { 'NOT signed' }))
 }
 } finally { if ($key) { Remove-Item $key -ErrorAction SilentlyContinue } }

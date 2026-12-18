@@ -52,6 +52,10 @@ jobs:
         with:
           name: plugins
           path: site/plugins
+      - name: Plugins of members only while they wear the QLN tag
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        run: node discord/tagcheck.mjs site/plugins || echo "The tag check did not work today; the list stays as it was."
       - name: Newest downloads for Get apps
         env:
           GH_TOKEN: ${{ github.token }}

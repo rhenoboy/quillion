@@ -1,7 +1,7 @@
 // Runs on every push: registers the slash commands, posts/updates the info embeds and writes channels.json for the Worker.
 import { writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { api, context, field, removeOldPlainPosts, botMessages, allowBotToPost, RED, BLUE, GREEN, ORANGE, YELLOW, PURPLE } from './lib.mjs';
-import { toV2, withFiles, translateRow } from './v2.mjs';
+import { toV2, withFiles, translateRow, tintOf } from './v2.mjs';
 import { QUESTIONS, OLD_ROLES } from './lang.mjs';
 import { infoPosts, LAYOUT, art, BRAND, V2, SITE, panel, head, sep, sec, item, foot, btn, setEmojis } from './posts.mjs';
 
@@ -398,6 +398,8 @@ console.log('Slash commands registered.');
 // the official plugins, from plugins/<id>/plugin.json
 const PLUGINS = (await import('node:fs')).readdirSync('plugins', { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(`plugins/${d.name}/plugin.json`))
   .map((d) => JSON.parse(readFileSync(`plugins/${d.name}/plugin.json`, 'utf8'))).sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name));
+const { wears } = await import('./tagcheck.mjs'); // plugins of members: only while they wear the QLN tag
+for (let k = PLUGINS.length - 1; k >= 0; k--) if (!(await wears(PLUGINS[k].maker))) { console.log(`${PLUGINS[k].name} is not shown: its maker does not wear the tag.`); PLUGINS.splice(k, 1); }
 const SOON = existsSync('plugins/soon.json') ? JSON.parse(readFileSync('plugins/soon.json', 'utf8')) : []; // plugins that are coming
 const U = (k) => (ctx.ch[k] ? `https://discord.com/channels/${ctx.guild.id}/${ctx.ch[k]}` : SITE);
 const posts = infoPosts({ L, U, REPO, REPO_URL, PLUGINS, SOON });
@@ -443,11 +445,17 @@ await fixNames(); // channels made in this run get their emoji too
   let done = 0, kept = 0, why = '';
   for (const c of (await api('GET', `/guilds/${ctx.guild.id}/channels`)).filter((x) => x.type === 0 || x.type === 5)) {
     let msgs; try { msgs = await api('GET', `/channels/${c.id}/messages?limit=100`); } catch { continue; }
-    const ticket = /uid:\d+/.test(c.topic || '');
+    const ticket = /uid:\d+/.test(c.topic || '') || c.id === ctx.ch.status; // tickets and #status: the Worker keeps those panels
     for (const m of msgs) {
-      // a panel without the "In my language" button gets it (not in tickets: those panels are rebuilt by the Worker)
-      if (m.author.id === ctx.me.id && (m.flags & V2) && !ticket && !JSON.stringify(m.components).includes('"tr:') && m.components.some((x) => x.type === 17)) {
-        const comps = m.components; comps.filter((x) => x.type === 17).pop().components.push(translateRow());
+      // an older panel gets what is new: the "In my language" button, the newest banner and the colour of its channel
+      // (not in tickets: the Worker rebuilds those panels; not with files: Discord does not take them back)
+      if (m.author.id === ctx.me.id && (m.flags & V2) && !ticket && !JSON.stringify(m.components).includes('"type":13') && m.components.some((x) => x.type === 17)) {
+        const comps = m.components, was = JSON.stringify(comps);
+        if (!was.includes('"tr:')) comps.filter((x) => x.type === 17).pop().components.push(translateRow());
+        const walkM = (cs) => (cs || []).forEach((x) => { if (x.type === 12) for (const it of x.items || []) { const b = it.media && it.media.url && it.media.url.match(/\/dc\/b\/([a-z-]+)\.(gif|png)/); if (b && !/^(load|wait)-/.test(b[1])) it.media = { url: art(b[1]).url }; } walkM(x.components); });
+        walkM(comps);
+        for (const box of comps.filter((x) => x.type === 17)) { const g = (box.components || []).find((x) => x.type === 12), t = g && tintOf(g.items[0].media.url); if (t && box.accent_color !== t) box.accent_color = t; }
+        if (JSON.stringify(comps) === was) continue;
         // its files: Discord gives them back as web links, but wants attachment://name when the message is sent again
         const named = (url) => { const a = (m.attachments || []).find((x) => url && url.split('?')[0].endsWith('/' + x.filename)); return a ? `attachment://${a.filename}` : url; };
         const fix = (cs) => (cs || []).forEach((x) => { if (x.type === 13 && x.file) x.file = { url: named(x.file.url) }; if (x.type === 12) for (const it of x.items || []) it.media = { url: named(it.media && it.media.url) }; fix(x.components); });

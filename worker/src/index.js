@@ -8,7 +8,7 @@ import { toV2, embedOf, setV2Emojis, v2Emojis, V2, translateRow } from '../../di
 import { COUNTRIES, countryRole, languageOf, TRANSLATE_ROLE } from '../../discord/lang.mjs'; // "In my language"
 import { statusAt, weekText, COLORS, DOTS, WORDS } from '../../discord/status.mjs'; // when the owner is around // every message in the calm style, see discord/v2.mjs
 
-const BRAND = 0x6cb6ff, art = (name) => ({ url: `https://quillion-optimizer.pages.dev/dc/b/${name}.gif?v=3` }); // the moving banner of each channel (site/dc/b)
+const BRAND = 0x6cb6ff, art = (name) => ({ url: `https://quillion-optimizer.pages.dev/dc/b/${name}.gif?v=4` }); // the moving banner of each channel (site/dc/b)
 /** Our own line icons (the bot's emoji q_*, uploaded by discord/sync.mjs), loaded once per start of the Worker. */
 let iconsLoaded = null;
 const loadIcons = (env) => iconsLoaded || (iconsLoaded = (async () => {
@@ -336,6 +336,8 @@ async function tickets(i, ctx, env) {
   if (id.startsWith('tk:open:') && KINDS[kind]) {
     if (kind === 'plugin' && !isStaff(i) && (await strikes(env, { op: 'strike-count', user: who(i).id }).catch(() => ({ n: 0 }))).n >= STRIKES)
       return json({ type: 4, data: { flags: 64, content: `You can not send plugins any more: you got ${STRIKES} strikes for plugins that were not allowed.` } });
+    if (kind === 'plugin' && !(await wearsTag(env, who(i).id).catch(() => false)))
+      return json({ type: 4, data: { flags: 64, content: 'To send a plugin, wear our server tag first:\n**1.** Discord **Settings** › **Profiles** › **Server Tag**\n**2.** Pick **Quillion**: then `QLN` shows next to your name\n**3.** Click **Submit a plugin** again\n-# Your plugin also stays in the public list only while you wear it.' } });
     const k = KINDS[kind];
     const input = (custom_id, label, style, max_length, placeholder, required) => ({ type: 1, components: [{ type: 4, custom_id, label, style, max_length, placeholder, required }] });
     return json({ type: 9, data: {
@@ -825,23 +827,37 @@ function reviewPanel(st, token) {
   const steps = (at) => ['Upload your files', 'The AI checks the rules', 'The team checks it', 'Everyone can add it'].map((x, n) => `${n < at ? qi('check') : n === at ? qi('clock') : qi('status')} ${n === at ? `**${x}**` : x}`).join('\n');
   const media = (k) => ({ type: 12, items: [{ media: { url: art(k).url } }] });
   if (st.stage === 'upload') c.push(media('review'), { type: 10, content: `## ${name}`.slice(0, 200) }, { type: 10, content: steps(0) }, { type: 14, divider: true, spacing: 1 },
-    { type: 10, content: 'Click **Upload your plugin** and add the files of your plugin folder: **plugin.json** and your **.cs** files (and **.xaml** if you have them).' }, ...(upload ? [{ type: 1, components: [upload] }] : []));
+    { type: 10, content: 'Click **Upload your plugin** and add the files of your plugin folder: **plugin.json** and your **.cs** files (and **.xaml** if you have them).' }, ...(upload ? [{ type: 1, components: [upload] }] : []),
+    { type: 10, content: '-# Keep wearing our server tag (QLN) while your plugin is checked and while it is public.' });
   if (st.stage === 'ai') c.push(media('load-ai'), { type: 10, content: steps(1) }, { type: 10, content: '-# This takes about a minute. You can leave this page open.' });
   if (st.stage === 'fix') c.push(media('review'), { type: 10, content: `## ${name} is not allowed yet` }, { type: 10, content: `${st.summary ? `*${st.summary}*\n\n` : ''}${(st.reasons || []).map((r) => `${qi('stop')} ${r}`).join('\n')}` },
     { type: 14, divider: true, spacing: 1 }, { type: 10, content: 'Change it and upload the new version. Think the AI is wrong? Say it here, the team reads along.' }, ...(upload ? [{ type: 1, components: [upload] }] : []),
     { type: 14, divider: true, spacing: 1 }, strikeButton, { type: 10, content: `-# Team: a strike for a cheat or something harmful. At ${STRIKES} strikes the maker can not send plugins any more.` });
-  if (st.stage === 'team') c.push(media('load-team'), { type: 10, content: steps(2) }, { type: 14, divider: true, spacing: 1 },
-    { type: 10, content: `${qi(st.verdict === 'allowed' ? 'check' : 'help')} **${st.verdict === 'allowed' ? 'The AI found nothing against the rules' : 'The AI is not sure, the team looks closely'}**${st.summary ? `\n${st.summary}` : ''}${(st.reasons || []).length ? '\n' + st.reasons.map((r) => `-# ${r}`).join('\n') : ''}` },
-    { type: 10, id: STATUS_TEXT, content: statusLine(statusAt(new Date())) },
-    { type: 1, components: [{ type: 2, style: 3, custom_id: 'pl:ok', label: 'Approve', emoji: v2Emojis().check ? { id: v2Emojis().check.id, name: v2Emojis().check.name } : undefined }, { type: 2, style: 4, custom_id: 'pl:no', label: 'Not approved' }] },
-    { type: 10, content: '-# Only the team can use these buttons.' });
+  if (st.stage === 'team') { const s0 = statusAt(new Date()); c.push(media(`wait-${s0.state}`), { type: 10, id: STATUS_TEXT, content: waitLine(s0) },
+    { type: 10, content: `-# ${st.verdict === 'allowed' ? 'The AI found nothing against the rules' : 'The AI is not sure, so the team looks closely'}${st.summary ? `: ${st.summary}` : '.'}${(st.reasons || []).length ? ' ' + st.reasons.join(' ') : ''}`.slice(0, 900) },
+    { type: 14, divider: true, spacing: 1 },
+    { type: 1, components: [{ type: 2, style: 3, custom_id: 'pl:ok', label: 'Approve & publish', emoji: v2Emojis().check ? { id: v2Emojis().check.id, name: v2Emojis().check.name } : undefined }, { type: 2, style: 2, custom_id: 'pl:meh', label: 'Not really useful' }, { type: 2, style: 4, custom_id: 'pl:no', label: 'Not approved' }] },
+    { type: 10, content: '-# Only the team can use these buttons. The maker gets a private message.' }); }
   if (st.stage === 'approved') c.push(media('review'), { type: 10, content: `## ${name} is approved` }, { type: 10, content: steps(3) },
-    { type: 10, content: `Approved by <@${st.by}>. The team adds it to the official plugins: then it shows up in **#plugins** and everyone can add it in Quillion.` });
+    { type: 10, content: `Approved by <@${st.by}>. It becomes public: the team makes it ready for the Quillion app, then it shows up in **#plugins** and everyone can add it.` },
+    { type: 10, content: `-# Keep wearing our server tag (QLN): without it, the plugin leaves the public list.` });
+  if (st.stage === 'meh') c.push(media('review'), { type: 10, content: `## ${name} is not added` }, { type: 10, content: `${qi('help')} It is not against the rules, but it is not really needed in Quillion, or there is not much use for it yet.\n-# Checked by <@${st.by}>. Got a better idea? Make it and upload it again.` }, ...(upload ? [{ type: 1, components: [upload] }] : []));
   if (st.stage === 'rejected') c.push(media('review'), { type: 10, content: `## ${name} is not approved` }, { type: 10, content: `${qi('stop')} ${st.reason || 'It does not fit the rules.'}\n-# Checked by <@${st.by}>. You can change it and upload it again.` }, ...(upload ? [{ type: 1, components: [upload] }] : []),
     { type: 14, divider: true, spacing: 1 }, strikeButton, { type: 10, content: `-# Team: a strike for a cheat or something harmful. At ${STRIKES} strikes the maker can not send plugins any more.` });
   c.push(state);
   return [{ type: 17, accent_color: st.stage === 'approved' ? COLORS.online : st.stage === 'fix' || st.stage === 'rejected' ? COLORS.offline : BRAND, components: c }];
 }
+/** The live line under the waiting scene: the team is online, or when it is back (Discord counts down by itself). */
+function waitLine(s) {
+  const t = s.next ? Math.floor(s.next.getTime() / 1000) : 0;
+  return s.state === 'online' ? `${DOTS.online} The team is online now.` : `${DOTS[s.state]} The team is back <t:${t}:R>, at <t:${t}:t>.`;
+}
+/** A private message for the maker of a plugin; when their private messages are closed, in the ticket. */
+async function tellMaker(env, chId, owner, components) {
+  try { const c = await dapi(env, 'POST', '/users/@me/channels', { recipient_id: owner }); await dapi(env, 'POST', `/channels/${c.id}/messages`, { flags: V2, components, allowed_mentions: { parse: [] } }); return true; }
+  catch { await dapi(env, 'POST', `/channels/${chId}/messages`, { allowed_mentions: { users: [owner] }, flags: V2, components: [{ type: 10, content: `<@${owner}>` }, ...components] }).catch(() => {}); return false; }
+}
+const makerNote = (color, title, lines, chId) => [{ type: 17, accent_color: color, components: [{ type: 12, items: [{ media: { url: art('review').url } }] }, { type: 10, content: `## ${title}` }, { type: 10, content: lines.join('\n') }, { type: 10, content: `-# More in your ticket <#${chId}>.` }] }];
 const reviewOf = (m) => { let s = null; const f = (cs) => (cs || []).forEach((c) => { if (c.id === REVIEW_STATE) { const x = c.content.match(/^-# Plugin: (.*) · stage: (\w+)$/); if (x) s = { name: x[1], stage: x[2] }; } f(c.components); }); f(m && m.components); return s; };
 async function reviewMessage(env, chId) { const msgs = await dapi(env, 'GET', `/channels/${chId}/messages?limit=50`); return msgs.find((m) => m.author.bot && reviewOf(m)); }
 async function pluginToken(env, chId, owner) { return makeToken(env, `plugin ${chId}`, owner, PLUGIN_TIME); }
@@ -853,7 +869,7 @@ async function refreshReviews(env, cfg, s) {
   const chans = await dapi(env, 'GET', `/guilds/${cfg.guild}/channels`);
   for (const c of chans.filter((x) => x.type === 0 && /^plugin-/.test(x.name) && ownerOf(x.topic))) {
     const m = await reviewMessage(env, c.id).catch(() => null), r = m && reviewOf(m); if (!r || r.stage !== 'team') continue;
-    const set = (cs) => (cs || []).forEach((x) => { if (x.id === STATUS_TEXT) x.content = statusLine(s); set(x.components); }); set(m.components);
+    const set = (cs) => (cs || []).forEach((x) => { if (x.id === STATUS_TEXT) x.content = waitLine(s); if (x.type === 12) for (const it of x.items || []) if (/\/(load-team|wait-\w+)\.gif/.test(it.media.url)) it.media = { url: art(`wait-${s.state}`).url }; set(x.components); }); set(m.components);
     await dapi(env, 'PATCH', `/channels/${c.id}/messages/${m.id}`, { components: m.components, allowed_mentions: { parse: [] } });
   }
 }
@@ -896,6 +912,7 @@ async function pluginApi(request, env, ctx) {
   const t = await readPluginToken(env, q.token); if (!t) return fail('This link is not valid any more. Ask for a new one in your ticket.', 403);
   if (env.TAG_LIMIT) { const { success } = await env.TAG_LIMIT.limit({ key: `plugin:${t.u}` }); if (!success) return fail('That was a bit too often. Try it again in a minute.', 429); }
   if ((await strikes(env, { op: 'strike-count', user: t.u }).catch(() => ({ n: 0 }))).n >= STRIKES) return fail(`You can not send plugins any more: you got ${STRIKES} strikes.`, 403);
+  if (!(await wearsTag(env, t.u).catch(() => false))) return fail('Wear our server tag (QLN) first: Discord Settings, Profiles, Server Tag, Quillion. Then send it again.', 403);
   const files = (Array.isArray(q.files) ? q.files : []).map((f) => ({ name: String(f.name || '').split(/[\\/]/).pop(), text: String(f.text || '') }));
   const total = files.reduce((n, f) => n + f.text.length, 0);
   if (!files.length || files.length > 25 || total > 420000 || files.some((f) => !/^[\w .()-]{1,80}\.(cs|xaml|json|md|txt)$/i.test(f.name))) return fail('Only plugin.json, .cs, .xaml, .md and .txt files: at most 25 files and 400 KB.');
@@ -976,14 +993,32 @@ async function pluginButtons(i, env, ctx) {
   if (i.data.custom_id === 'pl:why') {
     const why = i.data.components.flatMap((x) => x.components).find((x) => x.custom_id === 'why').value;
     let topic = i.channel && i.channel.topic; if (topic === undefined) topic = (await dapi(env, 'GET', `/channels/${i.channel_id}`).catch(() => ({}))).topic;
-    const owner = ownerOf(topic), token = owner ? await pluginToken(env, i.channel_id, owner) : null;
-    return json({ type: 7, data: { flags: V2, components: reviewPanel({ name: r.name, stage: 'rejected', reason: why.replace(/@(everyone|here)/gi, '$1'), by }, token), allowed_mentions: { parse: [] } } });
+    const owner = ownerOf(topic), token = owner ? await pluginToken(env, i.channel_id, owner) : null, reason = why.replace(/@(everyone|here)/gi, '$1');
+    if (owner) ctx.waitUntil(tellMaker(env, i.channel_id, owner, makerNote(COLORS.offline, `${r.name} is not approved`, [`${qi('stop')} ${reason}`, 'You can change it and upload it again.'], i.channel_id)).catch(() => {}));
+    return json({ type: 7, data: { flags: V2, components: reviewPanel({ name: r.name, stage: 'rejected', reason, by }, token), allowed_mentions: { parse: [] } } });
   }
   if (i.data.custom_id === 'pl:strike') {
     ctx.waitUntil(giveStrike(i, env, r, by).catch((e) => console.log(`strike: ${e.message}`)));
     return json({ type: 6 }); // the panel changes in a moment
   }
-  if (i.data.custom_id === 'pl:ok') return json({ type: 7, data: { flags: V2, components: reviewPanel({ name: r.name, stage: 'approved', by }), allowed_mentions: { users: [] } } });
+  const owner0 = async () => { let topic = i.channel && i.channel.topic; if (topic === undefined) topic = (await dapi(env, 'GET', `/channels/${i.channel_id}`).catch(() => ({}))).topic; return ownerOf(topic); };
+  if (i.data.custom_id === 'pl:ok') {
+    ctx.waitUntil((async () => {
+      const owner = await owner0(); if (!owner) return;
+      await tellMaker(env, i.channel_id, owner, makerNote(COLORS.online, `${r.name} is approved`, [`${qi('check')} Your plugin is good. It becomes **public**: our team makes everything ready so it works in the Quillion app, then everyone can add it.`, `${qi('tag')} Keep wearing our server tag (**QLN**): without it, your plugin leaves the public list.`], i.channel_id));
+      const cfg = await channels(env.REPO);
+      if (cfg && cfg.channels && cfg.channels.staff) await dapi(env, 'POST', `/channels/${cfg.channels.staff}/messages`, { allowed_mentions: { parse: [] }, content: `🧩 **${r.name}** by <@${owner}> is approved by <@${by}>: <#${i.channel_id}>. Add it to plugins/ with \`"maker": "${owner}"\` in its plugin.json (it leaves the list when they take the QLN tag off).` }).catch(() => {});
+    })().catch((e) => console.log(`approve: ${e.message}`)));
+    return json({ type: 7, data: { flags: V2, components: reviewPanel({ name: r.name, stage: 'approved', by }), allowed_mentions: { users: [] } } });
+  }
+  if (i.data.custom_id === 'pl:meh') {
+    ctx.waitUntil((async () => {
+      const owner = await owner0(); if (!owner) return;
+      await tellMaker(env, i.channel_id, owner, makerNote(COLORS.soon, `${r.name} is not added`, [`${qi('help')} Thank you for making it! It is not against the rules, but it is **not really needed** in Quillion, or there is not much use for it yet.`, `${qi('idea')} Got a better idea? Make it and send it again: no strike for this.`], i.channel_id));
+    })().catch((e) => console.log(`not useful: ${e.message}`)));
+    const owner = await owner0(), token = owner ? await pluginToken(env, i.channel_id, owner) : null;
+    return json({ type: 7, data: { flags: V2, components: reviewPanel({ name: r.name, stage: 'meh', by }, token), allowed_mentions: { users: [] } } });
+  }
   return json({ type: 4, data: { flags: 64, content: 'Unknown button.' } });
 }
 

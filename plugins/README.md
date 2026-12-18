@@ -26,6 +26,9 @@ Want your plugin to be official? In our Discord, go to **#plugin-lab** and click
 private ticket with a link to upload your files. The AI checks them against the rules first, then our team.
 Once it is approved and added here, GitHub signs it and everyone can add it.
 
+You need to wear our server tag (QLN) to send a plugin. A plugin made by a member has `"maker": "<Discord id>"`
+in its plugin.json: it stays in the public list only while that person wears the tag.
+
 Not allowed in an official plugin: cheats, anything that goes around anti-cheat, school or work filters, or that
 sends data about people without telling them.
 

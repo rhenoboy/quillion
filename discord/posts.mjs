@@ -4,7 +4,8 @@
 export const SITE = 'https://quillion-optimizer.pages.dev', BRAND = 0x6cb6ff;
 export const COLOR = { gold: 0xffc94d, green: 0x5fd39a, red: 0xff6b6b, pink: 0xff8fd0 };
 /** The banner of a channel (also used under release and news posts). */
-export const art = (name) => ({ url: `${SITE}/dc/b/${name}.gif?v=3` }); // moving banners (tiktok/dcbanner.html)
+export const art = (name) => ({ url: `${SITE}/dc/b/${name}.gif?v=4` }); // moving banners in the colour of the channel (tiktok/dcbanner.html)
+import { TINT } from './v2.mjs';
 export const V2 = 1 << 15; // message flag: the message is made of components
 
 // ---- our own icons: sync.mjs uploads discord/icons/*.png as the bot's emoji and tells us their ids
@@ -24,7 +25,7 @@ export const link = (label, url, icon) => ({ type: 2, style: 5, label, url, emoj
 export const btn = (custom_id, label, icon, style = 2) => ({ type: 2, style, custom_id, label, emoji: be(icon) });
 export const row = (...components) => ({ type: 1, components });
 /** One panel: the banner, then the parts. Send as { flags: V2, components: panel(...) }. */
-export const panel = (banner, ...parts) => [{ type: 17, accent_color: BRAND, components: [...(banner ? [media(banner)] : []), ...parts.flat(), translateRow()] }];
+export const panel = (banner, ...parts) => [{ type: 17, accent_color: TINT[banner] || BRAND, components: [...(banner ? [media(banner)] : []), ...parts.flat(), translateRow()] }];
 /** Under every panel: only you see the translation, in the language of your country (worker: tr:). */
 export const translateRow = () => row(btn('tr:msg', 'In my language', 'globe'));
 export const head = (title, ...intro) => text(`## ${title}`, ...intro);
@@ -129,9 +130,10 @@ export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
     ['plugin-lab', panel('lab',
       head('Plugin lab', 'Make Quillion plugins together: ideas, questions and help.'), sep(),
       item('idea', '1. Share your idea here'), item('code', '2. Build it', 'With the guide on GitHub.'), item('setup', '3. Try it on your own PC', 'It shows as *Not checked* until our team looked at it.'),
-      item('ticket', '4. Submit it here', 'Click **Submit a plugin**: you get a private ticket with a link to upload your files.'), item('check', '5. The AI and our team check it', 'Approved? Then everyone can add it.'),
+      item('ticket', '4. Submit it here', 'Wear our server tag (**QLN**), then click **Submit a plugin**: you get a private ticket with a link to upload your files.'), item('check', '5. The AI and our team check it', 'Approved? Then everyone can add it.'),
       sep(), item('stop', 'No files here', 'A plugin runs as administrator, so do not share .qln files here or in DMs. Share a GitHub link instead.'),
       item('shield', 'Not allowed', 'Cheats, anything that goes around anti-cheat or school filters, and plugins that send data about people without telling them.'),
+      item('tag', 'Wear the tag', 'Your plugin stays public only while you wear our server tag.'),
       sep(), sec('plugin', 'Submit a plugin', 'Upload it, the AI checks the rules, then our team. Follow it live in your ticket.', btn('tk:open:plugin', 'Submit a plugin', 'plugin', 1)),
       row(link('How to make a plugin', `${REPO_URL}/tree/main/plugins`, 'code'), link('Team status', U('status'), 'status'))), []],
 
