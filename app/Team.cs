@@ -215,7 +215,7 @@ namespace Pulse
             teamBusy = false; teamOpen = null; teamWhy = null; team = null; teamOnline = null; teamView = "members";
             teamFaces.Clear(); teamClicks = null; teamClicksWhy = null;
             if (teamTimer != null) { teamTimer.Stop(); teamTimer = null; }
-            teamSay = teamRaidT = teamRaidP = null; teamRaid = null; teamFind = null; teamList = teamForm = teamSide = null; teamTabs = null; teamHead = null; teamJoins = null; teamTitle = null;
+            teamSay = teamRaidT = teamRaidP = null; teamRaid = null; teamFind = null; teamList = teamForm = teamSide = null; teamTabs = null; teamHead = null; teamJoins = null; teamTitle = null; teamTickets = null; teamTk = null; teamTkData = null;
             E<StackPanel>("TeamRoot").Children.Clear();
         }
 
@@ -308,7 +308,8 @@ namespace Pulse
             people.Children.Add(TwoSides(teamTitle, find)); people.Children.Add(teamHead); people.Children.Add(teamList);
             teamJoins = TeamCard(new StackPanel());
             teamJoins.Visibility = Visibility.Collapsed; // until the numbers are in
-            left.Children.Add(teamJoins); left.Children.Add(TeamCard(people));
+            teamTickets = new StackPanel(); // the open tickets, see TeamTickets.cs
+            left.Children.Add(TeamCard(teamTickets)); left.Children.Add(teamJoins); left.Children.Add(TeamCard(people));
 
             // right: make a post, raid mode, and what is going on
             var keys = new UniformGrid { Columns = 2, Margin = new Thickness(-4, 10, -4, 0) };
@@ -427,7 +428,7 @@ namespace Pulse
         {
             if (teamList == null || team == null) return;
             if (teamSay.Text == "Loading...") TeamTell("", false);
-            TeamRaidUi(); TeamJoins();
+            TeamRaidUi(); TeamJoins(); TeamTicketsDraw();
             if (teamOpen == null) TeamPeople(); else TeamCounts();
             teamSide.Children.Clear();
             var gives = J.List(team, "giveaways");

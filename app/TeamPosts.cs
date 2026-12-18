@@ -209,6 +209,7 @@ namespace Pulse
         // ------------------------------------------------------------ --teamtest <folder> <code>, with a pretend bot in QUILLION_PANEL
         void TeamTest(string dir, string code)
         {
+            if (code.StartsWith("tickets:")) { TeamTicketsTest(dir, code.Substring(8)); return; } // only the tickets, see TeamTickets.cs
             shotDir = dir;
             var rep = new StringBuilder();
             var root = E<StackPanel>("TeamRoot");

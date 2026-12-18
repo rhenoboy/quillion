@@ -1595,6 +1595,7 @@ async function panelApi(request, env) {
     if (q.op === 'online') return answerPanel(await panelOnline(env, cfg));
     if (q.op === 'clicks') return answerPanel(await askClicks(env, { op: 'list' }));
     if (q.op === 'write') return answerPanel(await panelWrite(env, q));
+    if (q.op === 'ticket') return answerPanel({ ticket: await panelTicket(env, cfg, q.id) });
     return answerPanel({ error: 'Unknown request.' }, 400);
   } catch (e) { return answerPanel({ error: e.message || 'Something went wrong.' }, 500); }
 }
@@ -1656,11 +1657,50 @@ function aiCheck(before, after) {
 }
 
 /** Runs one of the existing actions and gives its answer back to the page. */
+/** A ticket for the panel and the app: who said what, files, and the state of its plugin review. */
+async function panelTicket(env, cfg, id) {
+  if (!/^\d{15,22}$/.test(String(id || ''))) throw new Error('Pick a ticket.');
+  const c = await dapi(env, 'GET', `/channels/${id}`).catch(() => null);
+  if (!c || c.guild_id !== cfg.guild || !ownerOf(c.topic)) throw new Error('That ticket is closed.');
+  const msgs = (await dapi(env, 'GET', `/channels/${id}/messages?limit=100`)).reverse(), rv = msgs.find((m) => m.author.bot && reviewOf(m));
+  const face = (u) => (u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64` : 'https://cdn.discordapp.com/embed/avatars/0.png');
+  return {
+    id, name: c.name, owner: ownerOf(c.topic), topic: c.topic, review: rv ? reviewOf(rv) : null,
+    messages: msgs.filter((m) => !(m.author.bot && reviewOf(m))).map((m) => ({ id: m.id, name: m.author.global_name || m.author.username, face: face(m.author), bot: Boolean(m.author.bot), at: Date.parse(m.timestamp),
+      text: wordsOf(m).replace(/<:q_\w+:\d+>\s?/g, '').slice(0, 4000), files: (m.attachments || []).map((x) => ({ name: x.filename, url: x.url, size: x.size })) })),
+  };
+}
+/** Answering, closing and the plugin buttons, from the panel or the app: the same code as the buttons in Discord. */
+async function panelTicketAct(env, cfg, staff, q) {
+  const v = q.v || {}, id = String(v.id || ''); if (!/^\d{15,22}$/.test(id)) throw new Error('Pick a ticket.');
+  const c = await dapi(env, 'GET', `/channels/${id}`).catch(() => null);
+  if (!c || c.guild_id !== cfg.guild || !ownerOf(c.topic)) throw new Error('That ticket is closed.');
+  const me = staff.member.user, name = staff.member.nick || me.global_name || me.username;
+  if (q.act === 'ticket-reply') {
+    const text = String(v.text || '').trim().slice(0, 1800); if (!text) throw new Error('Write an answer first.');
+    await dapi(env, 'POST', `/channels/${id}/messages`, { content: `**${name.replace(/[*_`~|]/g, '')}** · team\n${text.replace(/@(everyone|here)/gi, '$1')}`, allowed_mentions: { parse: [] } });
+    return { ok: true, title: 'Sent', text: 'Your answer is in the ticket.' };
+  }
+  if (q.act === 'ticket-close') { await closeTicket({ channel: c, member: staff.member }, env); return { ok: true, title: 'Ticket closed', text: 'The conversation is saved as a PDF in the ticket log.' }; }
+  const m = await reviewMessage(env, id).catch(() => null); if (!m) throw new Error('This ticket has no plugin review.');
+  const waits = [], ctx = { waitUntil: (p) => waits.push(p) };
+  const i = { type: 3, guild_id: cfg.guild, channel_id: id, channel: c, message: m, member: { user: me, permissions: String(ADMINISTRATOR) } };
+  if (q.act === 'plugin-strike') { await giveStrike(i, env, reviewOf(m) || { name: 'this plugin' }, me.id); return { ok: true, title: 'Strike given', text: 'The maker got a private message.' }; }
+  const button = { 'plugin-ok': 'pl:ok', 'plugin-meh': 'pl:meh', 'plugin-no': 'pl:why' }[q.act]; if (!button) throw new Error('Unknown button.');
+  if (button === 'pl:why') { const why = String(v.reason || '').trim().slice(0, 500); if (!why) throw new Error('Say why it is not approved.'); Object.assign(i, { type: 5, data: { custom_id: 'pl:why', components: [{ components: [{ custom_id: 'why', value: why }] }] } }); }
+  else i.data = { custom_id: button };
+  const out = await (await pluginButtons(i, env, ctx)).json(); await Promise.all(waits);
+  if (out.type !== 7) throw new Error((out.data && out.data.content) || 'That did not work.');
+  await dapi(env, 'PATCH', `/channels/${id}/messages/${m.id}`, { components: out.data.components, allowed_mentions: { parse: [] } });
+  return { ok: true, title: { 'plugin-ok': 'Approved and public', 'plugin-meh': 'Marked as not really useful', 'plugin-no': 'Not approved' }[q.act], text: 'The maker got a private message.' };
+}
+
 async function panelAct(env, cfg, staff, q) {
   const text = (k, max) => String((q.v || {})[k] ?? '').trim().slice(0, max), id = (k) => { const x = text(k, 30); if (!/^\d{15,22}$/.test(x)) throw new Error('Pick someone or something from the list first.'); return x; };
   const must = (k, max, name) => { const x = text(k, max); if (!x) throw new Error(`Fill in: ${name}.`); return x; };
   const form = (custom_id, values) => ({ custom_id, components: [{ components: Object.entries(values).map(([k, value]) => ({ custom_id: k, value })) }] });
   let data, run = panel;
+  if (/^(ticket|plugin)-/.test(String(q.act))) return panelTicketAct(env, cfg, staff, q);
   switch (q.act) {
     case 'click-forget': await askClicks(env, { op: 'forget', id: id('user') }); return { ok: true, title: 'Removed from the list', text: 'A new click puts them back.' };
     case 'mute': { const min = Math.round(Number(text('minutes', 6))); if (!(min >= 1 && min <= 40320)) throw new Error('Pick a time between 1 minute and 4 weeks.'); data = { custom_id: `ap:do:mute:${id('user')}:${min}` }; run = doModeration; break; }
@@ -1710,10 +1750,11 @@ async function panelOnline(env, cfg) {
 /** Everything the page shows. Parts that fail are left out, the rest still works. */
 async function panelState(env, cfg, { guild, member }) {
   const g = cfg.guild, ch = cfg.channels, safe = (pr, or) => pr.catch(() => or);
-  const [all, active, forum, partners, gives, log, rels] = await Promise.all([
+  const [all, active, forum, partners, gives, log, rels, chans] = await Promise.all([
     safe(dapi(env, 'GET', `/guilds/${g}/members?limit=1000`), []), safe(dapi(env, 'GET', `/guilds/${g}/threads/active`), { threads: [] }),
     ch['bug-reports'] ? safe(dapi(env, 'GET', `/channels/${ch['bug-reports']}`), null) : null, safe(partnerPosts(env, cfg), []), safe(giveawayPosts(env, cfg), []),
     ch.staff ? safe(dapi(env, 'GET', `/channels/${ch.staff}/messages?limit=30`), []) : [], getJson(`https://api.github.com/repos/${env.REPO}/releases?per_page=100`, 120),
+    safe(dapi(env, 'GET', `/guilds/${g}/channels`), []),
   ]);
   const tags = Object.fromEntries(((forum && forum.available_tags) || []).map((t) => [t.id, t.name]));
   const bugs = active.threads.filter((t) => t.parent_id === ch['bug-reports'] && !(t.applied_tags || []).some((x) => /fixed/i.test(tags[x] || '')));
@@ -1737,6 +1778,8 @@ async function panelState(env, cfg, { guild, member }) {
     partners: partners.map((m) => ({ id: m.id, name: partnerName(m), icon: (embedOf(m).thumbnail || {}).url || '' })),
     giveaways: gives.slice(0, 12).map((m) => ({ id: m.id, prize: embedOf(m).title.replace(/^🎉\s*/, ''), start: Date.parse(m.timestamp), end: Date.parse(embedOf(m).timestamp) || 0, running: embedOf(m).footer.text === GW_RUNNING, joined: Math.max(0, ((m.reactions || []).find((x) => x.emoji.name === GW_EMOJI) || { count: 1 }).count - 1), winners: gwField(embedOf(m), /winner/i) })),
     log: log.filter((m) => m.author.bot && m.content).slice(0, 8).map((m) => ({ at: Date.parse(m.timestamp), text: m.content.slice(0, 220) })),
+    tickets: chans.filter((c) => c.type === 0 && ownerOf(c.topic)).map((c) => { const k = (c.topic.match(/^(\S+)\s+(.+?) ticket/) || []);
+      return { id: c.id, name: c.name, owner: ownerOf(c.topic), kind: k[2] || 'Ticket', emoji: k[1] || '🎫', opened: snowDate(c.id), last: c.last_message_id ? snowDate(c.last_message_id) : snowDate(c.id) }; }).sort((a, b) => b.last - a.last),
   };
 }
 

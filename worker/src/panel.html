@@ -20,6 +20,21 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; } h2 { font-size: 20px; l
 [hidden] { display: none !important; }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
+/* every page: its moving banner from Discord, and its own colour (the same as its channel there) */
+.banner { display: block; width: 100%; aspect-ratio: 4 / 1; max-height: 190px; object-fit: cover; border-radius: 12px; margin: 0 0 16px; border: 1px solid var(--line); background: var(--panel); }
+/* tickets: the list on the left, the talk on the right */
+#p-tickets { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { #p-tickets { grid-template-columns: 1fr; } }
+.tlist { display: grid; gap: 8px; } .tk { display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); text-align: left; }
+.tk:hover { background: var(--up); } .tk[aria-current] { border-color: var(--tint, var(--blue)); background: var(--up); box-shadow: inset 3px 0 var(--tint, var(--blue)); }
+.tk img, .msg img { width: 36px; height: 36px; border-radius: 50%; flex: none; background: var(--up); } .tk small { display: block; color: var(--mute); font-size: 13px; line-height: 20px; }
+.talk { display: grid; gap: 16px; max-height: 58vh; overflow: auto; padding: 4px 8px 4px 0; margin: 16px 0; } .msg { display: flex; gap: 12px; } .msg > div { min-width: 0; }
+.msg p { white-space: pre-wrap; overflow-wrap: anywhere; } .msg time { color: var(--mute); font-size: 12px; margin-left: 8px; } .msg.bot strong { color: var(--tint, var(--blue)); }
+.files a { display: inline-block; margin: 8px 8px 0 0; padding: 4px 12px; border-radius: 8px; background: var(--up); font-size: 13px; text-decoration: none; } .files a:hover { background: var(--cap); }
+.reply { display: grid; gap: 12px; } .reply textarea { min-height: 88px; resize: vertical; padding: 12px; border-radius: 10px; border: 1px solid var(--line2); background: var(--deep); }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .stage { display: inline-block; padding: 2px 12px; border-radius: 999px; background: var(--up); font-size: 13px; color: var(--tint, var(--blue)); }
+.tvh { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; } .tvh small { color: var(--mute); }
+
 #app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
 svg.ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
@@ -27,7 +42,7 @@ svg.ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-wid
 aside { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 20px 16px 16px; background: var(--deep); border-right: 1px solid var(--line); overflow-y: auto; }
 .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; height: 40px; font-size: 18px; font-weight: 600; } .brand img { width: 28px; height: 28px; } .brand span { color: var(--mute); font-weight: 400; }
 nav { display: grid; gap: 4px; margin: 24px 0; } nav button { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--soft); font-size: 15px; text-align: left; white-space: nowrap; transition: background-color .14s, color .14s; } nav button:hover { color: var(--text); background: var(--panel); }
-nav [aria-current=page] { color: var(--text); background: var(--up); font-weight: 500; box-shadow: inset 2px 0 var(--blue); } nav b { margin-left: auto; padding-left: 12px; font: 400 13px/20px var(--mono); color: var(--mute); }
+nav [aria-current=page] { color: var(--text); background: var(--up); font-weight: 500; box-shadow: inset 3px 0 var(--tint, var(--blue)); } nav b { margin-left: auto; padding-left: 12px; font: 400 13px/20px var(--mono); color: var(--mute); }
 .me { display: flex; align-items: center; gap: 12px; padding: 16px 8px 0; margin-top: 16px; border-top: 1px solid var(--line); } .me img { width: 32px; height: 32px; border-radius: 50%; background: var(--cap); } .me div { min-width: 0; } .me strong, .me small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 20px; } .me strong { font-weight: 500; font-size: 15px; } .me small { color: var(--mute); font-size: 13px; }
 
 /* the page */
@@ -113,7 +128,9 @@ input[type=text], textarea { width: 100%; border: 1px solid var(--line2); border
   </aside>
   <main class="page"><div class="inner">
     <header><div class="t"><h1 id="title"></h1><p id="read"></p></div><span class="left" id="left"></span><label class="find" id="find"><input id="q" type="text" placeholder="Find a member" aria-label="Find a member" autocomplete="off" maxlength="60"><span class="num" id="qn"></span><kbd>/</kbd></label></header>
+    <img id="banner" class="banner" alt="">
     <canvas id="line" aria-hidden="true" hidden></canvas>
+    <div id="p-tickets"><div class="tlist" id="tl"></div><section class="card" id="tv"></section></div>
     <div id="p-home" class="home">
       <div class="col"><div class="stats" id="stats"></div>
         <section class="card" id="joins"></section>
@@ -139,9 +156,12 @@ let S = null, session = '', until = 0, busy = false, page = 'home';
 const ic = (d) => { const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); n.setAttribute('viewBox', '0 0 24 24'); n.setAttribute('class', 'ic'); n.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); n.append(p); return n; };
 const DOWN = 'M6 9l6 6 6-6', num = (x) => Number(x).toLocaleString('en');
 // id, name, icon, the small number behind it
-const PAGES = [['home', 'Overview', 'M3 3h7v9H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 16h7v5H3z'], ['members', 'Members', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M22 21v-2a4 4 0 0 0-3-3.9 M16 3.1a4 4 0 0 1 0 7.8'], ['downloads', 'Downloads', 'M12 3v12 M7 10l5 5 5-5 M4 21h16'],
+const PAGES = [['home', 'Overview', 'M3 3h7v9H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 16h7v5H3z'], ['tickets', 'Tickets', 'M3.5 8.5v-2a1 1 0 0 1 1-1h15a1 1 0 0 1 1 1v2a2.5 2.5 0 0 0 0 5v2a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-2a2.5 2.5 0 0 0 0-5z M14.5 5.5v13', () => (S.tickets || []).length], ['members', 'Members', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M22 21v-2a4 4 0 0 0-3-3.9 M16 3.1a4 4 0 0 1 0 7.8'], ['downloads', 'Downloads', 'M12 3v12 M7 10l5 5 5-5 M4 21h16'],
   ['giveaways', 'Giveaways', 'M4 12v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8 M3 8h18v4H3z M12 8v13 M12 8C10.5 3.5 6 3.5 6 6s3 2 6 2 M12 8c1.5-4.5 6-4.5 6-2s-3 2-6 2', () => S.giveaways.filter((g) => g.running).length], ['partners', 'Partners', 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7 M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7', () => S.partners.length],
   ['bugs', 'Open bugs', 'M8 8a4 4 0 0 1 8 0 M7 9h10v5a5 5 0 0 1-10 0z M12 9v10 M3 13h4 M17 13h4 M4 7l3 3 M20 7l-3 3 M4 20l3.5-3 M20 20l-3.5-3', () => S.bugs.length], ['ideas', 'Ideas', 'M9 18h6 M10 21h4 M8.5 15C7 13.8 6 12 6 10a6 6 0 1 1 12 0c0 2-1 3.8-2.5 5z', () => S.ideas.length], ['log', 'Team log', 'M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z']];
+// the banner and colour of each page: the same as its channel in Discord
+const BAN = { home: 'admin', tickets: 'tickets', members: 'members', downloads: 'downloads', giveaways: 'giveaways', partners: 'partners', bugs: 'bugs', ideas: 'ideas', log: 'changelog' };
+const TINTS = { admin: '#94a3b8', tickets: '#7c9cff', members: '#2dd4bf', downloads: '#4ade80', giveaways: '#facc15', partners: '#8b9cf9', bugs: '#f87171', ideas: '#fde047', changelog: '#38bdf8' };
 function openPage(id, v) { page = id; open = null; if (id !== 'members') $('#q').value = ''; if (v) view = v; draw(); scrollTo(0, 0); if (id === 'members' && view === 'online') whoOnline(); }
 
 // ---------- talking to the bot
@@ -323,6 +343,8 @@ function draw() {
   $('#nav').replaceChildren(...PAGES.map(([id, text, icon, n]) => el('button', { type: 'button', ...(id === page ? { 'aria-current': 'page' } : {}), onclick: () => { openPage(id, 'members'); const b = $('#nav [aria-current]'); b.focus(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }, ic(icon), text, n && n() > 0 && el('b', {}, num(n())))));
   $('#me').replaceChildren(el('img', { src: S.me.face, alt: '' }), el('div', {}, el('strong', {}, S.me.name), el('small', {}, (S.people.find((p) => p.id === S.me.id) || {}).owner ? 'Owner' : 'Team')));
   for (const [id] of PAGES) $('#p-' + id).hidden = id !== page;
+  const ban = BAN[page] || 'admin'; if (!$('#banner').src.includes(`/${ban}.gif`)) $('#banner').src = `https://quillion-optimizer.pages.dev/dc/b/${ban}.gif?v=4`; document.documentElement.style.setProperty('--tint', TINTS[ban] || '');
+  if (page === 'tickets') tickets();
   $('#raid').classList.toggle('on', S.raid); $('#line').hidden = !S.raid; $('#raidB').setAttribute('aria-checked', String(S.raid)); $('#raidT').textContent = S.raid ? 'Raid mode is on' : 'Raid mode'; $('#raidP').textContent = S.raid ? 'New members need a verified phone number' : 'For when fake accounts pour in';
   if (!open) lists(); else if (page === 'members') tabs();
   const gift = (g) => el('div', { class: 'item' }, el('div', {}, el('strong', {}, g.prize), el('small', {}, g.running ? `${g.joined} joined, ${left(g.end)} left` : 'Won by ' + (plain(g.winners) || 'nobody')), g.running && el('div', { class: 'bar' }, el('i', { style: `width:${Math.max(2, Math.min(100, (Date.now() - g.start) / (g.end - g.start) * 100))}%` }))), btn(g.running ? 'End' : 'Redraw', '', (b) => g.running ? sure(b, 'giveaways', 'End it now?', g.prize, 'Hold to pick the winner', (x) => act('giveaway-end', { id: g.id }, x)) : sure(b, 'giveaways', 'Pick a new winner?', g.prize, 'Hold to pick again', (x) => act('giveaway-reroll', { id: g.id }, x)), 'mini'));
@@ -336,6 +358,38 @@ function draw() {
   if (page === 'ideas') fill('s-ideas', S.ideas.map(idea), 'No ideas yet');
   if (page === 'log') fill('s-log', S.log.map(log), 'Nothing yet');
 }
+// ---------- tickets: read, answer and close them here, and handle plugin reviews
+let tkId = null, tk = null;
+const who = (id) => S.people.find((p) => p.id === id) || { name: 'Someone who left', face: 'https://cdn.discordapp.com/embed/avatars/0.png' };
+const STAGE = { upload: 'Waiting for the files', ai: 'The AI is checking', fix: 'Not allowed by the AI', team: 'Waiting for the team', approved: 'Approved and public', meh: 'Not really useful', rejected: 'Not approved' };
+function tickets() {
+  const list = S.tickets || [];
+  if (tkId && !list.some((t) => t.id === tkId)) { tkId = null; tk = null; }
+  if (!tkId && list.length) { openTicket(list[0].id); return; }
+  $('#tl').replaceChildren(...(list.length ? list.map((t) => { const p = who(t.owner); return el('button', { class: 'tk', type: 'button', ...(t.id === tkId ? { 'aria-current': 'true' } : {}), onclick: () => openTicket(t.id) },
+    el('img', { src: p.face, alt: '' }), el('div', {}, el('strong', {}, `${t.emoji} ${t.kind}`), el('small', {}, `${p.name} · ${ago(t.last)}`))); }) : [el('p', { class: 'none' }, 'No open tickets. Nice!')]));
+  talk();
+}
+async function openTicket(id) {
+  tkId = id; tk = null; tickets();
+  try { const t = (await call({ op: 'ticket', id })).ticket; if (tkId === id) { tk = t; talk(); } } catch (e) { toast('That did not work', e.message, true); }
+}
+async function ticketAct(name, v, b) { if (await act(name, { id: tkId, ...v }, b)) { if (name === 'ticket-close') { tkId = null; tk = null; } else await openTicket(tkId); } }
+function talk() {
+  const box = $('#tv'); if (!tkId) { box.replaceChildren(el('p', { class: 'none' }, 'Pick a ticket.')); return; }
+  if (!tk) { box.replaceChildren(el('p', { class: 'none' }, 'Opening the ticket...')); return; }
+  const owner = who(tk.owner), r = tk.review, text = el('textarea', { maxLength: 1800, placeholder: `Answer ${owner.name}... (they see your name)`, 'aria-label': 'Your answer' });
+  const head = el('div', { class: 'tvh' }, el('div', {}, el('h2', {}, `#${tk.name}`), el('small', {}, `Opened by ${owner.name}`)), r && el('span', { class: 'stage' }, `${r.name}: ${STAGE[r.stage] || r.stage}`));
+  const msgs = el('div', { class: 'talk' }, ...tk.messages.map((m) => el('div', { class: 'msg' + (m.bot ? ' bot' : '') }, el('img', { src: m.face, alt: '' }),
+    el('div', {}, el('div', {}, el('strong', {}, m.name), el('time', {}, ago(m.at))), m.text && el('p', {}, plain(m.text)), m.files.length ? el('div', { class: 'files' }, ...m.files.map((f) => el('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer' }, `${f.name} · ${Math.ceil(f.size / 1024)} KB`))) : null))));
+  const plugin = r && (r.stage === 'team' ? [btn('Approve & publish', 'blue', (b) => ticketAct('plugin-ok', {}, b)), btn('Not really useful', '', (b) => ticketAct('plugin-meh', {}, b)),
+      btn('Not approved', 'red', (b) => { const why = field('Why not?', 'The maker sees this.', { long: true, max: 500, ph: 'It reads files it does not need. Remove that part and upload it again.' }); sheet(b, 'bugs', 'Not approved', `${r.name} by ${owner.name}`, [why.box], [btn('Cancel', '', () => $('#sheet').close()), btn('Not approved', 'red', (x) => ticketAct('plugin-no', { reason: why.v }, x))]); })]
+    : r.stage === 'fix' || r.stage === 'rejected' ? [hold('Hold: give a strike', 900, (b) => ticketAct('plugin-strike', {}, b))] : []);
+  box.replaceChildren(head, plugin && plugin.length ? el('div', { class: 'acts' }, ...plugin) : '', msgs,
+    el('div', { class: 'reply' }, text, el('div', { class: 'acts' }, btn('Send answer', 'blue', (b) => ticketAct('ticket-reply', { text: text.value }, b)), el('a', { class: 'go', href: go(tk.id), target: '_blank', rel: 'noopener noreferrer' }, 'Open in Discord'), el('span', { style: 'flex:1' }), hold('Hold: close ticket', 900, (b) => ticketAct('ticket-close', {}, b)))));
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
 // the frame time line from the website
 const cv = $('#line'), g2 = cv.getContext('2d'), rnd = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }; let storm = 0;
 function line(ms) { requestAnimationFrame(line); if (!S || !S.raid || document.hidden || $('#app').hidden) return; const w = cv.clientWidth, h = cv.clientHeight, r = Math.min(devicePixelRatio || 1, 2); if (cv.width !== Math.round(w * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); } storm += ((S.raid ? 1 : 0) - storm) * .04; g2.setTransform(r, 0, 0, r, 0, 0); g2.clearRect(0, 0, w, h); g2.beginPath(); const st = 11, sh = ms * .024, f = Math.floor(sh / st), off = sh - f * st;
