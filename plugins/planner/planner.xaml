@@ -1,0 +1,19 @@
+<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <TextBlock x:Name="PlSummary" Text="" Style="{DynamicResource Sub}" Margin="0,0,0,18"/>
+                <Border Style="{DynamicResource Card}" Margin="0,0,0,16">
+                  <StackPanel>
+                    <TextBlock Text="New task" Style="{DynamicResource CardTitle}"/>
+                    <Grid Margin="0,10,0,10">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <TextBox x:Name="PlTitle" Style="{DynamicResource Input}" ToolTip="What do you need to do?"/>
+                      <TextBox Grid.Column="1" x:Name="PlTime" Style="{DynamicResource Input}" Width="90" Margin="10,0,0,0" ToolTip="Time (optional), like 18:30, you get a reminder then"/>
+                      <Button Grid.Column="2" x:Name="PlAdd" Style="{DynamicResource Primary}" Content="Add" Padding="18,7" Margin="10,0,0,0"/>
+                    </Grid>
+                    <TextBlock Text="When?  (type a time like 18:30 in the small box for a reminder)" Style="{DynamicResource Small}" Margin="0,0,0,8"/>
+                    <WrapPanel x:Name="PlDays" Margin="0,0,0,-8"/>
+                  </StackPanel>
+                </Border>
+                <StackPanel x:Name="PlGroups"/>
+                <TextBlock x:Name="PlEmpty" Text="No tasks yet, add your first one above." Style="{DynamicResource Small}"/>
+                <Button x:Name="PlClearDone" Style="{DynamicResource Ghost}" Content="Remove done tasks" HorizontalAlignment="Left" Padding="14,6" Margin="0,4,0,0"/>
+              </StackPanel>

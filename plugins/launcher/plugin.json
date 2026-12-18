@@ -1,0 +1,21 @@
+{
+  "id": "launcher",
+  "name": "Launcher",
+  "version": "1.0.0",
+  "about": "All your apps and games in one place, with Boost & play.",
+  "by": "Quillion team",
+  "group": "Apps",
+  "class": "QuillionLauncher.LauncherPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "wasBuiltIn": true,
+  "pages": [
+    {
+      "id": "Launcher",
+      "tab": "Launcher",
+      "icon": "\ue7fc",
+      "title": "Launcher",
+      "sub": ""
+    }
+  ]
+}

@@ -18,7 +18,7 @@ namespace Pulse
         {
             new[] { "Home", "Dashboard" },
             new[] { "Optimize", "Performance", "Laptop", "Memory", "Cleanup", "Startup" },
-            new[] { "Gaming", "Game", "Overlay", "Crosshair", "Colors", "Lyrics" },
+            new[] { "Gaming", "Game", "Ping", "Overlay", "Crosshair", "Colors", "Lyrics" },
             new[] { "Apps", "Launcher", "Get", "Fast", "Planner", "Music", "Discord" },
             new[] { "Tools", "Tools", "Activity" },
             new[] { "Plugins", "Plugins" },
@@ -58,7 +58,7 @@ namespace Pulse
                     if (layoutMode == "Top") ApplyNavLabels();
                     if (syncingNav) return;
                     string target;
-                    if (!lastPage.TryGetValue(grp[0], out target)) target = grp[1];
+                    if (!lastPage.TryGetValue(grp[0], out target) || !Pages.Contains(target)) target = grp.Skip(1).FirstOrDefault(Pages.Contains) ?? "Plugins"; // a page of a plugin that is not there is skipped
                     E<RadioButton>("Nav" + target).IsChecked = true;
                 };
             }
@@ -76,7 +76,8 @@ namespace Pulse
             try
             {
                 E<RadioButton>("Grp" + g[0]).IsChecked = true;
-                bool newStrip = curGroup != g[0] || g.Length > 2 && !tabButtons.ContainsKey(page);
+                int shown = g.Skip(1).Count(Pages.Contains);
+                bool newStrip = curGroup != g[0] || shown > 1 && !tabButtons.ContainsKey(page);
                 curGroup = g[0];
                 var strip = E<Border>("SubTabs");
                 if (newStrip)
@@ -86,13 +87,14 @@ namespace Pulse
                     foreach (var p in g.Skip(1))
                     {
                         string pg = p;
+                        if (!Pages.Contains(p)) continue; // from a plugin that is not added
                         if (p == "Team" && page != "Team" && !TeamSignedIn) continue; // only the team sees this tab
                         var tb = new RadioButton { Style = (Style)win.FindResource("Tab"), Content = Tabs.ContainsKey(p) ? Tabs[p][0] : p, Tag = Tabs.ContainsKey(p) ? Tabs[p][1] : "" };
                         tb.Checked += (s, e) => { if (!syncingNav) E<RadioButton>("Nav" + pg).IsChecked = true; };
                         tabButtons[p] = tb;
                         row.Children.Add(tb);
                     }
-                    strip.Visibility = g.Length > 2 ? Visibility.Visible : Visibility.Collapsed;
+                    strip.Visibility = shown > 1 ? Visibility.Visible : Visibility.Collapsed;
                     if (Motion && strip.Visibility == Visibility.Visible)
                         strip.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)));
                 }

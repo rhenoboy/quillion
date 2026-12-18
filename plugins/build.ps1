@@ -11,7 +11,8 @@ $fw  = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $wpf = "$fw\WPF"
 $refs = @($exe, "$wpf\PresentationFramework.dll", "$wpf\PresentationCore.dll", "$wpf\WindowsBase.dll", "$fw\System.Xaml.dll",
           "$fw\System.dll", "$fw\System.Core.dll", "$fw\System.Xml.dll", "$fw\System.Net.Http.dll", "$fw\System.Web.Extensions.dll",
-          "$fw\System.IO.Compression.dll") | ForEach-Object { "/reference:`"$_`"" }
+          "$fw\System.IO.Compression.dll", "$fw\System.Security.dll", "$fw\System.Drawing.dll", "$fw\System.Windows.Forms.dll", "$fw\Microsoft.CSharp.dll",
+          "$fw\System.Runtime.dll", "$env:WINDIR\System32\WinMetadata\Windows.Media.winmd", "$env:WINDIR\System32\WinMetadata\Windows.Foundation.winmd") | ForEach-Object { "/reference:`"$_`"" }
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
@@ -24,9 +25,13 @@ foreach ($dir in Get-ChildItem $PSScriptRoot -Directory) {
     if (-not (Test-Path $json)) { continue }
     $m = Get-Content $json -Raw | ConvertFrom-Json
     $tmp = Join-Path $env:TEMP ('qln-' + $m.id); Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue; New-Item -ItemType Directory $tmp | Out-Null
-    $cs = Get-ChildItem $dir.FullName -Filter *.cs | ForEach-Object { "`"$($_.FullName)`"" }
-    & "$fw\csc.exe" /nologo /target:library /optimize+ /langversion:5 "/out:$tmp\plugin.dll" $refs $cs
+    # its own code, the shared helpers, and its .xaml pages as resources. The assembly is named Quillion.Plugin.<id>.
+    $cs = @(Get-ChildItem $dir.FullName -Filter *.cs) + @(Get-ChildItem "$PSScriptRoot\shared" -Filter *.cs) | ForEach-Object { "`"$($_.FullName)`"" }
+    $res = Get-ChildItem $dir.FullName -Filter *.xaml | ForEach-Object { "/resource:`"$($_.FullName)`",$($_.Name)" }
+    $asm = "$tmp\Quillion.Plugin.$($m.id).dll"
+    & "$fw\csc.exe" /nologo /target:library /optimize+ /langversion:5 /nowarn:618 "/out:$asm" $refs $res $cs
     if ($LASTEXITCODE -ne 0) { throw "Plugin $($m.id) did not build." }
+    Move-Item -Force $asm "$tmp\plugin.dll"
     Copy-Item $json "$tmp\plugin.json"
     $qln = Join-Path $Out ($m.id + '.qln'); Remove-Item $qln -ErrorAction SilentlyContinue
     $z = [IO.Compression.ZipFile]::Open($qln, 'Create')

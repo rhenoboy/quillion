@@ -175,15 +175,25 @@ namespace QuillionPing
             { var v = Q.Text(Verdict(Lag.WiFi(n), home, net, info), "Small", 14); v.FontSize = 14.5; Q.Theme(v, TextBlock.ForegroundProperty, "Text"); output.Children.Add(v); }
             if (cities == null || cities.Count == 0) return;
             output.Children.Add(Q.Text("Closest game servers", "CardTitle", 22));
-            output.Children.Add(Q.Text("Fortnite, Valorant, League and many more games have servers in these cities. Lower is better.", "Small", 2));
-            var list = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+            output.Children.Add(Q.Text("Fortnite, Valorant, League and many more games have servers in these cities. A shorter bar is faster. You pick the server in the game itself, not here.", "Small", 2));
+            var list = new StackPanel { Margin = new Thickness(0, 10, 0, 0) }; double most = Math.Max(1, cities.Max(c => c.Value));
             for (int i = 0; i < cities.Count; i++)
             {
-                var b = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 0, 8, 8) }; Q.Theme(b, Border.BackgroundProperty, i == 0 ? "NavActive" : "Inset");
-                var t = new TextBlock { Text = cities[i].Key + "  " + Math.Round(cities[i].Value) + " ms" }; Q.Theme(t, TextBlock.ForegroundProperty, i == 0 ? "AccentText" : "Text"); b.Child = t; list.Children.Add(b);
+                // a measurement, not a button: name, a thin bar and the time on one line
+                var row = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) }); row.ColumnDefinitions.Add(new ColumnDefinition()); row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
+                var name = new TextBlock { Text = cities[i].Key, VerticalAlignment = VerticalAlignment.Center, FontSize = 12.5 }; Q.Theme(name, TextBlock.ForegroundProperty, i == 0 ? "AccentText" : "Text");
+                var track = new Border { Height = 6, CornerRadius = new CornerRadius(3), VerticalAlignment = VerticalAlignment.Center }; Q.Theme(track, Border.BackgroundProperty, "Inset");
+                var bar = new Border { Height = 6, CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left }; Q.Theme(bar, Border.BackgroundProperty, i == 0 ? "Accent" : "Muted");
+                double part = Math.Max(.04, cities[i].Value / most); var holder = new Grid { VerticalAlignment = VerticalAlignment.Center }; holder.Children.Add(track); holder.Children.Add(bar);
+                holder.SizeChanged += (s, e) => bar.Width = holder.ActualWidth * part;
+                var ms = new TextBlock { Text = Math.Round(cities[i].Value) + " ms", HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, FontSize = 12.5 }; Q.Theme(ms, TextBlock.ForegroundProperty, i == 0 ? "AccentText" : "SubText");
+                Grid.SetColumn(holder, 1); Grid.SetColumn(ms, 2); row.Children.Add(name); row.Children.Add(holder); row.Children.Add(ms);
+                AutomationProperties.SetName(row, cities[i].Key + ", " + Math.Round(cities[i].Value) + " milliseconds" + (i == 0 ? ", closest" : ""));
+                list.Children.Add(row);
             }
             output.Children.Add(list);
-            output.Children.Add(Q.Text("Can you pick a server in your game? Pick " + cities[0].Key + ", or the region it is in. Fortnite: Europe. Roblox and most other games choose a server close to you by themselves.", "Small", 6));
+            output.Children.Add(Q.Text("Closest for you: " + cities[0].Key + ". In games where you choose a region, pick the one with " + cities[0].Key + " in it (Fortnite: Europe). Roblox and most other games choose a close server by themselves.", "Small", 6));
         }
 
         /// What it means, in plain words. Also used by the test.
@@ -207,6 +217,7 @@ namespace QuillionPing
             ok("ping: a Wi-Fi name with odd signs is refused", !Lag.Scans("a\" & del", false) && !Lag.Scans("", false));
             IPAddress r; var n = Lag.Active(out r); var one = r == null ? null : Lag.Measure("router", r, 3, 50); ok("ping: measuring works", n == null || one != null && one.Sent == 3); var near = Lag.Servers(); ok("ping: server cities, closest first", near.Count == 0 || near.Count >= 4 && near[0].Value <= near[near.Count - 1].Value);
             ok("ping: the switch is there", Tweaks().Any(t => t.Id == "net_noscan"));
+            if (go != null) { Test(); var sw = Stopwatch.StartNew(); while (busy && sw.Elapsed.TotalSeconds < 20) { Q.DoEvents(); Thread.Sleep(50); } Q.DoEvents(); Q.Shot("ping_result"); ok("ping: a result is shown", output != null && output.Children.Count > 1); }
         }
     }
 }

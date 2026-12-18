@@ -1,0 +1,21 @@
+<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <TextBlock Text="All your games and apps in one place, from Steam, Epic Games and the Start menu. Boost &amp; play frees RAM and switches to best performance before the game starts." Style="{DynamicResource Sub}" Margin="0,4,0,18" TextWrapping="Wrap"/>
+                <Grid Margin="0,0,0,14">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBox x:Name="LnSearch" Style="{DynamicResource Input}" Width="260" ToolTip="Search"/>
+                    <Button x:Name="LnFilter_all" Style="{DynamicResource Primary}" Content="All" Padding="14,6" Margin="10,0,0,0"/>
+                    <Button x:Name="LnFilter_games" Style="{DynamicResource Ghost}" Content="Games" Padding="14,6" Margin="8,0,0,0"/>
+                    <Button x:Name="LnFilter_apps" Style="{DynamicResource Ghost}" Content="Apps" Padding="14,6" Margin="8,0,0,0"/>
+                  </StackPanel>
+                  <Button Grid.Column="1" x:Name="LnScan" Style="{DynamicResource Ghost}" Content="Scan again" Padding="14,6"/>
+                </Grid>
+                <TextBlock x:Name="LnState" Text="Open this page to look for your games and apps." Style="{DynamicResource Small}" Margin="0,0,0,12"/>
+                <StackPanel x:Name="LnRecentCard" Visibility="Collapsed" Margin="0,0,0,8">
+                  <TextBlock Text="Recently played" Style="{DynamicResource CardTitle}" Margin="0,0,0,10"/>
+                  <WrapPanel x:Name="LnRecent"/>
+                  <TextBlock Text="Everything" Style="{DynamicResource CardTitle}" Margin="0,10,0,10"/>
+                </StackPanel>
+                <WrapPanel x:Name="LnList"/>
+                <TextBlock x:Name="LnEmpty" Text="Nothing found." Style="{DynamicResource Small}" Visibility="Collapsed"/>
+              </StackPanel>

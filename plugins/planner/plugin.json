@@ -1,0 +1,21 @@
+{
+  "id": "planner",
+  "name": "Planner",
+  "version": "1.0.0",
+  "about": "A simple to-do list with a reminder when a task is due.",
+  "by": "Quillion team",
+  "group": "Apps",
+  "class": "QuillionPlanner.PlannerPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "wasBuiltIn": true,
+  "pages": [
+    {
+      "id": "Planner",
+      "tab": "Planner",
+      "icon": "\ue787",
+      "title": "Planner",
+      "sub": ""
+    }
+  ]
+}

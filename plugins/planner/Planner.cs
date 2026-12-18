@@ -9,8 +9,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Pulse;
+using Quillion;
+using Quillion.Kit;
 
-namespace Pulse
+namespace QuillionPlanner
 {
     class PlanTask
     {
@@ -75,7 +78,7 @@ namespace Pulse
         static SolidColorBrush Br(string hex) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); b.Freeze(); return b; }
     }
 
-    public partial class PulseApp
+    public partial class PlannerPlugin : KitPlugin
     {
         List<PlanTask> plan = new List<PlanTask>();
         DateTime? planDay = DateTime.Today;   // the day picked for the next new task (null = no date)
@@ -207,7 +210,7 @@ namespace Pulse
         void CheckReminders()
         {
             var due = plan.Where(t => !t.Done && !t.Reminded && t.Time.HasValue && t.Due.Value <= DateTime.Now && DateTime.Now - t.Due.Value < TimeSpan.FromHours(12)).ToList();
-            if (due.Count == 0) { if (E<FrameworkElement>("PagePlanner").Visibility == Visibility.Visible) RenderPlanner(); return; }
+            if (due.Count == 0) { if (page != null && page.IsVisible) RenderPlanner(); return; }
             foreach (var t in due)
             {
                 var task = t;

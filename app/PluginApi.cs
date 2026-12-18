@@ -8,6 +8,17 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
+// official plugins may also use the inside of Quillion (settings, the desk user, ...); they are built from this repository
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Quillion.Plugin.ping")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Quillion.Plugin.getapps")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Quillion.Plugin.fasterapps")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Quillion.Plugin.launcher")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Quillion.Plugin.planner")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Quillion.Plugin.colors")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Quillion.Plugin.lyrics")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Quillion.Plugin.crosshair")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Quillion.Plugin.laptop")]
+
 namespace Quillion
 {
     /// One plugin. Quillion makes it once, calls Start, and then Show each time you open one of its pages.
@@ -78,6 +89,25 @@ namespace Quillion
         /// A colour of the theme, that follows when you change the theme: Text, Muted, Accent, AccentText, Card, Inset, NavActive...
         public static void Theme(FrameworkElement e, DependencyProperty p, string key) { e.SetResourceReference(p, key); }
         public static SolidColorBrush Hex(string hex) { return (SolidColorBrush)new BrushConverter().ConvertFromString(hex); }
+        /// Gets the PC ready for a game: best performance, RAM freed, Resolution Boost if it is on. Says what it did.
+        public static List<string> Boost() { return App.PlugBoost(); }
+        /// Turns on Frame Gen (Lossless Scaling) for the next game, when it is installed.
+        public static void FrameGen() { if (App != null) App.PlugFrameGen(); }
+        /// Work is busy (+1) or done (-1): Quillion shows it, and tests wait for it.
+        public static void Busy(int change) { if (App != null) App.PlugBusy(change); }
+        /// A question with buttons, like a message box of Quillion.
+        public static MessageBoxResult Ask(string text, MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxImage icon = MessageBoxImage.Information) { return App.PlugAsk(text, buttons, icon); }
+        /// A line in a list: a thin rule under it.
+        public static Border Row(UIElement child) { return App.PlugRow(child); }
+        /// One line of text that ends in "..." when it is too long.
+        public static TextBlock Line(string text, bool strong) { return App.PlugLine(text, strong); }
+        /// A setting only for now, not saved (tests).
+        public static void SetMem(string key, string value) { Pulse.Settings.SetMem(key, value); }
+        /// A key combination with Ctrl+Shift, like 'K'. false when another app has it.
+        public static bool Hotkey(char key, Action run) { return App != null && App.PlugHotkey(key, run); }
+        /// For tests: let the window draw, and save a picture of it.
+        public static void DoEvents() { Pulse.PulseApp.PlugDoEvents(); }
+        public static void Shot(string name) { if (App != null) App.PlugShot(name); }
         /// Is a switch of Quillion on, like "lap_wifi"? null when this PC does not have it.
         public static bool? IsOn(string tweakId) { return App == null ? null : App.PlugIsOn(tweakId); }
         /// The switches of this plugin, under a header.

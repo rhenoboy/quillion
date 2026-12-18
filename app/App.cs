@@ -37,7 +37,7 @@ namespace Pulse
         const string AppName = "Quillion";
         const string Version = "3.5.0";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        static readonly List<string> Pages = new List<string> { "Dashboard", "Game", "Overlay", "Crosshair", "Colors", "Lyrics", "Launcher", "Get", "Fast", "Plugins", "Planner", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
+        static readonly List<string> Pages = new List<string> { "Dashboard", "Game", "Overlay", "Crosshair", "Colors", "Lyrics", "Get", "Fast", "Plugins", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
 
         // game overlay
         OverlayWindow overlay;
@@ -440,8 +440,6 @@ namespace Pulse
             WireSupport();
             WireTeam();
             WireCrosshair();
-            WireLauncher();
-            WirePlanner();
             WireResBoost();
             WireFrameGen();
             WireMotion();
@@ -507,6 +505,7 @@ namespace Pulse
                     if (msg == 0x0312 && wp.ToInt32() == HotkeyId + 2) { LyricsHotkey(); handled = true; }
                     if (msg == 0x0312 && wp.ToInt32() == HotkeyId + 3) { ChatPopToggle(); handled = true; }
                     if (msg == 0x0312 && wp.ToInt32() == HotkeyId + 4) { ColHotkey(); handled = true; }
+                    Action plugKey; if (msg == 0x0312 && plugKeys.TryGetValue(wp.ToInt32(), out plugKey)) { try { plugKey(); } catch (Exception ex) { Log("A plugin hotkey had a problem: " + ex.Message, "warn"); } handled = true; }
                     if (msg == ExitMsg && msg != 0) { handled = true; win.Dispatcher.BeginInvoke(new Action(() => win.Close())); }
                     if (msg == ShowMeMsg && msg != 0)
                     {
@@ -606,8 +605,6 @@ namespace Pulse
             PlugShow(name);
             if (name == "Chat") ShowChat();
             if (name == "Crosshair") { BuildXhProfiles(); BuildXhScreens(); }
-            if (name == "Launcher" && lnItems == null) ScanApps();
-            if (name == "Planner") { BuildPlanDays(); RenderPlanner(); }
             if (name == "Game") RenderFrameGen();
             if (name == "Music") MusicTick();
             if (name == "Discord") DiscordUi();

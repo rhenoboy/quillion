@@ -255,6 +255,42 @@ namespace Pulse
         internal Button PlugButton(string t, string k, Action<Button> a) { return TeamButton(t, k, a); }
         internal StackPanel PlugSection(Panel to, string t) { return PfSection(to, t); }
         internal Grid PlugTwoSides(FrameworkElement l, FrameworkElement r) { return TwoSides(l, r); }
+        internal List<string> PlugBoost()
+        {
+            var done = new List<string>(); string ov = Native.GetOverlay();
+            if (ov != null && ov != Overlay["Performance"])
+            {
+                if (string.IsNullOrEmpty(Settings.Get("gbPrevOverlay"))) Settings.Set("gbPrevOverlay", ov);
+                try { Native.PowerSetActiveOverlayScheme(new Guid(Overlay["Performance"])); done.Add("best performance on"); } catch { }
+            }
+            FreeRam(true); done.Add("RAM freed");
+            if (Settings.Get("resBoost") == "1") { ResBoostOn(false); if (resBoosted) done.Add("Resolution Boost on"); }
+            UpdatePowerUi(); return done;
+        }
+        internal void PlugFrameGen() { FrameGenSoon(null); }
+        internal void PlugBusy(int c) { SetBusy(c); }
+        internal MessageBoxResult PlugAsk(string t, MessageBoxButton b, MessageBoxImage i) { return Ask(t, b, i); }
+        internal Border PlugRow(UIElement c) { return TeamRow(c); }
+        internal TextBlock PlugLine(string t, bool strong) { return TeamLine(t, strong); }
+        internal static void PlugDoEvents() { DoEvents(); }
+        internal void PlugShot(string n) { Shot(n); }
+        readonly Dictionary<int, Action> plugKeys = new Dictionary<int, Action>();
+        readonly Dictionary<int, string> plugKeyOwner = new Dictionary<int, string>();
+        string plugStarting; // the plugin whose Start runs now, so its hotkeys can be removed with it
+        internal bool PlugHotkey(char key, Action run)
+        {
+            if (selfTest || Settings.Test) return true;
+            key = char.ToUpperInvariant(key); if (key < 'A' || key > 'Z') return false;
+            int id = HotkeyId + 100 + (key - 'A'); if (plugKeys.ContainsKey(id)) return false;
+            var h = new System.Windows.Interop.WindowInteropHelper(win).Handle;
+            if (!RegisterHotKey(h, id, 0x0002 | 0x0004 | 0x4000, key)) return false;
+            plugKeys[id] = run; plugKeyOwner[id] = plugStarting; return true;
+        }
+        void PlugDropKeys(string pluginId)
+        {
+            var h = new System.Windows.Interop.WindowInteropHelper(win).Handle;
+            foreach (var id in plugKeyOwner.Where(x => x.Value == pluginId).Select(x => x.Key).ToList()) { UnregisterHotKey(h, id); plugKeys.Remove(id); plugKeyOwner.Remove(id); }
+        }
         internal bool? PlugIsOn(string id) { var t = tweaks.FirstOrDefault(x => x.Id == id); if (t == null || !t.IsAvailable) return null; return t.IsOn; }
         void RestartApp()
         {
@@ -300,13 +336,14 @@ namespace Pulse
             var body = new StackPanel { Name = "PlugBody" + pg.Id };
             var inner = new StackPanel { Margin = new Thickness(36, 0, 36, 28) };
             inner.Children.Add(TeamText(pg.Title, "H1"));
-            var sub = TeamText(pg.Sub ?? "", "Sub"); sub.Margin = new Thickness(0, 4, 0, 22); inner.Children.Add(sub); inner.Children.Add(body);
+            if (!string.IsNullOrEmpty(pg.Sub)) { var sub = TeamText(pg.Sub, "Sub"); sub.Margin = new Thickness(0, 4, 0, 22); inner.Children.Add(sub); }
+            inner.Children.Add(body);
             var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Visibility = Visibility.Collapsed, Content = inner };
             var host = (Panel)E<FrameworkElement>("PageDashboard").Parent; host.Children.Add(sv); Grid.SetRow(sv, 1);
             var rb = new RadioButton { GroupName = "pages" }; ((Panel)E<RadioButton>("NavDashboard").Parent).Children.Add(rb);
             win.RegisterName("Page" + pg.Id, sv); win.RegisterName("Nav" + pg.Id, rb); win.RegisterName("PlugBody" + pg.Id, body);
             Pages.Add(pg.Id); Tabs[pg.Id] = new[] { pg.Tab, string.IsNullOrEmpty(pg.Icon) ? "\uEA86" : pg.Icon };
-            int g = Array.FindIndex(Groups, x => x[0] == f.Group); if (g >= 0) Groups[g] = Groups[g].Concat(new[] { pg.Id }).ToArray();
+            int g = Array.FindIndex(Groups, x => x[0] == f.Group); if (g >= 0 && !Groups[g].Contains(pg.Id)) Groups[g] = Groups[g].Concat(new[] { pg.Id }).ToArray(); // official ones keep their old place
             string id = pg.Id; rb.Checked += (s, e) => ShowPage(id);
         }
 
@@ -319,7 +356,6 @@ namespace Pulse
                 if (sv != null) ((Panel)sv.Parent).Children.Remove(sv); if (rb != null) ((Panel)rb.Parent).Children.Remove(rb);
                 foreach (var n in new[] { "Page", "Nav", "PlugBody" }) try { win.UnregisterName(n + pg); } catch { }
                 Pages.Remove(pg); Tabs.Remove(pg); plugPage.Remove(pg);
-                for (int i = 0; i < Groups.Length; i++) Groups[i] = Groups[i].Where(x => x != pg).ToArray();
                 foreach (var k in lastPage.Where(x => x.Value == pg).Select(x => x.Key).ToList()) lastPage.Remove(k);
             }
             tweaks.RemoveAll(t => t.Cat == "p:" + pluginId);
@@ -328,7 +364,7 @@ namespace Pulse
         /// After the window is up: every plugin starts, and a .qln that opened Quillion is offered.
         void StartPlugins()
         {
-            foreach (var p in plugs.Values.ToList()) PlugSafe(p, () => p.Start());
+            foreach (var p in plugs.Values.ToList()) { plugStarting = p.Id; PlugSafe(p, () => p.Start()); } plugStarting = null;
             foreach (var r in plugRefused) Log("Plugin not loaded: " + r, "warn");
             string off = Settings.Get("scanOff");
             if (off != null && !plugs.ContainsKey("ping") && !selfTest && !Settings.Test && off.IndexOf('"') < 0)
@@ -402,7 +438,7 @@ namespace Pulse
             string why; bool update = plugs.ContainsKey(p.Id);
             if (!PluginStore.Install(p, own, out why)) { Log(why, "warn"); if (plugOut != null) PlugDraw(); return false; }
             if (update) { Log(p.Name + " is updated. Restart Quillion to use the new version.", "ok"); Settings.Set("plugRestart", "1"); }
-            else if (PlugLoad(p)) { var x = plugs[p.Id]; PlugSafe(x, () => x.Start()); Log(p.Name + " is added. It is under " + p.Group + ".", "ok"); }
+            else if (PlugLoad(p)) { var x = plugs[p.Id]; plugStarting = p.Id; PlugSafe(x, () => x.Start()); plugStarting = null; Log(p.Name + " is added. It is under " + p.Group + ".", "ok"); }
             else Log(p.Name + " is installed, but could not start: " + (plugRefused.LastOrDefault() ?? ""), "warn");
             if (plugOut != null) PlugDraw();
             return true;
@@ -417,7 +453,7 @@ namespace Pulse
                 foreach (var t in tweaks.Where(t => t.Cat == "p:" + id && t.IsOn).ToList()) try { if (!selfTest) t.Revert(); } catch { }
                 PlugSafe(p, () => p.Closing());
             }
-            PlugDropPages(id); plugs.Remove(id); plugFiles.Remove(id); plugGameSent.Remove(id); PluginStore.Remove(id);
+            PlugDropPages(id); PlugDropKeys(id); plugs.Remove(id); plugFiles.Remove(id); plugGameSent.Remove(id); PluginStore.Remove(id);
             Settings.Set("plugGone." + id, "1"); // not put back by the move to plugins
             Log(name + " is removed.", "ok"); if (plugOut != null) PlugDraw();
         }
@@ -591,6 +627,23 @@ namespace Pulse
             File.WriteAllBytes(Path.Combine(PluginStore.Dir, q.Id + ".qln"), PluginStore.Zip(files));
             ok("plugins: a swapped own plugin is refused", !PluginStore.Installed(out refused).Any(x => x.Id == q.Id) && refused.Count == 1);
             PluginStore.Remove(q.Id); Settings.SetMem("plugGone." + p.Id, null); isAdmin = admin; plugIndex = null;
+
+            // every plugin in the folder of the test plugin: added, each page opened and pictured, its own checks
+            foreach (var f in Directory.GetFiles(Path.GetDirectoryName(src), "*.qln").OrderBy(x => x))
+            {
+                var one = PluginStore.Read(PluginStore.Sign(File.ReadAllBytes(f), priv), out why);
+                if (one == null) { ok("plugins: " + Path.GetFileName(f) + " reads (" + why + ")", false); continue; }
+                bool put = PlugPut(one, false); ok("plugins: " + one.Name + " is added", put && plugs.ContainsKey(one.Id)); if (!plugs.ContainsKey(one.Id)) continue;
+                foreach (var pg in one.Pages)
+                {
+                    E<RadioButton>("Nav" + pg.Id).IsChecked = true; wait(0.5);
+                    ok("plugins: " + one.Name + " page " + pg.Id + " opens", curPage == pg.Id && E<StackPanel>("PlugBody" + pg.Id).Children.Count > 0 && GroupOf(pg.Id)[0] == one.Group);
+                    Shot("plugin_" + pg.Id);
+                }
+                var x1 = plugs[one.Id]; try { x1.Test(ok); } catch (Exception ex) { ok("plugins: " + one.Name + " test: " + ex.Message, false); }
+            }
+            foreach (var id in plugs.Keys.ToList()) PlugRemove(id);
+            foreach (var id in plugFiles.Keys.ToList()) Settings.SetMem("plugGone." + id, null);
         }
     }
 }
