@@ -127,10 +127,11 @@ export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
     ['plugin-lab', panel('lab',
       head('Plugin lab', 'Make Quillion plugins together: ideas, questions and help.'), sep(),
       item('idea', '1. Share your idea here'), item('code', '2. Build it', 'With the guide on GitHub.'), item('setup', '3. Try it on your own PC', 'It shows as *Not checked* until our team looked at it.'),
-      item('github', '4. Open a pull request', 'With your plugin folder.'), item('check', '5. We check and test it', 'Approved? Then everyone can add it.'),
+      item('ticket', '4. Submit it here', 'Click **Submit a plugin**: you get a private ticket with a link to upload your files.'), item('check', '5. The AI and our team check it', 'Approved? Then everyone can add it.'),
       sep(), item('stop', 'No files here', 'A plugin runs as administrator, so do not share .qln files here or in DMs. Share a GitHub link instead.'),
       item('shield', 'Not allowed', 'Cheats, anything that goes around anti-cheat or school filters, and plugins that send data about people without telling them.'),
-      sep(), row(link('How to make a plugin', `${REPO_URL}/tree/main/plugins`, 'code'), link('Open a pull request', `${REPO_URL}/pulls`, 'github'))), []],
+      sep(), sec('plugin', 'Submit a plugin', 'Upload it, the AI checks the rules, then our team. Follow it live in your ticket.', btn('tk:open:plugin', 'Submit a plugin', 'plugin', 1)),
+      row(link('How to make a plugin', `${REPO_URL}/tree/main/plugins`, 'code'), link('Team status', U('status'), 'status'))), []],
 
     ['tiktok', panel('tiktok',
       head('Quillion on TikTok', 'Short videos with tips, new features and what is coming next.'), sep(),
@@ -161,7 +162,7 @@ export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
 
 // ---------- where every channel lives: [category, test for its name, channels in order]
 export const LAYOUT = [
-  ['START HERE', /info|start here/i, ['welcome', 'rules', 'roles', 'new-members']],
+  ['START HERE', /info|start here/i, ['welcome', 'rules', 'roles', 'status', 'new-members']],
   ['NEWS', /\bnews\b/i, ['announcements', 'changelog', 'giveaways', 'tiktok']],
   ['QUILLION', /^\W*\|?\s*quillion$/i, ['downloads', 'plugins', 'beta-testers', 'website', 'is-it-safe', 'open-source']],
   ['SUPPORT', /\bsupport\b/i, ['help', 'tickets', 'bug-reports']],

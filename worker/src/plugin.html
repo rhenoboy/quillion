@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Submit a plugin · Quillion</title>
+<style>
+  :root { --ink: #101317; --card: #171b21; --line: #262c35; --text: #eef1f4; --sub: #9aa4b0; --blue: #6cb6ff; --red: #ff6b6b; --green: #5fd39a; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--ink); color: var(--text); font: 15px/1.5 'Segoe UI', system-ui, sans-serif; min-height: 100vh; display: grid; place-items: center; padding: 32px 16px; }
+  main { width: 100%; max-width: 560px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; margin-bottom: 28px; }
+  .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--blue); display: grid; place-items: center; }
+  h1 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
+  p.lead { color: var(--sub); margin: 6px 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .drop { border: 1.5px dashed #334050; border-radius: 12px; padding: 26px 16px; text-align: center; color: var(--sub); transition: border-color .15s, background .15s; }
+  .drop.on { border-color: var(--blue); background: #1a2430; }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  button, .pick { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; }
+  .pick { background: #262d37; color: var(--text); }
+  .pick:hover { background: #2e3743; }
+  .send { width: 100%; margin-top: 18px; background: var(--blue); color: #0b1016; }
+  .send:disabled { opacity: .45; cursor: default; }
+  ul { list-style: none; padding: 0; margin-top: 16px; }
+  li { display: flex; justify-content: space-between; padding: 7px 2px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  li span:last-child { color: var(--sub); font-variant-numeric: tabular-nums; }
+  .note { color: var(--sub); font-size: 13px; margin-top: 16px; }
+  .say { margin-top: 16px; font-weight: 600; min-height: 1.5em; }
+  .say.bad { color: var(--red); } .say.good { color: var(--green); }
+  input[type=file] { display: none; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#101317" stroke-width="2" stroke-linejoin="round"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12.5z"/></svg></span>Quillion</div>
+  <h1>Submit your plugin</h1>
+  <p class="lead">Add the files of your plugin folder: <b>plugin.json</b> and your <b>.cs</b> files (and <b>.xaml</b> if you have them). The AI checks them first, then our team.</p>
+  <div class="card">
+    <div class="drop" id="drop">Drop your plugin folder or files here
+      <div class="row">
+        <label class="pick" for="folder">Choose folder</label><input id="folder" type="file" webkitdirectory multiple>
+        <label class="pick" for="files">Choose files</label><input id="files" type="file" multiple accept=".cs,.xaml,.json,.md,.txt">
+      </div>
+    </div>
+    <ul id="list"></ul>
+    <button class="send" id="send" disabled>Send for review</button>
+    <div class="say" id="say" role="status" aria-live="polite"></div>
+    <p class="note">Only the code goes to the review, not a .qln file. This link is only for you: do not share it.</p>
+  </div>
+</main>
+<script>
+  const token = decodeURIComponent(location.hash.slice(1)); history.replaceState(null, '', location.pathname);
+  const OK = /\.(cs|xaml|json|md|txt)$/i, MAX = 400 * 1024; let picked = [];
+  const $ = (id) => document.getElementById(id), say = (t, k) => { $('say').textContent = t; $('say').className = 'say ' + (k || ''); };
+  if (!token) say('This link is not complete. Open it again from your ticket in Discord.', 'bad');
+  async function take(list) {
+    const files = [...list].filter((f) => OK.test(f.name) && !/(^|\/)(bin|obj|\.git)\//.test(f.webkitRelativePath || ''));
+    picked = []; for (const f of files) picked.push({ name: f.name, size: f.size, text: await f.text() });
+    const total = picked.reduce((n, f) => n + f.size, 0);
+    $('list').innerHTML = picked.map((f) => `<li><span>${f.name.replace(/[<&]/g, '')}</span><span>${(f.size / 1024).toFixed(1)} KB</span></li>`).join('');
+    const json = picked.some((f) => f.name.toLowerCase() === 'plugin.json'), cs = picked.some((f) => /\.cs$/i.test(f.name));
+    if (!picked.length) say('No plugin files found. Pick the folder with plugin.json and your .cs files.', 'bad');
+    else if (!json || !cs) say('Add plugin.json and at least one .cs file.', 'bad');
+    else if (total > MAX || picked.length > 25) say('That is too much: at most 25 files and 400 KB.', 'bad');
+    else say(`${picked.length} files ready.`);
+    $('send').disabled = !(json && cs && total <= MAX && picked.length <= 25 && token);
+  }
+  $('folder').onchange = (e) => take(e.target.files); $('files').onchange = (e) => take(e.target.files);
+  const d = $('drop');
+  d.ondragover = (e) => { e.preventDefault(); d.classList.add('on'); }; d.ondragleave = () => d.classList.remove('on');
+  d.ondrop = async (e) => {
+    e.preventDefault(); d.classList.remove('on'); const out = [];
+    const walk = async (entry) => { if (entry.isFile) out.push(await new Promise((r) => entry.file(r))); else if (entry.isDirectory) { const rd = entry.createReader(); let batch; do { batch = await new Promise((r) => rd.readEntries(r)); for (const x of batch) await walk(x); } while (batch.length); } };
+    for (const it of e.dataTransfer.items) { const en = it.webkitGetAsEntry && it.webkitGetAsEntry(); if (en) await walk(en); }
+    take(out.length ? out : e.dataTransfer.files);
+  };
+  $('send').onclick = async () => {
+    $('send').disabled = true; say('Sending...');
+    try {
+      const r = await fetch('/plugin/api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, files: picked.map(({ name, text }) => ({ name, text })) }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) say('Sent! Go back to your ticket in Discord: the AI is checking it now.', 'good');
+      else { say(j.error || 'That did not work. Try it again in a minute.', 'bad'); $('send').disabled = false; }
+    } catch { say('No connection. Try it again.', 'bad'); $('send').disabled = false; }
+  };
+</script>
+</body>
+</html>

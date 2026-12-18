@@ -171,6 +171,9 @@ if (!ctx.guild.roles.some((r) => /giveaway pings/i.test(r.name))) {
 await ensureChannel('website', 'website', /info|start here/i, 'Our website: https://quillion-optimizer.pages.dev - features, screenshots, the full changelog and the download.');
 
 // 0m. #tiktok: every new Quillion TikTok (posted from the admin panel), read-only
+// 0q. #status: a coloured dot shows if the owner is online (the Worker updates it every minute, see discord/status.mjs)
+await ensureChannel('status', '🟢｜status', /info|start here/i, 'Is the team online? Green: online. Orange: back soon. Red: offline. Updates by itself.');
+
 await ensureChannel('tiktok', 'tiktok', /info|start here/i, 'Every new Quillion TikTok - follow us: https://www.tiktok.com/@quillion_optemizer');
 
 // 0p. plugins: #plugins (QUILLION, read-only) lists the official plugins, #plugin-lab (COMMUNITY) is where people make
@@ -363,7 +366,7 @@ const SOON = existsSync('plugins/soon.json') ? JSON.parse(readFileSync('plugins/
 const U = (k) => (ctx.ch[k] ? `https://discord.com/channels/${ctx.guild.id}/${ctx.ch[k]}` : SITE);
 const posts = infoPosts({ L, U, REPO, REPO_URL, PLUGINS, SOON });
 
-await allowBotToPost(ctx, posts.map((p) => p[0]).filter((k) => !ctx.forum[k]).concat(['downloads', 'changelog', 'announcements']));
+await allowBotToPost(ctx, posts.map((p) => p[0]).filter((k) => !ctx.forum[k]).concat(['downloads', 'changelog', 'announcements', 'status']));
 // the admin panel (private channel for Owner + Moderators): one button that opens our own page, see "web panel" in worker/src/index.js
 posts.push(['admin-panel', panel('admin',
   head('Admin panel', 'Everything for the team in one place, on our own page.'), sep(),

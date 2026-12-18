@@ -22,8 +22,9 @@ each plugin every time it starts.
 - **Your own plugin** has no signature. It only works on your own PC, after you turn on *Allow my own plugins*
   and say yes to a warning. Quillion remembers that exact file: if anything in it changes, it is not loaded.
 
-Want your plugin to be official? Open a pull request that adds its folder here. Our team checks the code and
-tests it. Once it is merged, GitHub signs it and everyone can add it.
+Want your plugin to be official? In our Discord, go to **#plugin-lab** and click **Submit a plugin**. You get a
+private ticket with a link to upload your files. The AI checks them against the rules first, then our team.
+Once it is approved and added here, GitHub signs it and everyone can add it.
 
 Not allowed in an official plugin: cheats, anything that goes around anti-cheat, school or work filters, or that
 sends data about people without telling them.
