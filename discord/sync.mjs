@@ -1,7 +1,8 @@
 // Runs on every push: registers the slash commands, posts/updates the info embeds and writes channels.json for the Worker.
 import { writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { api, context, field, removeOldPlainPosts, botMessages, allowBotToPost, RED, BLUE, GREEN, ORANGE, YELLOW, PURPLE } from './lib.mjs';
-import { toV2, withFiles } from './v2.mjs';
+import { toV2, withFiles, translateRow } from './v2.mjs';
+import { QUESTIONS } from './lang.mjs';
 import { infoPosts, LAYOUT, art, BRAND, V2, SITE, panel, head, sep, sec, item, foot, btn, setEmojis } from './posts.mjs';
 
 let ctx = await context();
@@ -312,6 +313,34 @@ try {
   }
 } catch (e) { console.log(`::warning::Could not update the onboarding channels: ${e.message}`); }
 
+// 0r. two questions when you join: where you are from (a role per country) and if you want to read in your language.
+//     The "In my language" button translates to the language of your country (discord/lang.mjs). Questions of the owner stay.
+try {
+  let roles = (await api('GET', `/guilds/${ctx.guild.id}`)).roles;
+  const roleId = async (name) => {
+    let r = roles.find((x) => x.name === name);
+    if (!r) { r = await api('POST', `/guilds/${ctx.guild.id}/roles`, { name, permissions: '0', hoist: false, mentionable: false }); roles.push(r); console.log(`Made the role ${name}.`); }
+    return r.id;
+  };
+  const ob = await api('GET', `/guilds/${ctx.guild.id}/onboarding`), ours = Object.values(QUESTIONS).map((q) => q.title);
+  let n = BigInt(Date.now() - 1420070400000) << 22n; const newId = () => String(n++); // a new id for Discord, in the form it uses
+  const flat = (o) => ({ id: o.id, title: o.title, description: o.description || null, role_ids: o.role_ids || [], channel_ids: o.channel_ids || [],
+    emoji_id: (o.emoji && o.emoji.id) || null, emoji_name: (o.emoji && o.emoji.name) || null, emoji_animated: !!(o.emoji && o.emoji.animated) });
+  const keep = (ob.prompts || []).filter((q) => !ours.includes(q.title)).map((q) => ({ id: q.id, type: q.type, title: q.title, single_select: q.single_select, required: q.required, in_onboarding: q.in_onboarding, options: q.options.map(flat) }));
+  const mine = [];
+  for (const q of Object.values(QUESTIONS)) {
+    const old = (ob.prompts || []).find((x) => x.title === q.title), options = [];
+    for (const o of q.options) {
+      const was = old && old.options.find((x) => x.title === o.title);
+      options.push({ id: was ? was.id : newId(), title: o.title, description: o.description || null, role_ids: [await roleId(o.role)], channel_ids: [], emoji_id: null, emoji_name: o.emoji, emoji_animated: false });
+    }
+    mine.push({ id: old ? old.id : newId(), type: 0, title: q.title, single_select: true, required: false, in_onboarding: true, options });
+  }
+  const before = JSON.stringify((ob.prompts || []).filter((q) => ours.includes(q.title)).map((q) => [q.title, q.options.map((o) => [o.title, o.role_ids])]));
+  const after = JSON.stringify(mine.map((q) => [q.title, q.options.map((o) => [o.title, o.role_ids])]));
+  if (before !== after) { await api('PUT', `/guilds/${ctx.guild.id}/onboarding`, { prompts: [...keep, ...mine] }); console.log('Onboarding: the country and language questions are set.'); }
+} catch (e) { console.log(`::warning title=Onboarding questions::${e.message.slice(0, 300)}`); }
+
 // 0d. Discord's own protection: verification + media filter, and AutoMod rules that block instantly
 {
   const want = {};
@@ -355,6 +384,7 @@ await api('PUT', `/applications/${ctx.app.id}/guilds/${ctx.guild.id}/commands`, 
   { name: 'version', description: 'Which Quillion version is the newest?' },
   { name: 'help', description: 'How to get help with Quillion' },
   { name: 'bug', description: 'Get the bug report template' },
+  { name: 'Translate', type: 3 }, // right-click a message, Apps, Translate: only you see it, in the language of your country
 ]);
 console.log('Slash commands registered.');
 
@@ -407,7 +437,14 @@ await fixNames(); // channels made in this run get their emoji too
   let done = 0, kept = 0, why = '';
   for (const c of (await api('GET', `/guilds/${ctx.guild.id}/channels`)).filter((x) => x.type === 0 || x.type === 5)) {
     let msgs; try { msgs = await api('GET', `/channels/${c.id}/messages?limit=100`); } catch { continue; }
+    const ticket = /uid:\d+/.test(c.topic || '');
     for (const m of msgs) {
+      // a panel without the "In my language" button gets it (not in tickets: those panels are rebuilt by the Worker)
+      if (m.author.id === ctx.me.id && (m.flags & V2) && !ticket && !JSON.stringify(m.components).includes('"tr:') && m.components.some((x) => x.type === 17)) {
+        const comps = m.components; comps.filter((x) => x.type === 17).pop().components.push(translateRow());
+        try { await api('PATCH', `/channels/${c.id}/messages/${m.id}`, { components: comps, allowed_mentions: { parse: [] } }); done++; } catch (e) { kept++; why = why || e.message.slice(0, 200); }
+        continue;
+      }
       if (m.author.id !== ctx.me.id || (m.flags & V2) || !(m.embeds && m.embeds.length) || m.embeds.some((e) => e.type && e.type !== 'rich')) continue;
       const embeds = m.embeds.map((e) => {
         const x = { title: e.title, description: e.description, url: e.url, timestamp: e.timestamp, fields: e.fields, footer: e.footer && { text: e.footer.text }, thumbnail: e.thumbnail && { url: e.thumbnail.url } };

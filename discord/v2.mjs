@@ -58,8 +58,10 @@ export function toV2(body) {
     if (!c.length) c.push({ type: 10, content: '\u200b' });
     return { type: 17, accent_color: BRAND, components: c };
   });
+  // "In my language" under every public message (not under answers only you see, and not when asked not to)
+  if (!(body.flags & 64) && !body.noTranslate && boxes.length) boxes[boxes.length - 1].components.push(translateRow());
   out.components = [...top, ...boxes];
-  delete out.embeds; delete out.content;
+  delete out.embeds; delete out.content; delete out.noTranslate;
   out.flags = (body.flags || 0) | V2;
   return out;
 }
@@ -75,6 +77,7 @@ export function withFiles(body, attachments) {
   box.components.splice(at < 0 ? box.components.length : at, 0, ...add);
   return body;
 }
+export const translateRow = () => ({ type: 1, components: [{ type: 2, style: 2, custom_id: 'tr:msg', label: 'In my language', emoji: EM.globe ? { id: EM.globe.id, name: EM.globe.name } : undefined }] });
 /** A button with an emoji: the emoji becomes our icon when we have one for it. */
 function withIcon(b) {
   if (!b || !b.emoji || !b.emoji.name || b.emoji.id) return b;

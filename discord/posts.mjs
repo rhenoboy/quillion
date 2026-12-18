@@ -24,7 +24,9 @@ export const link = (label, url, icon) => ({ type: 2, style: 5, label, url, emoj
 export const btn = (custom_id, label, icon, style = 2) => ({ type: 2, style, custom_id, label, emoji: be(icon) });
 export const row = (...components) => ({ type: 1, components });
 /** One panel: the banner, then the parts. Send as { flags: V2, components: panel(...) }. */
-export const panel = (banner, ...parts) => [{ type: 17, accent_color: BRAND, components: [...(banner ? [media(banner)] : []), ...parts.flat()] }];
+export const panel = (banner, ...parts) => [{ type: 17, accent_color: BRAND, components: [...(banner ? [media(banner)] : []), ...parts.flat(), translateRow()] }];
+/** Under every panel: only you see the translation, in the language of your country (worker: tr:). */
+export const translateRow = () => row(btn('tr:msg', 'In my language', 'globe'));
 export const head = (title, ...intro) => text(`## ${title}`, ...intro);
 export const foot = (...lines) => text(lines.map((l) => `-# ${l}`));
 
