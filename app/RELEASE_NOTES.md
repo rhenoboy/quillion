@@ -1,4 +1,8 @@
 <!-- no ping -->
+### 🎫 Tickets in the team panel
+- **For the team:** read, answer and close Discord tickets right in Quillion (*Settings › Team*), with the files people send
+- **Plugin reviews** from the same place: Approve & publish, Not really useful, Not approved, or a strike
+
 ### 🧩 Plugins
 - **Pick the parts you want.** A new *Plugins* page: add what you use, remove what you don't. Quillion stays lighter
 - **8 official plugins:** Get apps, Faster apps, Launcher and Planner under Apps; Ping, Game colors, Lyrics and Crosshair under Gaming
