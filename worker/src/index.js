@@ -387,7 +387,7 @@ async function openTicket(i, env, kind) {
   const open = chans.find((c) => ownerOf(c.topic) === u.id);
   if (open) return edit(i, { content: `You already have an open ticket: <#${open.id}> - add to that one, or close it first.` });
   const mod = roles.find((r) => /moderator/i.test(r.name));
-  const staff = mod ? [{ id: mod.id, type: 0, allow: TICKET_ALLOW, deny: '0' }] : [];
+  const staff = [mod, teamRole(roles)].filter(Boolean).map((r) => ({ id: r.id, type: 0, allow: TICKET_ALLOW, deny: '0' })); // Moderators and the Team role help in tickets
   let cat = chans.find(isTicketCat);
   if (!cat) cat = await dapi(env, 'POST', `/guilds/${g}/channels`, { name: TICKET_CAT, type: 4, permission_overwrites: [{ id: g, type: 0, allow: '0', deny: '1024' }, ...staff] }, 'Tickets category');
   const name = `${kind}-${(u.username || 'member').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20) || 'member'}`;
@@ -1095,6 +1095,8 @@ async function translateInto(i, env, m, lang, picked) {
 // Every minute: a new question of the member gets an answer from the AI (with what it knows about Quillion, discord/knowledge.mjs).
 // When the AI can not help, after 6 answers, or when the member clicks "Call the team", the team is called and the AI stops.
 // It also stops as soon as someone of the team answers.
+const AI_HELPER = 506; // the called panel says who of the team helps
+const teamRole = (roles) => roles.find((r) => /\| *team$/i.test(r.name));
 const AI_TICKET = 500, AI_CALLED = 501, AI_QUESTION = 503, AI_CANTREAD = 504, AI_KINDS = /^\S+\s+(Help|Bug|Other) ticket/, AI_MAX = 8;
 const seenLast = new Map(); // channel -> its newest message when we last looked (skip tickets where nothing happened)
 const hasPart = (m, id) => JSON.stringify(m.components || []).includes(`"id":${id}`);
@@ -1111,6 +1113,7 @@ async function ticketHelper(env) {
 /** true: nothing to do here until a new message comes. */
 async function helpOne(env, cfg, c) {
   const owner = ownerOf(c.topic), msgs = (await dapi(env, 'GET', `/channels/${c.id}/messages?limit=40`)).reverse(); // oldest first
+  await claimTicket(env, msgs, owner, c.id);
   if (teamHasIt(msgs, owner)) return true;
   const intro = introOf(msgs);
   const answers = msgs.filter((m) => hasPart(m, AI_TICKET)), last = answers[answers.length - 1];
@@ -1200,14 +1203,25 @@ async function askAi(i, env, q) {
   await edit(i, { components: aiPanel(out, q, t0, name) });
   if (out.call_team) await callTeam(env, cfg, c, owner, 'The AI called the team.');
 }
+/** After the team is called: the first one of the team who talks in the ticket "takes" it, and the called panel changes to say who helps. */
+async function claimTicket(env, msgs, owner, ch) {
+  const call = msgs.find((m) => hasPart(m, AI_CALLED)); if (!call || hasPart(call, AI_HELPER)) return;
+  const h = msgs.slice(msgs.indexOf(call) + 1).find((m) => (!m.author.bot && m.author.id !== owner) || hasPart(m, TEAM_ANSWER)); if (!h) return;
+  const name = h.author.bot ? partText(h, TEAM_ANSWER).replace(/^###\s*/, '').split('\n')[0] : `<@${h.author.id}>`;
+  const pings = (call.components || []).filter((x) => x.type === 10).slice(0, 1);
+  await dapi(env, 'PATCH', `/channels/${ch}/messages/${call.id}`, { allowed_mentions: { parse: [] }, components: [...pings, { type: 17, accent_color: 0x35d07f, components: [
+    { type: 12, items: [{ media: { url: art('load-here').url } }] },
+    { type: 10, id: AI_HELPER, content: `### ${qi('members')} ${name} is helping you\nFrom the Quillion team. Talk with them right here.` },
+    { type: 10, id: AI_CALLED, content: `-# Since <t:${Math.floor(Date.parse(h.timestamp) / 1000)}:R> · the AI helper stays out of this ticket` }] }] });
+}
 /** The team is called: the Moderators and the owner get a ping in the ticket, staff hears it, and the AI stops here. */
 async function callTeam(env, cfg, c, owner, why) {
   if (!c || !c.id) return;
   const msgs = await dapi(env, 'GET', `/channels/${c.id}/messages?limit=40`).catch(() => []);
   if (msgs.some((m) => hasPart(m, AI_CALLED))) return; // already called
-  const guild = await dapi(env, 'GET', `/guilds/${cfg.guild}`), mod = guild.roles.find((r) => /moderator/i.test(r.name)), s = statusAt(new Date());
-  await dapi(env, 'POST', `/channels/${c.id}/messages`, { flags: V2, allowed_mentions: { users: [guild.owner_id], roles: mod ? [mod.id] : [] }, components: [
-    { type: 10, content: `<@${guild.owner_id}>${mod ? ` <@&${mod.id}>` : ''}` },
+  const guild = await dapi(env, 'GET', `/guilds/${cfg.guild}`), mod = guild.roles.find((r) => /moderator/i.test(r.name)), team = teamRole(guild.roles), s = statusAt(new Date());
+  await dapi(env, 'POST', `/channels/${c.id}/messages`, { flags: V2, allowed_mentions: { users: [guild.owner_id], roles: [mod, team].filter(Boolean).map((r) => r.id) }, components: [
+    { type: 10, content: `<@${guild.owner_id}>${mod ? ` <@&${mod.id}>` : ''}${team ? ` <@&${team.id}>` : ''}` },
     { type: 17, accent_color: COLORS[s.state], components: [{ type: 12, items: [{ media: { url: art(`wait-${s.state}`).url } }] },
       { type: 10, id: AI_CALLED, content: `### ${qi('members')} The team is called\n${waitLine(s)}` }, { type: 10, content: `-# ${why} The AI helper stops here.` }] },
   ] });

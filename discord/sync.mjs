@@ -127,6 +127,19 @@ if (!ctx.guild.roles.some((r) => /update pings/i.test(r.name))) {
   ctx = await context();
 }
 
+// 0i2. the Team role: people who help in tickets (no moderator rights). They see every ticket and get pinged when the AI calls the team.
+{
+  let team = ctx.guild.roles.find((r) => /\| *team$/i.test(r.name));
+  if (!team) { team = await api('POST', `/guilds/${ctx.guild.id}/roles`, { name: '🎫 | Team', color: 0x6cb6ff, hoist: true, mentionable: false, permissions: '0' }); console.log('Made the Team role.'); ctx = await context(); }
+  const ALLOW = String(0x400 | 0x800 | 0x10000 | 0x8000 | 0x4000 | 0x40); // view, send, history, files, links, reactions
+  const all = await api('GET', `/guilds/${ctx.guild.id}/channels`), cat = all.find((c) => c.type === 4 && /tickets/i.test(c.name));
+  for (const c of cat ? all.filter((x) => x.id === cat.id || x.parent_id === cat.id) : []) {
+    if ((c.permission_overwrites || []).some((o) => o.id === team.id)) continue;
+    await api('PUT', `/channels/${c.id}/permissions/${team.id}`, { type: 0, allow: ALLOW, deny: '0' });
+    console.log(`Team role can help in ${c.name}.`);
+  }
+}
+
 // 0j. partnerships: a Partner role, a public #partners showcase (INFO, read-only) and a private #partner-chat
 //     where partner reps and the team can talk. The Worker posts each partner in #partners from the admin panel.
 if (!ctx.guild.roles.some((r) => /\| *partner$/i.test(r.name))) {
