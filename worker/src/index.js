@@ -403,7 +403,7 @@ async function openTicket(i, env, kind) {
     embeds: [{
       title: `${k.emoji} ${subject}`.slice(0, 250), color: k.color, description: text, image: art('tickets'),
       fields: [{ name: 'Kind', value: k.label, inline: true }, { name: 'Opened by', value: `<@${u.id}>`, inline: true }],
-      footer: { text: 'Only you and the Quillion team can see this channel. Add screenshots below!', icon_url: (cfg && cfg.icon) || undefined },
+      footer: { text: `Only you and the Quillion team can see this channel. Add screenshots below!${['help', 'bug', 'other'].includes(kind) ? ' Our AI helper answers first.' : ''}`, icon_url: (cfg && cfg.icon) || undefined },
       timestamp: new Date().toISOString(),
     }],
     components: [row(btn('tk:close', 'Close ticket', 1, '🔒'))],
