@@ -51,6 +51,7 @@ export async function context() {
   const ch = {}, forum = {};
   for (const c of await api('GET', `/guilds/${guild.id}/channels`)) {
     if (c.type !== 0 && c.type !== 15) continue; // text channels and forums
+    if (/uid:\d+/.test(c.topic || '')) continue; // a ticket: "help-staff" of a member called staff is never our #staff
     for (const key of ['welcome', 'rules', 'announcements', 'downloads', 'changelog', 'general', 'help', 'bug-reports', 'ideas', 'setups', 'admin-panel', 'staff', 'open-source', 'tickets', 'new-members', 'ticket-logs', 'security-log', 'dont-type-here', 'roles', 'is-it-safe', 'partners', 'partner-chat', 'giveaways', 'website', 'tiktok', 'beta-testers', 'plugins', 'plugin-lab', 'boosters', 'status'])
       if (c.name.toLowerCase().endsWith(key) && !ch[key]) { ch[key] = c.id; if (c.type === 15) forum[key] = true; }
   }
