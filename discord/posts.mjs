@@ -12,7 +12,7 @@ export const download = (from) => btn(`dl:${from}`, 'Download', '📥', 3);
 const row = (...components) => ({ type: 1, components });
 
 /** [channel, embed or embeds, old plain-text posts it replaces, buttons] */
-export function infoPosts({ L, REPO, REPO_URL }) {
+export function infoPosts({ L, REPO, REPO_URL, PLUGINS = [] }) {
   const verify = `\`\`\`\ngh attestation verify "Quillion.Setup.exe" --repo ${REPO}\n\`\`\``;
   return [
     ['welcome', card('welcome', '⚡ Welcome to Quillion', [
@@ -100,6 +100,22 @@ export function infoPosts({ L, REPO, REPO_URL }) {
     ], { url: SITE, fields: [{ name: '📦  Newest version', value: '…', inline: true }, { name: '⬇️  Downloads', value: '…', inline: true }, { name: '👥  Discord', value: '…', inline: true }] }), [],
     [row(link('Open the website', SITE, '🌐'), link('Changelog', `${SITE}/changelog`, '📝'), download('website'))]],
 
+    ['plugins', card('plugins', '🧩 Plugins', [
+      'Pick the parts you want in Quillion. What you don\'t use, you leave out.',
+      '### ➕ Add a plugin', '**1.** Open Quillion and click **Plugins**', '**2.** Click **Add** next to the plugin you want', '**3.** It shows up under Optimize, Gaming, Apps or Tools',
+      '### 📦 Official plugins', ...(PLUGINS.length ? PLUGINS.map((p) => `**${p.name}** · ${p.group}\n-# ${p.about}`) : ['Coming soon.']),
+      '### 🛡️ Safe', 'Official plugins are checked and signed by our team. Quillion checks that signature every time it starts.', '',
+      '⚠️ Only add plugins in Quillion itself. Never open a .qln file someone sends you.',
+      '### 🛠️ Make your own', `Anyone can make one. Ask for help and share your idea in ${L('plugin-lab')}.`,
+    ]), [], [row(link('How to make a plugin', `${REPO_URL}/tree/main/plugins`, '🛠️'), download('plugins'))]],
+
+    ['plugin-lab', card('plugins', '🧪 Plugin lab', [
+      'Make Quillion plugins together: ideas, questions and help.',
+      '### 🔁 From idea to official', '**1.** Share your idea here', '**2.** Build it with the guide below', '**3.** It works on your own PC first, marked *Not checked*', '**4.** Open a pull request on GitHub with your plugin', '**5.** Our team checks and tests it. Approved? Then everyone can add it',
+      '### 🚫 No files', 'Do not share .qln files here or in DMs. A plugin runs as administrator, so only plugins our team checked go to everyone. Share a GitHub link instead.',
+      '### 📏 Not allowed', 'Cheats, anything that goes around anti-cheat or school filters, and plugins that send data about people without telling them.',
+    ]), [], [row(link('How to make a plugin', `${REPO_URL}/tree/main/plugins`, '🛠️'), link('Open a pull request', `${REPO_URL}/pulls`, '📬'))]],
+
     ['tiktok', card('tiktok', '🎬 Quillion on TikTok', ['Short videos with tips, new features and what is coming next.', '', 'Every new video shows up here by itself.'], { url: 'https://www.tiktok.com/@quillion_optemizer' }), [], [row(link('Follow us', 'https://www.tiktok.com/@quillion_optemizer', '🎬'))]],
 
     ['partners', card('partners', '🤝 Partners', [
@@ -126,8 +142,8 @@ export function infoPosts({ L, REPO, REPO_URL }) {
 export const LAYOUT = [
   ['⚡ | START HERE', /info|start here/i, ['welcome', 'rules', 'roles', 'new-members']],
   ['📢 | NEWS', /\| NEWS/, ['announcements', 'changelog', ['giveaways', '🎁｜giveaways'], ['tiktok', '🎬｜tiktok']]],
-  ['📦 | QUILLION', /\| QUILLION/, ['downloads', 'beta-testers', 'website', 'is-it-safe', 'open-source']],
+  ['📦 | QUILLION', /\| QUILLION/, ['downloads', 'beta-testers', 'plugins', 'website', 'is-it-safe', 'open-source']],
   ['🛟 | SUPPORT', /\| SUPPORT/, ['help', 'tickets', 'bug-reports']],
-  ['💬 | COMMUNITY', /\| COMMUNITY/, ['general', 'setups', 'ideas', 'boosters']],
+  ['💬 | COMMUNITY', /\| COMMUNITY/, ['general', 'setups', 'ideas', 'plugin-lab', 'boosters']],
   ['🤝 | PARTNERS', /\| PARTNERS/, ['partners', ['partner-chat', '🔐｜partner-chat']]],
 ];

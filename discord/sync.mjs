@@ -120,6 +120,22 @@ await ensureChannel('website', '🌐｜website', /info|start here/i, 'Our websit
 // 0m. #tiktok: every new Quillion TikTok (posted from the admin panel), read-only
 await ensureChannel('tiktok', '📱｜tiktok', /info|start here/i, 'Every new Quillion TikTok - follow us: https://www.tiktok.com/@quillion_optemizer');
 
+// 0p. plugins: #plugins (QUILLION, read-only) lists the official plugins, #plugin-lab (COMMUNITY) is where people make
+//     them together. Members may not upload files there: a .qln runs as administrator, so plugins are shared as a GitHub link.
+//     Both open together with Quillion 3.5.0: add the empty file discord/plugins-live then.
+if (existsSync('discord/plugins-live')) {
+  await ensureChannel('plugins', '🧩｜plugins', /\| QUILLION/, 'Official Quillion plugins: add only the parts you want. In Quillion, click Plugins.');
+  if (!ctx.ch['plugin-lab']) {
+    const all = await api('GET', `/guilds/${ctx.guild.id}/channels`), cat = all.find((c) => c.type === 4 && /\| COMMUNITY/.test(c.name));
+    await api('POST', `/guilds/${ctx.guild.id}/channels`, {
+      name: '🧪｜plugin-lab', type: 0, parent_id: cat ? cat.id : undefined, rate_limit_per_user: 10,
+      topic: 'Make Quillion plugins together: ideas, questions and help. No files: share a GitHub link.',
+      permission_overwrites: [{ id: ctx.guild.id, type: 0, allow: '0', deny: String(0x8000) }], // no attachments
+    });
+    console.log('Made the #plugin-lab channel.'); ctx = await context();
+  }
+}
+
 // 0o. #beta-testers: private. New versions are here two days before everyone gets them (discord/beta.mjs)
 if (!ctx.guild.roles.some((r) => /beta tester/i.test(r.name))) {
   await api('POST', `/guilds/${ctx.guild.id}/roles`, { name: '🧪 | Beta tester', color: 0x35d07f, hoist: false, mentionable: false, permissions: '0' });
@@ -287,7 +303,10 @@ await api('PUT', `/applications/${ctx.app.id}/guilds/${ctx.guild.id}/commands`, 
 console.log('Slash commands registered.');
 
 // 2. the info post of every channel: see posts.mjs
-const posts = infoPosts({ L, REPO, REPO_URL });
+// the official plugins, from plugins/<id>/plugin.json
+const PLUGINS = (await import('node:fs')).readdirSync('plugins', { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(`plugins/${d.name}/plugin.json`))
+  .map((d) => JSON.parse(readFileSync(`plugins/${d.name}/plugin.json`, 'utf8'))).sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name));
+const posts = infoPosts({ L, REPO, REPO_URL, PLUGINS });
 
 await allowBotToPost(ctx, posts.map((p) => p[0]).filter((k) => !ctx.forum[k]).concat(['downloads', 'changelog', 'announcements']));
 // the admin panel (private channel for Owner + Moderators): one button that opens our own page, see "web panel" in worker/src/index.js
