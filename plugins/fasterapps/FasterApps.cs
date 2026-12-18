@@ -16,8 +16,11 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Pulse;
+using Quillion;
+using Quillion.Kit;
 
-namespace Pulse
+namespace QuillionFasterApps
 {
     class FastApp
     {
@@ -122,7 +125,7 @@ namespace Pulse
         public static void Repair() { foreach (var p in Calm.SelectMany(n => Process.GetProcessesByName(n))) using (p) try { Eco(p.Handle, false); if (p.PriorityClass == ProcessPriorityClass.BelowNormal && !Regex.IsMatch(p.ProcessName, "^(chrome|brave|msedge|opera|vivaldi|firefox)$")) p.PriorityClass = ProcessPriorityClass.Normal; } catch { } }
     }
 
-    public partial class PulseApp
+    public partial class FasterAppsPlugin : KitPlugin
     {
         DispatcherTimer calmTimer; bool calmNow; string fastSay = ""; StackPanel fastList; bool fastBusy; TextBlock fastNote;
         bool CalmWanted { get { return Settings.Get("calm") == "1"; } }
@@ -136,14 +139,14 @@ namespace Pulse
         /// Called when games start and stop. The timer only runs while a game does.
         void CalmUpdate()
         {
-            if (selfTest || Settings.Test) return; bool watch = CalmWanted && curGame != null;
+            if (selfTest || Settings.Test) return; bool watch = CalmWanted && Q.Game != null;
             if (watch && calmTimer == null) { int n = 0; calmTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) }; calmTimer.Tick += (s, e) => CalmTick(++n % 5 == 0); }
             if (calmTimer != null && calmTimer.IsEnabled != watch) { if (watch) calmTimer.Start(); else calmTimer.Stop(); }
             CalmTick(false);
         }
         void CalmTick(bool again)
         {
-            bool want = CalmWanted && curGame != null && ColGameInFront(); if (want == calmNow && !(want && again)) return;
+            bool want = CalmWanted && Q.GameInFront; if (want == calmNow && !(want && again)) return;
             if (want != calmNow) Settings.Set("calmOn", want ? "1" : null); calmNow = want;
             if (want) ThreadPool.QueueUserWorkItem(_ => { lock (fastGate) if (calmNow) FasterApps.DownAll(); }); else lock (fastGate) FasterApps.Up();
         }
@@ -153,7 +156,7 @@ namespace Pulse
         // ------------------------------------------------------------ the page
         void ShowFasterApps()
         {
-            var to = E<StackPanel>("FastBody"); to.Children.Clear();
+            var to = body; to.Children.Clear();
             var play = PfSection(to, null); var words = new StackPanel(); words.Children.Add(TeamLine("Calm other apps while I play", true));
             words.Children.Add(TeamText("While your game is in front, browsers and launchers go to the efficiency mode of Windows. Your game gets the fast cores. Discord and Spotify keep their speed, so calls and music stay smooth.", "Small", 2));
             var sw = new ToggleButton { Style = (Style)win.FindResource("Switch"), IsChecked = CalmWanted }; AutomationProperties.SetName(sw, "Calm other apps while I play"); sw.Click += (s, e) => { Settings.Set("calm", sw.IsChecked == true ? "1" : null); CalmUpdate(); };
@@ -161,11 +164,11 @@ namespace Pulse
             fastNote = TeamText(fastSay, "Small", 4); AutomationProperties.SetLiveSetting(fastNote, AutomationLiveSetting.Polite);
             fastList = new StackPanel { Margin = new Thickness(0, 8, 0, 0) }; to.Children.Add(fastList); to.Children.Add(fastNote);
             to.Children.Add(TeamText("Minecraft", "CardTitle", 26)); to.Children.Add(TeamText("Minecraft itself gets much faster with performance mods. OneClient installs those for you. It is in Get apps.", "Small", 2));
-            var one = TeamButton("Open Get apps", "Ghost", b => { gaCat = "Minecraft"; E<RadioButton>("NavGet").IsChecked = true; }); one.HorizontalAlignment = HorizontalAlignment.Left; one.Margin = new Thickness(0, 10, 0, 0); to.Children.Add(one);
+            var one = TeamButton("Open Get apps", "Ghost", b => { Q.SetMem("ga.open", "Minecraft"); Open("Get"); }); one.HorizontalAlignment = HorizontalAlignment.Left; one.Margin = new Thickness(0, 10, 0, 0); to.Children.Add(one);
             to.Children.Add(TeamText("These are the real apps of their makers. Quillion only changes settings that are already in the app or in Windows, and Undo puts them back. A changed version of Discord or Roblox can get your account banned, so you will not find those here.", "Small", 22));
             FastDraw();
         }
-        void FasterAppsLeave() { fastList = null; fastNote = null; E<StackPanel>("FastBody").Children.Clear(); }
+        void FasterAppsLeave() { fastList = null; fastNote = null; body.Children.Clear(); }
 
         void FastDraw()
         {
@@ -210,7 +213,7 @@ namespace Pulse
             FasterApps.Make(a, true, false); bool off = a.SwitchOff && File.ReadAllText(f).Contains("\u00e9"); FasterApps.Make(a, false, false); ok("faster: on and undone", off && !a.SwitchOff); File.Delete(f);
             var p = Process.Start(new ProcessStartInfo(Shell.Sys("ping.exe"), "-n 30 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true }); int id = p.Id;
             FasterApps.Down(new[] { Process.GetProcessById(id) }); p.Refresh(); bool low = p.PriorityClass == ProcessPriorityClass.BelowNormal && FasterApps.CalmCount == 1; FasterApps.Up(); p.Refresh(); ok("faster: calm while you play, normal after", low && p.PriorityClass == ProcessPriorityClass.Normal && FasterApps.CalmCount == 0); p.Kill(); p.Dispose();
-            E<RadioButton>("NavFast").IsChecked = true; wait(0.4); ok("faster: the page", fastList != null && fastList.Children.Count > 0); Shot("fast");
+            Open("Fast"); wait(0.4); ok("faster: the page", fastList != null && fastList.Children.Count > 0); Shot("fast");
         }
     }
 }

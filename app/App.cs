@@ -37,7 +37,7 @@ namespace Pulse
         const string AppName = "Quillion";
         const string Version = "3.5.0";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        static readonly List<string> Pages = new List<string> { "Dashboard", "Game", "Overlay", "Crosshair", "Colors", "Lyrics", "Get", "Fast", "Plugins", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
+        static readonly List<string> Pages = new List<string> { "Dashboard", "Game", "Overlay", "Crosshair", "Colors", "Lyrics", "Plugins", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
 
         // game overlay
         OverlayWindow overlay;
@@ -468,7 +468,6 @@ namespace Pulse
             win.Closed += (s, e) =>
             {
                 PfFlush(); // what you typed just before closing
-                CalmStop(); // other apps get their normal speed back
                 PlugClose(); // plugins undo what must not stay on
                 ScreenColor.Stop(); // normal colours again (Windows would do it too)
                 if (liveTimer != null) liveTimer.Stop();
@@ -581,8 +580,6 @@ namespace Pulse
             if (curPage == "Profile" && name != "Profile") ProfileLeave();
             if (curPage == "Dashboard" && name != "Dashboard") HomeLeave();
             if (curPage == "Colors" && name != "Colors") GameColorsLeave();
-            if (curPage == "Get" && name != "Get") GetAppsLeave();
-            if (curPage == "Fast" && name != "Fast") FasterAppsLeave();
             if (curPage == "Plugins" && name != "Plugins") PluginsLeave();
             PlugLeave(curPage, name);
             bool leftChat = curPage == "Chat" && name != "Chat";
@@ -599,8 +596,6 @@ namespace Pulse
             if (name == "Team") ShowTeam();
             if (name == "Profile") { ShowProfile(); TagSoon(); }
             if (name == "Colors") ShowGameColors();
-            if (name == "Get") ShowGetApps();
-            if (name == "Fast") ShowFasterApps();
             if (name == "Plugins") ShowPlugins();
             PlugShow(name);
             if (name == "Chat") ShowChat();
@@ -683,7 +678,6 @@ namespace Pulse
             StartGameWatcher();
             StartGameColors();
             StartLaptopKeeper();
-            StartFasterApps();
             StartPlugins();
             PlugFileType();
             StartMusic();

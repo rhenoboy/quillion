@@ -91,6 +91,10 @@ namespace Quillion
         public static SolidColorBrush Hex(string hex) { return (SolidColorBrush)new BrushConverter().ConvertFromString(hex); }
         /// Gets the PC ready for a game: best performance, RAM freed, Resolution Boost if it is on. Says what it did.
         public static List<string> Boost() { return App.PlugBoost(); }
+        /// The game is the window in front right now (not only running).
+        public static bool GameInFront { get { return App != null && App.PlugGameInFront(); } }
+        /// The folder where Quillion keeps its own files for the person at the desk.
+        public static string DataDir { get { return App == null ? null : App.PlugDataDir; } }
         /// Turns on Frame Gen (Lossless Scaling) for the next game, when it is installed.
         public static void FrameGen() { if (App != null) App.PlugFrameGen(); }
         /// Work is busy (+1) or done (-1): Quillion shows it, and tests wait for it.

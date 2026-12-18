@@ -1,0 +1,21 @@
+{
+  "id": "getapps",
+  "name": "Get apps",
+  "version": "1.0.0",
+  "about": "Install games and apps straight from their makers, checked before they run.",
+  "by": "Quillion team",
+  "group": "Apps",
+  "class": "QuillionGetApps.GetAppsPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "wasBuiltIn": true,
+  "pages": [
+    {
+      "id": "Get",
+      "tab": "Get apps",
+      "icon": "\ue896",
+      "title": "Get apps",
+      "sub": "Games, launchers and apps in one click, straight from their makers. No browser and no Microsoft Store."
+    }
+  ]
+}

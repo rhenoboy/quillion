@@ -10,10 +10,13 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Pulse;
+using Quillion;
+using Quillion.Kit;
 
-namespace Pulse
+namespace QuillionGetApps
 {
-    public partial class PulseApp
+    public partial class GetAppsPlugin : KitPlugin
     {
         class GaRow { public GetApp App; public TextBlock Sub; public Border Bar, Track; public ContentControl Act; public string Shown; }
         List<GetApp> gaApps; HashSet<string> gaHave = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -22,7 +25,8 @@ namespace Pulse
 
         void ShowGetApps()
         {
-            var to = E<StackPanel>("GetBody"); to.Children.Clear();
+            string want = Q.Get("ga.open"); if (want != null) { gaCat = want; Q.SetMem("ga.open", null); }
+            var to = body; to.Children.Clear();
             gaFind = new TextBox { Style = (Style)win.FindResource("Input"), Width = 300, HorizontalAlignment = HorizontalAlignment.Left, MaxLength = 40 }; AutomationProperties.SetName(gaFind, "Search games and apps");
             gaFind.TextChanged += (s, e) => GaDraw();
             to.Children.Add(TeamText("Search", "Small", 0)); gaFind.Margin = new Thickness(0, 4, 0, 0); to.Children.Add(gaFind);
@@ -32,7 +36,7 @@ namespace Pulse
             to.Children.Add(TeamText("Quillion downloads from the maker itself, not from a browser or the Microsoft Store, and only opens a file when its checksum or signature fits. When you install an app you agree to the terms of its maker. Games with Steam or Epic are installed by those apps.", "Small", 18));
             GaDraw(); if (gaApps == null) GaLoad(); else GaLook();
         }
-        void GetAppsLeave() { gaRows.Clear(); gaCats = null; gaList = null; gaFind = null; gaState = null; E<StackPanel>("GetBody").Children.Clear(); }
+        void GetAppsLeave() { gaRows.Clear(); gaCats = null; gaList = null; gaFind = null; gaState = null; body.Children.Clear(); }
 
         void GaLoad()
         {
@@ -181,10 +185,10 @@ namespace Pulse
             GetApps.Match(l, new List<string> { "Roblox Studio for Milo", "GitHub Desktop", "SteamVR" }, new HashSet<string> { "{J8}" }, have);
             ok("get apps: finds only what is really there", have.SetEquals(new[] { "Roblox Studio", "Java 8" }));
             ok("get apps: an unsafe or broken line is left out", GetApps.Parse("{\"v\":1,\"apps\":[{\"name\":\"A\",\"cat\":\"c\",\"url\":\"http://a/b.exe\",\"sha\":\"" + new string('a', 64) + "\",\"kind\":\"exe\"},{\"name\":\"B\",\"cat\":\"c\",\"url\":\"https://a/b.exe\",\"sha\":\"zz\",\"kind\":\"exe\"},{\"name\":\"C\",\"cat\":\"c\",\"epic\":\"a?b\"},{\"name\":\"D\",\"cat\":\"c\",\"steam\":730}]}").Select(x => x.Name).SequenceEqual(new[] { "D" }));
-            string note = Shell.Sys("notepad.exe"), tmp = Path.Combine(Path.GetTempPath(), "quillion-sign-" + Guid.NewGuid().ToString("N") + ".exe"), mine = System.Reflection.Assembly.GetExecutingAssembly().Location;
+            string note = Shell.Sys("notepad.exe"), tmp = Path.Combine(Path.GetTempPath(), "quillion-sign-" + Guid.NewGuid().ToString("N") + ".exe"), mine = typeof(Quillion.Q).Assembly.Location;
             using (var f = new FileStream(mine, FileMode.Open, FileAccess.Read, FileShare.Read)) ok("get apps: an unsigned file does not pass", GetApps.SignedBy(mine) == null && GetApps.Check(new GetApp { Sha = new string('0', 64), Signer = "Valve Corp." }, mine, f) != null);
             if (Environment.GetEnvironmentVariable("QUILLION_APPS") == null) return;
-            E<RadioButton>("NavGet").IsChecked = true; for (int n = 0; n < 60 && gaApps == null; n++) wait(0.2);
+            Open("Get"); for (int n = 0; n < 60 && gaApps == null; n++) wait(0.2);
             ok("get apps: the list is there", gaApps != null && gaApps.Count > 100 && gaRows.Count > 10); gaHave = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Discord", "Steam" }; GaDraw(); wait(0.3); Shot("get");
             gaFind.Text = "minecraft"; ok("get apps: search", gaRows.Count >= 6 && gaRows.Any(x => x.App.Name == "Minecraft Launcher") && gaRows.Any(x => x.App.Name == "OneClient")); gaFind.Text = "qqqq"; ok("get apps: nothing found says so", gaRows.Count == 0 && gaList.Children.Count == 1); gaFind.Text = "";
             // really download small ones (checked, never installed), and one with a wrong checksum

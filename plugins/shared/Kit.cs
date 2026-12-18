@@ -45,6 +45,9 @@ namespace Quillion.Kit
         protected void Shot(string name) { Q.Shot(name); }
         protected static void DoEvents() { Q.DoEvents(); }
         protected void Open(string pageId) { Q.Open(pageId); }
+        protected string logDir { get { return Q.DataDir; } }
+        /// For tests: wait while the window keeps drawing.
+        protected static void wait(double seconds) { var sw = System.Diagnostics.Stopwatch.StartNew(); while (sw.Elapsed.TotalSeconds < seconds) { Q.DoEvents(); System.Threading.Thread.Sleep(15); } }
         protected void SetButtonActive(string name, bool active) { E<Button>(name).Style = (Style)win.FindResource(active ? "On" : "Ghost"); }
         protected void FrameGenSoon(object game) { Q.FrameGen(); }
         /// Work on another thread, then done on the window thread.

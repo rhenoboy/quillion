@@ -693,8 +693,6 @@
                   <RadioButton x:Name="NavCrosshair" GroupName="pages"/>
                   <RadioButton x:Name="NavLyrics" GroupName="pages"/>
                   <RadioButton x:Name="NavColors" GroupName="pages"/>
-                  <RadioButton x:Name="NavGet" GroupName="pages"/>
-                  <RadioButton x:Name="NavFast" GroupName="pages"/>
                   <RadioButton x:Name="NavPlugins" GroupName="pages"/>
                   <RadioButton x:Name="NavMusic" GroupName="pages"/>
                   <RadioButton x:Name="NavDiscord" GroupName="pages"/>
@@ -1844,23 +1842,7 @@
               </StackPanel>
             </ScrollViewer>
 
-            <!-- ============ FASTER APPS (built in FasterApps.cs) ============ -->
-            <ScrollViewer x:Name="PageFast" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-              <StackPanel Margin="36,0,36,28">
-                <TextBlock Text="Faster apps" Style="{StaticResource H1}"/>
-                <TextBlock Text="Your own apps in their fastest settings, so more of your PC is left for your game." Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,22"/>
-                <StackPanel x:Name="FastBody"/>
-              </StackPanel>
-            </ScrollViewer>
 
-            <!-- ============ GET APPS (built in GetAppsPage.cs) ============ -->
-            <ScrollViewer x:Name="PageGet" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-              <StackPanel Margin="36,0,36,28">
-                <TextBlock Text="Get apps" Style="{StaticResource H1}"/>
-                <TextBlock Text="Games, launchers and apps in one click, straight from their makers. No browser and no Microsoft Store." Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,22"/>
-                <StackPanel x:Name="GetBody"/>
-              </StackPanel>
-            </ScrollViewer>
 
             <ScrollViewer x:Name="PageColors" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">

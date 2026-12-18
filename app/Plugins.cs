@@ -267,6 +267,12 @@ namespace Pulse
             if (Settings.Get("resBoost") == "1") { ResBoostOn(false); if (resBoosted) done.Add("Resolution Boost on"); }
             UpdatePowerUi(); return done;
         }
+        internal bool PlugGameInFront()
+        {
+            if (curGame == null) return false; if (selfTest) return curGame.Foreground;
+            try { uint pid; Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out pid); return pid == (uint)curGame.Pid; } catch { return false; }
+        }
+        internal string PlugDataDir { get { return logDir; } }
         internal void PlugFrameGen() { FrameGenSoon(null); }
         internal void PlugBusy(int c) { SetBusy(c); }
         internal MessageBoxResult PlugAsk(string t, MessageBoxButton b, MessageBoxImage i) { return Ask(t, b, i); }

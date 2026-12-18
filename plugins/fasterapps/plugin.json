@@ -1,0 +1,21 @@
+{
+  "id": "fasterapps",
+  "name": "Faster apps",
+  "version": "1.0.0",
+  "about": "Discord, Steam, browsers and more start lighter, and calm down while you play.",
+  "by": "Quillion team",
+  "group": "Apps",
+  "class": "QuillionFasterApps.FasterAppsPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "wasBuiltIn": true,
+  "pages": [
+    {
+      "id": "Fast",
+      "tab": "Faster apps",
+      "icon": "\uec4a",
+      "title": "Faster apps",
+      "sub": "Your own apps in their fastest settings, so more of your PC is left for your game."
+    }
+  ]
+}
