@@ -1,20 +1,20 @@
 <!-- no ping -->
-### 🎫 Tickets in the team panel
-- **For the team:** read, answer and close Discord tickets right in Quillion (*Settings › Team*), with the files people send
-- **Plugin reviews** from the same place: Approve & publish, Not really useful, Not approved, or a strike
-
 ### 🧩 Plugins
 - **Pick the parts you want.** A new *Plugins* page: add what you use, remove what you don't. Quillion stays lighter
 - **8 official plugins:** Get apps, Faster apps, Launcher and Planner under Apps; Ping, Game colors, Lyrics and Crosshair under Gaming
-- **Nothing disappears:** what you already used comes back by itself as a plugin, in the same place
+- **Nothing disappears:** start Quillion as admin once, and what you already had comes back by itself, in the same place. Home tells you when that is needed
 - **Safe:** official plugins are signed by our team, and Quillion checks that every time it starts. A changed or fake plugin is refused
 - **Make your own:** it works on your own PC first, marked *Not checked*. Our team checks it before everyone can add it
 - A plugin is a `.qln` file: double-click it to add it
 
 ### 🔧 Fixed
+- **Plugins:** when your internet drops during the move, Quillion tries again at the next start
 - **Ping:** the game server cities looked like buttons. Now they are a list with bars, and it says you pick the server in the game itself
 - **Playing Quillion** and **Check my tag** work when Quillion runs as administrator with another Windows account
 - Dress it up shows a lock on everything that needs the QLN server tag, and Quillion now checks your tag by itself: no more clicking Check my tag
+
+### 🎫 Tickets in the team panel
+- **For the team:** read, answer and close Discord tickets and plugin reviews in *Settings › Team*. A half-typed answer stays when the page refreshes
 
 ### 📶 Ping
 - **Where does my lag come from?** Go to *Gaming › Ping*: Quillion tests your router and the internet, and tells you if it is your Wi-Fi or your connection
