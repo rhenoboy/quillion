@@ -82,14 +82,14 @@ namespace QuillionFasterApps
         /// Gives "" or what you still have to do yourself.
         public static string Make(FastApp a, bool fast, bool admin)
         {
-            string say = "", key = "fast." + a.Name; var mine = (Settings.Get(key) ?? "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+            string say = "", key = "fast." + a.Name; bool file = a.Json != null && File.Exists(a.Json) && a.SwitchOff != fast, open = file && a.Running;
+            if (open && !a.Restarts) return "Close " + a.Name + " completely, then click once more. It saves its settings when it closes."; // before anything changes, so Undo stays
+            var mine = (Settings.Get(key) ?? "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries).ToList();
             foreach (var i in a.Autostart().Where(x => !x.Admin || admin))
                 if (fast && Startup.IsEnabled(i)) { Startup.SetEnabled(i, false); if (!mine.Contains(i.Name)) mine.Add(i.Name); }
                 else if (!fast && mine.Contains(i.Name)) Startup.SetEnabled(i, true);
             Settings.Set(key, fast ? "|" + string.Join("|", mine) : null);
-            if (a.Json == null || !File.Exists(a.Json)) return say;
-            bool open = a.Running;
-            if (open && !a.Restarts) return "Close " + a.Name + " completely, then click once more. It saves its settings when it closes.";
+            if (!file) return say;
             if (open) { foreach (var n in a.Procs) foreach (var p in Process.GetProcessesByName(n)) using (p) try { p.Kill(); p.WaitForExit(4000); } catch { } }
             try { Switch(a.Json, a.Key, !fast); }
             finally { if (open) Open(a, admin); }
@@ -213,6 +213,12 @@ namespace QuillionFasterApps
             FasterApps.Make(a, true, false); bool off = a.SwitchOff && File.ReadAllText(f).Contains("\u00e9"); FasterApps.Make(a, false, false); ok("faster: on and undone", off && !a.SwitchOff); File.Delete(f);
             var p = Process.Start(new ProcessStartInfo(Shell.Sys("ping.exe"), "-n 30 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true }); int id = p.Id;
             FasterApps.Down(new[] { Process.GetProcessById(id) }); p.Refresh(); bool low = p.PriorityClass == ProcessPriorityClass.BelowNormal && FasterApps.CalmCount == 1; FasterApps.Up(); p.Refresh(); ok("faster: calm while you play, normal after", low && p.PriorityClass == ProcessPriorityClass.Normal && FasterApps.CalmCount == 0); p.Kill(); p.Dispose();
+            {
+                string g = Path.Combine(dir, "fast2.json"); File.WriteAllText(g, "{\"background_mode\":{\"enabled\":true}}"); var br = new FastApp { Name = "Test2", Json = g, Key = "background_mode" }; FasterApps.Make(br, true, false);
+                var run = Process.Start(new ProcessStartInfo(Shell.Sys("ping.exe"), "-n 30 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true }); br.Procs = new[] { run.ProcessName };
+                string told = FasterApps.Make(br, false, false); bool kept = Settings.Get("fast.Test2") != null && br.SwitchOff; run.Kill(); run.WaitForExit(3000); br.Procs = new string[0];
+                ok("faster: undo while the app is open asks to close it, and undo stays", told.StartsWith("Close Test2") && kept && FasterApps.Make(br, false, false) == "" && !br.SwitchOff && Settings.Get("fast.Test2") == null); File.Delete(g);
+            }
             Open("Fast"); wait(0.4); ok("faster: the page", fastList != null && fastList.Children.Count > 0); Shot("fast");
         }
     }

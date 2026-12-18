@@ -99,7 +99,17 @@ namespace QuillionPing
         public override void Start()
         {
             // Quillion stopped hard while a game ran: the Wi-Fi must find networks again
-            string off = Q.Get(ScanOff); if (off != null && !Q.Testing) { Q.Set(ScanOff, null); ThreadPool.QueueUserWorkItem(_ => Lag.Scans(off, true)); }
+            string off = Q.Get(ScanOff); if (off != null && !Q.Testing) WiFiBack(off);
+        }
+
+        /// Wi-Fi searches for networks again. Only forgotten when it worked: without administrator rights it can not, then the next start tries again.
+        static void WiFiBack(string card)
+        {
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                bool done = Lag.Scans(card, true);
+                Q.UI(() => { if (done) Q.Set(ScanOff, null); else Q.Log("Windows does not look for Wi-Fi networks right now. Restart Quillion as admin once, and it does again.", "warn"); });
+            });
         }
 
         public override IEnumerable<PluginTweak> Tweaks()
@@ -124,9 +134,9 @@ namespace QuillionPing
                 string name = n.Name; Q.Set(ScanOff, name);
                 ThreadPool.QueueUserWorkItem(_ => { if (Lag.Scans(name, false)) Q.UI(() => Q.Log("Wi-Fi scans are off while you play: no more lag spike every minute.", "ok")); else Q.UI(() => Q.Set(ScanOff, null)); });
             }
-            else if (!want && off != null) { Q.Set(ScanOff, null); ThreadPool.QueueUserWorkItem(_ => Lag.Scans(off, true)); }
+            else if (!want && off != null) WiFiBack(off);
         }
-        public override void Closing() { string off = Q.Get(ScanOff); if (off != null && !Q.Testing) { Lag.Scans(off, true); Q.Set(ScanOff, null); } }
+        public override void Closing() { string off = Q.Get(ScanOff); if (off != null && !Q.Testing) { if (Lag.Scans(off, true)) Q.Set(ScanOff, null); } }
 
         public override void Show(string page, StackPanel to)
         {

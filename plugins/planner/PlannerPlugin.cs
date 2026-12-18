@@ -17,6 +17,8 @@ namespace QuillionPlanner
         public override void Test(System.Action<string, bool> ok)
         {
             ok("planner: its page is there", E<Button>("PlAdd") != null && E<WrapPanel>("PlDays").Children.Count >= 7);
+            planMade = System.DateTime.Today.AddDays(-1); planDay = planMade; PlanNewDay(System.DateTime.Today);
+            ok("planner: after midnight Today is the new day", planDay == System.DateTime.Today && planMade == System.DateTime.Today);
         }
     }
 }

@@ -392,7 +392,7 @@ namespace Pulse
             foreach (var r in plugRefused) Log("Plugin not loaded: " + r, "warn");
             string off = Settings.Get("scanOff");
             if (off != null && !plugs.ContainsKey("ping") && !selfTest && !Settings.Test && off.IndexOf('"') < 0)
-            { Settings.Set("scanOff", null); ThreadPool.QueueUserWorkItem(_ => { string o; try { Shell.Run(Shell.Sys("netsh.exe"), "wlan set autoconfig enabled=yes interface=\"" + off + "\"", out o, null, 10000); } catch { } }); }
+            { ThreadPool.QueueUserWorkItem(_ => { string o; try { if (Shell.Run(Shell.Sys("netsh.exe"), "wlan set autoconfig enabled=yes interface=\"" + off + "\"", out o, null, 10000) == 0) win.Dispatcher.BeginInvoke(new Action(() => Settings.Set("scanOff", null))); } catch { } }); }
             PlugInbox(); PlugMove();
         }
 

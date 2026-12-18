@@ -55,17 +55,17 @@ namespace QuillionPlanner
             SizeToContent = SizeToContent.WidthAndHeight; Title = "Quillion reminder";
             FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
             var stack = new StackPanel { Width = 300 };
-            stack.Children.Add(new TextBlock { Text = "⏰  REMINDER", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = Br("#FF5C74") });
+            stack.Children.Add(new TextBlock { Text = "Reminder", FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Br("#6CB6FF") });
             stack.Children.Add(new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Br("#F3F3F6"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 2) });
             stack.Children.Add(new TextBlock { Text = when, FontSize = 12, Foreground = Br("#9BA1B0") });
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
-            var ok = new Button { Content = "Done ✓", Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 0), Background = Br("#FF2E4D"), Foreground = Brushes.White, BorderThickness = new Thickness(0), FontWeight = FontWeights.SemiBold };
+            var ok = new Button { Content = "Done", Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 0), Background = Br("#6CB6FF"), Foreground = Br("#0B1016"), BorderThickness = new Thickness(0), FontWeight = FontWeights.SemiBold };
             var later = new Button { Content = "Close", Padding = new Thickness(14, 6, 14, 6), Background = Br("#262A35"), Foreground = Br("#F3F3F6"), BorderThickness = new Thickness(0) };
             ok.Click += (s, e) => { done(); Close(); };
             later.Click += (s, e) => Close();
             row.Children.Add(ok); row.Children.Add(later);
             stack.Children.Add(row);
-            Content = new Border { Child = stack, Padding = new Thickness(18, 14, 18, 16), CornerRadius = new CornerRadius(14), Background = Br("#F0121419"), BorderBrush = Br("#4A1422"), BorderThickness = new Thickness(1) };
+            Content = new Border { Child = stack, Padding = new Thickness(18, 14, 18, 16), CornerRadius = new CornerRadius(14), Background = Br("#F0121419"), BorderBrush = Br("#2A3440"), BorderThickness = new Thickness(1) };
             Loaded += (s, e) =>
             {
                 var area = SystemParameters.WorkArea;
@@ -82,6 +82,7 @@ namespace QuillionPlanner
     {
         List<PlanTask> plan = new List<PlanTask>();
         DateTime? planDay = DateTime.Today;   // the day picked for the next new task (null = no date)
+        DateTime planMade = DateTime.Today;   // the day the buttons were made for
         DispatcherTimer planTimer;
 
         void WirePlanner()
@@ -94,9 +95,17 @@ namespace QuillionPlanner
             RenderPlanner();
             if (selfTest) return;
             planTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(30) };
-            planTimer.Tick += (s, e) => CheckReminders();
+            planTimer.Tick += (s, e) => { PlanNewDay(DateTime.Today); CheckReminders(); };
             planTimer.Start();
             CheckReminders();
+        }
+
+        /// Quillion stayed open past midnight: Today is another day now.
+        void PlanNewDay(DateTime today)
+        {
+            if (today == planMade) return;
+            if (planDay.HasValue && planDay.Value < today) planDay = today;
+            planMade = today; BuildPlanDays(); RenderPlanner();
         }
 
         /// Day buttons for a new task: Today, Tomorrow, the next 5 weekdays and "No date".
@@ -119,6 +128,7 @@ namespace QuillionPlanner
 
         void AddTask()
         {
+            PlanNewDay(DateTime.Today);
             var box = E<TextBox>("PlTitle");
             string title = box.Text.Trim();
             if (title == "") { box.Focus(); return; }
