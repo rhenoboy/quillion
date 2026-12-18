@@ -2,7 +2,7 @@
 import { writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { api, context, field, removeOldPlainPosts, botMessages, allowBotToPost, RED, BLUE, GREEN, ORANGE, YELLOW, PURPLE } from './lib.mjs';
 import { toV2, withFiles, translateRow } from './v2.mjs';
-import { QUESTIONS } from './lang.mjs';
+import { QUESTIONS, OLD_ROLES } from './lang.mjs';
 import { infoPosts, LAYOUT, art, BRAND, V2, SITE, panel, head, sep, sec, item, foot, btn, setEmojis } from './posts.mjs';
 
 let ctx = await context();
@@ -317,6 +317,12 @@ try {
 //     The "In my language" button translates to the language of your country (discord/lang.mjs). Questions of the owner stay.
 try {
   let roles = (await api('GET', `/guilds/${ctx.guild.id}`)).roles;
+  for (const [old, now] of Object.entries(OLD_ROLES)) {
+    const r = roles.find((x) => x.name === old); if (!r) continue;
+    if (now && !roles.some((x) => x.name === now)) { await api('PATCH', `/guilds/${ctx.guild.id}/roles/${r.id}`, { name: now }); r.name = now; console.log(`Role ${old} is now ${now}.`); continue; }
+    const members = await api('GET', `/guilds/${ctx.guild.id}/members?limit=1000`);
+    if (!members.some((m) => m.roles.includes(r.id))) { await api('DELETE', `/guilds/${ctx.guild.id}/roles/${r.id}`); roles = roles.filter((x) => x.id !== r.id); console.log(`Role ${old} removed (nobody had it).`); }
+  }
   const roleId = async (name) => {
     let r = roles.find((x) => x.name === name);
     if (!r) { r = await api('POST', `/guilds/${ctx.guild.id}/roles`, { name, permissions: '0', hoist: false, mentionable: false }); roles.push(r); console.log(`Made the role ${name}.`); }
@@ -442,7 +448,11 @@ await fixNames(); // channels made in this run get their emoji too
       // a panel without the "In my language" button gets it (not in tickets: those panels are rebuilt by the Worker)
       if (m.author.id === ctx.me.id && (m.flags & V2) && !ticket && !JSON.stringify(m.components).includes('"tr:') && m.components.some((x) => x.type === 17)) {
         const comps = m.components; comps.filter((x) => x.type === 17).pop().components.push(translateRow());
-        try { await api('PATCH', `/channels/${c.id}/messages/${m.id}`, { components: comps, allowed_mentions: { parse: [] } }); done++; } catch (e) { kept++; why = why || e.message.slice(0, 200); }
+        // its files: Discord gives them back as web links, but wants attachment://name when the message is sent again
+        const named = (url) => { const a = (m.attachments || []).find((x) => url && url.split('?')[0].endsWith('/' + x.filename)); return a ? `attachment://${a.filename}` : url; };
+        const fix = (cs) => (cs || []).forEach((x) => { if (x.type === 13 && x.file) x.file = { url: named(x.file.url) }; if (x.type === 12) for (const it of x.items || []) it.media = { url: named(it.media && it.media.url) }; fix(x.components); });
+        fix(comps);
+        try { await api('PATCH', `/channels/${c.id}/messages/${m.id}`, { components: comps, attachments: (m.attachments || []).map((x) => ({ id: x.id })), allowed_mentions: { parse: [] } }); done++; } catch (e) { kept++; why = why || e.message.slice(0, 200); }
         continue;
       }
       if (m.author.id !== ctx.me.id || (m.flags & V2) || !(m.embeds && m.embeds.length) || m.embeds.some((e) => e.type && e.type !== 'rich')) continue;
