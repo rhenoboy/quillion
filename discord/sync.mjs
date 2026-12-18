@@ -412,9 +412,19 @@ await fixNames(); // channels made in this run get their emoji too
         if (old) { if (banners.has(old[1])) x.image = art(old[1]); } else if (img) x.image = { url: img };
         return x;
       });
-      const body = withFiles(toV2({ content: m.content, embeds, components: m.components, flags: m.flags & 4096 }), (m.attachments || []).map((x) => ({ filename: x.filename })));
-      try { await api('PATCH', `/channels/${c.id}/messages/${m.id}`, { ...body, content: '', embeds: [], attachments: (m.attachments || []).map((x) => ({ id: x.id })) }); done++; }
-      catch (e) { kept++; why = why || e.message.slice(0, 200); }
+      // its files (a video, the installer) are sent again with it, so the panel can show them (an old file can't be pointed at)
+      const safe = (n) => String(n).replace(/[^\w.-]+/g, '_'), files = (m.attachments || []).map((x, id) => ({ id, filename: safe(x.filename), url: x.url }));
+      const body = withFiles(toV2({ content: m.content, embeds, components: m.components, flags: m.flags & 4096 }), files);
+      try {
+        if (!files.length) await api('PATCH', `/channels/${c.id}/messages/${m.id}`, { ...body, content: '', embeds: [] });
+        else {
+          const form = new FormData();
+          form.append('payload_json', JSON.stringify({ ...body, content: '', embeds: [], attachments: files.map(({ id, filename }) => ({ id, filename })) }));
+          for (const f of files) form.append(`files[${f.id}]`, new Blob([await (await fetch(f.url)).arrayBuffer()]), f.filename);
+          await api('PATCH', `/channels/${c.id}/messages/${m.id}`, null, form);
+        }
+        done++;
+      } catch (e) { kept++; why = why || e.message.slice(0, 200); }
     }
   }
   console.log(`::notice title=Older messages::${done} now in the new style${kept ? `, ${kept} could not change (${why})` : ''}.`);
