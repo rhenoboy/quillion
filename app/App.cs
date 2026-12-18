@@ -843,7 +843,8 @@ namespace Pulse
             if (uptimeH >= 168) { score -= 10; add("warn", "Your PC has not fully restarted for " + (int)(uptimeH / 24) + " days. A restart clears memory and finishes updates.", null, null); }
             else if (uptimeH >= 72) { score -= 3; add("info", "Last full restart was " + (int)(uptimeH / 24) + " days ago.", null, null); }
             if (ramPct >= 85) { score -= 8; add("warn", "Memory is " + ramPct.ToString("0", Inv) + "% full. Free up RAM or close apps.", "Free RAM", "Memory"); }
-            if (!isAdmin) add("info", "Quillion runs without administrator rights. The FPS counter, deep RAM cleaning and system tweaks need them.", "Restart as admin", "Elevate");
+            if (PlugWaits) add("warn", "Crosshair, Ping and more are plugins now. Restart as admin once, and yours come back.", "Restart as admin", "Elevate");
+            else if (!isAdmin) add("info", "Quillion runs without administrator rights. The FPS counter, deep RAM cleaning and system tweaks need them.", "Restart as admin", "Elevate");
 
             score = Math.Max(0, Math.Min(100, score));
             Num(E<TextBlock>("HealthScore"), score, "");

@@ -482,11 +482,17 @@ namespace Pulse
             Log(name + " is removed.", "ok"); if (plugOut != null) PlugDraw();
         }
 
+        /// Updated from a Quillion without plugins, but adding them needs administrator rights: say so, or parts just seem gone.
+        bool PlugWaits { get { return !isAdmin && Settings.Get("plugStart") == null && Settings.Get("plugWant") == "1"; } }
+
         /// In the background: newer versions of official plugins, and once the parts that used to be built in.
         void PlugMove()
         {
-            if (selfTest || !isAdmin) return;
-            bool first = Settings.Get("plugStart") == null, before = Settings.Get("v3") != null;
+            if (selfTest) return;
+            bool first = Settings.Get("plugStart") == null;
+            if (first && Settings.Get("plugWant") == null) Settings.Set("plugWant", Settings.Get("v3") != null ? "1" : "0"); // 1: had Quillion before plugins, so the parts come back
+            bool before = Settings.Get("plugWant") == "1";
+            if (!isAdmin) return; // PlugWaits tells why they are not there yet
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 string why; var list = PluginStore.Index(out why); if (why != null) return; bool all = true;
@@ -526,6 +532,12 @@ namespace Pulse
             if (Settings.Get("plugRestart") == "1")
             {
                 var r = PfSection(plugOut, null); r.Children.Add(TwoSides(TeamText("A plugin was updated. Restart Quillion to use the new version.", "Small"), TeamButton("Restart", "Primary", b => { Settings.Set("plugRestart", null); RestartApp(); })));
+            }
+            if (PlugWaits)
+            {
+                var w = PfSection(plugOut, "Your parts are plugins now");
+                w.Children.Add(TeamText("Crosshair, Ping, Launcher and more are plugins since 3.5. Restart Quillion as admin once, and the ones you had come back by themselves.", "Small", 2));
+                var go = TeamButton("Restart as admin", "Primary", b => RestartAsAdmin()); go.HorizontalAlignment = HorizontalAlignment.Left; go.Margin = new Thickness(0, 14, 0, 0); w.Children.Add(go);
             }
             var mine = PfSection(plugOut, "Your plugins");
             if (plugs.Count == 0) mine.Children.Add(TeamText("No plugins yet. Pick what you want below: only what you use is in Quillion.", "Small", 2));
@@ -635,6 +647,14 @@ namespace Pulse
             plugIndex = null; E<RadioButton>("NavPlugins").IsChecked = true; for (int i = 0; i < 50 && plugBusy; i++) wait(0.1); wait(0.2);
             var add = Below(E<ScrollViewer>("PagePlugins")).OfType<Button>().FirstOrDefault(b => AutomationProperties.GetName(b) == "Add " + p.Name);
             ok("plugins: the list shows it", add != null); Shot("plugins");
+            {
+                Func<string, bool> says = x => Below(win).OfType<TextBlock>().Any(t => new System.Windows.Documents.TextRange(t.ContentStart, t.ContentEnd).Text.Contains(x));
+                bool adm = isAdmin; string st = Settings.Get("plugStart"), wa = Settings.Get("plugWant"); isAdmin = false; Settings.SetMem("plugStart", null);
+                Settings.SetMem("plugWant", "1"); PlugDraw(); UpdateHealth(); ok("plugins: updated without admin rights, the page and Home say why parts are gone", says("Your parts are plugins now") && says("are plugins now. Restart as admin once")); Shot("plugins_waits");
+                Settings.SetMem("plugWant", "0"); PlugDraw(); UpdateHealth(); ok("plugins: someone new does not see that", !says("Your parts are plugins now") && !says("are plugins now. Restart as admin once"));
+                isAdmin = adm; Settings.SetMem("plugStart", st); Settings.SetMem("plugWant", wa); PlugDraw(); UpdateHealth();
+                add = Below(E<ScrollViewer>("PagePlugins")).OfType<Button>().FirstOrDefault(b => AutomationProperties.GetName(b) == "Add " + p.Name);
+            }
             if (add == null) return;
             bool admin = isAdmin; isAdmin = true; PlugDraw(); add = Below(E<ScrollViewer>("PagePlugins")).OfType<Button>().First(b => AutomationProperties.GetName(b) == "Add " + p.Name);
             add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); for (int i = 0; i < 50 && !plugs.ContainsKey(p.Id); i++) wait(0.1);
