@@ -1,6 +1,7 @@
 // Runs on every push: registers the slash commands, posts/updates the info embeds and writes channels.json for the Worker.
 import { writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { api, context, field, removeOldPlainPosts, botMessages, allowBotToPost, RED, BLUE, GREEN, ORANGE, YELLOW, PURPLE } from './lib.mjs';
+import { toV2, withFiles } from './v2.mjs';
 import { infoPosts, LAYOUT, art, BRAND, V2, SITE, panel, head, sep, sec, item, foot, btn, setEmojis } from './posts.mjs';
 
 let ctx = await context();
@@ -395,6 +396,29 @@ for (const [key, components, oldHeaders] of posts) {
 }
 
 await fixNames(); // channels made in this run get their emoji too
+
+// 2c. every older message of the bot in the calm style too (news, releases, giveaways, partners, tickets...).
+//     Reactions stay, so giveaway entries are kept. A message with a link preview (a TikTok) stays as it is: a panel can't show one.
+{
+  const banners = new Set(readdirSync(new URL('../site/dc/b/', import.meta.url)).filter((f) => f.endsWith('.gif')).map((f) => f.slice(0, -4)));
+  let done = 0, kept = 0, why = '';
+  for (const c of (await api('GET', `/guilds/${ctx.guild.id}/channels`)).filter((x) => x.type === 0 || x.type === 5)) {
+    let msgs; try { msgs = await api('GET', `/channels/${c.id}/messages?limit=100`); } catch { continue; }
+    for (const m of msgs) {
+      if (m.author.id !== ctx.me.id || (m.flags & V2) || !(m.embeds && m.embeds.length) || m.embeds.some((e) => e.type && e.type !== 'rich')) continue;
+      const embeds = m.embeds.map((e) => {
+        const x = { title: e.title, description: e.description, url: e.url, timestamp: e.timestamp, fields: e.fields, footer: e.footer && { text: e.footer.text }, thumbnail: e.thumbnail && { url: e.thumbnail.url } };
+        const img = e.image && e.image.url, old = img && img.match(/\/dc\/(?:b\/)?([a-z]+)\.(gif|png)/);
+        if (old) { if (banners.has(old[1])) x.image = art(old[1]); } else if (img) x.image = { url: img };
+        return x;
+      });
+      const body = withFiles(toV2({ content: m.content, embeds, components: m.components, flags: m.flags & 4096 }), (m.attachments || []).map((x) => ({ filename: x.filename })));
+      try { await api('PATCH', `/channels/${c.id}/messages/${m.id}`, { ...body, content: '', embeds: [], attachments: (m.attachments || []).map((x) => ({ id: x.id })) }); done++; }
+      catch (e) { kept++; why = why || e.message.slice(0, 200); }
+    }
+  }
+  console.log(`::notice title=Older messages::${done} now in the new style${kept ? `, ${kept} could not change (${why})` : ''}.`);
+}
 
 // 3. channel ids for the Worker (it can't ask Discord itself)
 writeFileSync(new URL('./channels.json', import.meta.url), JSON.stringify({ guild: ctx.guild.id, icon, channels: ctx.ch }, null, 2) + '\n');

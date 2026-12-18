@@ -3,8 +3,16 @@
 // The newest version comes straight from the GitHub releases of this repository.
 
 import PANEL_HTML from './panel.html'; // the admin panel: our own page, see "web panel" below
+import { toV2, embedOf, setV2Emojis } from '../../discord/v2.mjs'; // every message in the calm style, see discord/v2.mjs
 
-const BRAND = 0x6cb6ff, art = (name) => ({ url: `https://quillion-optimizer.pages.dev/dc/b/${name}.png?v=2` }); // the banner of each channel (site/dc/b)
+const BRAND = 0x6cb6ff, art = (name) => ({ url: `https://quillion-optimizer.pages.dev/dc/b/${name}.gif?v=3` }); // the moving banner of each channel (site/dc/b)
+/** Our own line icons (the bot's emoji q_*, uploaded by discord/sync.mjs), loaded once per start of the Worker. */
+let iconsLoaded = null;
+const loadIcons = (env) => iconsLoaded || (iconsLoaded = (async () => {
+  const app = await dapi(env, 'GET', '/oauth2/applications/@me'), list = ((await dapi(env, 'GET', `/applications/${app.id}/emojis`)) || {}).items || [], m = {};
+  for (const e of list) if (e.name.startsWith('q_')) m[e.name.slice(2)] = { id: e.id, name: e.name };
+  setV2Emojis(m);
+})().catch((e) => { iconsLoaded = null; console.log(`icons: ${e.message}`); }));
 const RED = 0xff2e4d, GREEN = 0x3ddc84, BLUE = 0x4f9bff, ORANGE = 0xf5a524;
 
 export default {
@@ -12,6 +20,7 @@ export default {
   async scheduled(event, env, ctx) {
     const job = (name, fn) => fn().catch((e) => console.log(`${name} failed: ${e.message}`));
     ctx.waitUntil((async () => {
+      await loadIcons(env);
       await job('welcome', () => welcomeNewMembers(env));
       await job('trap', () => trapChannel(env));
       await job('release', () => releaseQuarantine(env));
@@ -28,6 +37,7 @@ export default {
 
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
+    if (request.method === 'POST') await loadIcons(env);
     if (path === '/panel' && request.method === 'GET') return panelPage();
     if (path === '/panel/api' && request.method === 'POST') return panelApi(request, env);
     if (path === '/tag' && request.method === 'POST') return appTag(request, env);
@@ -88,12 +98,12 @@ const newerThan = (a, b) => { const x = nums(a), y = nums(b); for (let i = 0; i 
 async function betaWatch(env) {
   const cfg = await channels(env.REPO), ch = cfg && cfg.channels; if (!ch || !ch['beta-testers'] || !ch.staff) return;
   // the posts of discord/beta.mjs: the version is in the footer, the end time in the text. Only the newest version counts
-  const beta = (await dapi(env, 'GET', `/channels/${ch['beta-testers']}/messages?limit=50`)).filter((m) => m.author.bot).map((m) => { const e = (m.embeds || [])[0] || {}, v = /Beta v(\d+\.\d+\.\d+)$/.exec((e.footer || {}).text || ''), t = /until <t:(\d+):f>/.exec(e.description || ''); return v && t ? { v: v[1], end: t[1] * 1000 } : null; }).filter(Boolean).reduce((a, x) => (a && !newerThan(x.v, a.v) ? a : x), null);
+  const beta = (await dapi(env, 'GET', `/channels/${ch['beta-testers']}/messages?limit=50`)).filter((m) => m.author.bot).map((m) => { const e = embedOf(m) || {}, v = /Beta v(\d+\.\d+\.\d+)$/.exec((e.footer || {}).text || ''), t = /until <t:(\d+):f>/.exec(e.description || ''); return v && t ? { v: v[1], end: t[1] * 1000 } : null; }).filter(Boolean).reduce((a, x) => (a && !newerThan(x.v, a.v) ? a : x), null);
   if (!beta || Date.now() < beta.end + BETA_LATE) return;
   const rels = await getJson(`https://api.github.com/repos/${env.REPO}/releases?per_page=20`, 120); if (!Array.isArray(rels)) return; // GitHub does not answer: next time
   if (rels.some((r) => !r.draft && !r.prerelease && !newerThan(beta.v, r.tag_name))) return; // it is out, or a newer one is
   const title = `⏰  Beta v${beta.v} can go to everyone`;
-  if ((await dapi(env, 'GET', `/channels/${ch.staff}/messages?limit=100`)).some((m) => m.author.bot && (m.embeds || []).some((e) => e.title === title))) return; // told already
+  if ((await dapi(env, 'GET', `/channels/${ch.staff}/messages?limit=100`)).some((m) => m.author.bot && [embedOf(m)].some((e) => e && e.title === title))) return; // told already
   const guild = await dapi(env, 'GET', `/guilds/${cfg.guild}`);
   await dapi(env, 'POST', `/channels/${ch.staff}/messages`, { content: `<@${guild.owner_id}>`, allowed_mentions: { users: [guild.owner_id] },
     embeds: [{ title, color: ORANGE, description: 'The two days are over, but GitHub did not release it by itself.\n\n**1.** Click the button\n**2.** Click **Run workflow**, and then the green **Run workflow**\n\nAfter a minute it is out for everyone. Is there still a bug in it? Then do nothing.' }],
@@ -156,8 +166,12 @@ async function dapi(env, method, path, body, reason) {
   if (!env.DISCORD_TOKEN) throw new Error('the bot token is missing on Cloudflare');
   const headers = { Authorization: `Bot ${env.DISCORD_TOKEN}`, 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://github.com, 1.0) QuillionBot' };
   if (reason) headers['X-Audit-Log-Reason'] = encodeURIComponent(reason);
+  // a message with an embed goes out as a panel in the calm style; if Discord refuses that (an old message), the classic one
+  const msg = (method === 'POST' || method === 'PATCH') && /\/messages(\/\d+)?$/.test(path) && body && body.embeds && body.embeds.length;
+  let send = msg ? { ...toV2(body), ...(method === 'PATCH' ? { content: '', embeds: [] } : {}) } : body;
   for (let tries = 0; ; tries++) {
-    const r = await fetch('https://discord.com/api/v10' + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch('https://discord.com/api/v10' + path, { method, headers, body: send ? JSON.stringify(send) : undefined });
+    if (msg && send !== body && r.status === 400) { console.log(`panel refused for ${path}: ${(await r.text()).slice(0, 200)}`); send = body; continue; }
     if (r.status === 429 && tries < 3) { const w = await r.json().catch(() => ({})); await new Promise((ok) => setTimeout(ok, Math.ceil((w.retry_after || 1) * 1000))); continue; }
     if (r.status === 403) throw new Error("Discord said no (403). In Server Settings › Roles, drag the bot's role above the roles of that person.");
     if (!r.ok) throw new Error(`Discord said ${r.status}`);
@@ -165,7 +179,7 @@ async function dapi(env, method, path, body, reason) {
   }
 }
 const edit = (i, data) => (i.reply ? i.reply(data) : fetch(`https://discord.com/api/v10/webhooks/${i.application_id}/${i.token}/messages/@original`, {
-  method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allowed_mentions: { parse: [] }, ...data }),
+  method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allowed_mentions: { parse: [] }, ...(data && data.embeds && data.embeds.length ? { ...toV2(data), content: '', embeds: [] } : data) }),
 }));
 const when = (iso) => `<t:${Math.floor(Date.parse(iso) / 1000)}:R>`;
 const snowDate = (id) => Number((BigInt(id) >> 22n) + 1420070400000n);
@@ -423,7 +437,7 @@ function ticketPdf(ch, msgs, ownerId, closer) {
     add(when2(m.timestamp), 'F1', 8, 0, 'g');
     const body = [];
     if (m.content && !(m.author.bot && /^<@/.test(m.content))) body.push(m.content); // skip the bot's ping line
-    for (const e of m.embeds || []) {
+    for (const e of (m.embeds && m.embeds.length ? m.embeds : [embedOf(m)].filter(Boolean))) {
       if (e.title) body.push('**' + clean(e.title));
       if (e.description) body.push(e.description);
       for (const f of e.fields || []) body.push(`${clean(f.name)}: ${f.value}`);
@@ -837,10 +851,10 @@ async function addPartner(i, env, cfg, footer) {
 async function partnerPosts(env, cfg) {
   if (!cfg.channels.partners) return [];
   const msgs = await dapi(env, 'GET', `/channels/${cfg.channels.partners}/messages?limit=100`);
-  return msgs.filter((m) => m.embeds && m.embeds[0] && m.embeds[0].footer && m.embeds[0].footer.text === PARTNER_FOOTER);
+  return msgs.filter((m) => embedOf(m) && embedOf(m).footer && embedOf(m).footer.text === PARTNER_FOOTER);
 }
-const contactOf = (m) => ((((m.embeds[0].fields || []).find((f) => /contact/i.test(f.name)) || {}).value || '').match(/<@!?(\d+)>/) || [])[1];
-const partnerName = (m) => m.embeds[0].title.replace(/^🤝\s*/, '');
+const contactOf = (m) => ((((embedOf(m).fields || []).find((f) => /contact/i.test(f.name)) || {}).value || '').match(/<@!?(\d+)>/) || [])[1];
+const partnerName = (m) => embedOf(m).title.replace(/^🤝\s*/, '');
 
 // ------------------------------------------------------------ giveaways
 // Admin panel "Giveaway" -> form -> a post in #giveaways. Members join by clicking the 🎉 reaction (Discord keeps the
@@ -906,7 +920,7 @@ async function startGiveaway(i, env, cfg, footer) {
 async function giveawayPosts(env, cfg) {
   if (!cfg.channels.giveaways) return [];
   const msgs = await dapi(env, 'GET', `/channels/${cfg.channels.giveaways}/messages?limit=50`);
-  return msgs.filter((m) => m.embeds && m.embeds[0] && m.embeds[0].footer && [GW_RUNNING, GW_ENDED].includes(m.embeds[0].footer.text.split('  •  winners')[0]));
+  return msgs.filter((m) => embedOf(m) && embedOf(m).footer && [GW_RUNNING, GW_ENDED].includes(embedOf(m).footer.text.split('  •  winners')[0]));
 }
 async function entrants(env, ch, mid) {
   const out = [];
@@ -925,7 +939,7 @@ function pick(list, n) {
 }
 /** Draws the winners of one giveaway; `exclude` = earlier winners (for a reroll). */
 async function endGiveaway(env, cfg, m, exclude = [], rerollCount = 0) {
-  const ch = cfg.channels.giveaways, e = m.embeds[0];
+  const ch = cfg.channels.giveaways, e = embedOf(m);
   const want = rerollCount || parseInt(gwField(e, /winners/i), 10) || 1;
   const pool = (await entrants(env, ch, m.id)).filter((u) => !exclude.includes(u.id));
   const won = pick(pool, want);
@@ -952,7 +966,7 @@ async function giveawayJob(env) {
   const cfg = await channels(env.REPO);
   if (!cfg || !cfg.channels || !cfg.channels.giveaways) return;
   for (const m of await giveawayPosts(env, cfg))
-    if (m.embeds[0].footer.text === GW_RUNNING && Date.parse(m.embeds[0].timestamp) <= Date.now()) await endGiveaway(env, cfg, m);
+    if (embedOf(m).footer.text === GW_RUNNING && Date.parse(embedOf(m).timestamp) <= Date.now()) await endGiveaway(env, cfg, m);
 }
 
 async function forumPosts(env, guild, forumId) {
@@ -1076,18 +1090,18 @@ async function panel(i, env) {
       break;
     case 'ap:giveaways': {
       const list = await giveawayPosts(env, cfg);
-      const running = list.filter((m) => m.embeds[0].footer.text === GW_RUNNING), ended = list.filter((m) => m.embeds[0].footer.text === GW_ENDED).slice(0, 5);
-      const link = (m) => `[${m.embeds[0].title.replace(/^🎉\s*/, '')}](https://discord.com/channels/${g}/${cfg.channels.giveaways}/${m.id})`;
+      const running = list.filter((m) => embedOf(m).footer.text === GW_RUNNING), ended = list.filter((m) => embedOf(m).footer.text === GW_ENDED).slice(0, 5);
+      const link = (m) => `[${embedOf(m).title.replace(/^🎉\s*/, '')}](https://discord.com/channels/${g}/${cfg.channels.giveaways}/${m.id})`;
       embed = {
         title: '🎁  Giveaways', color: 0xfacc15, footer,
         fields: [
-          { name: `🟢 Running (${running.length})`, value: running.map((m) => `› ${link(m)} · ends <t:${Math.floor(Date.parse(m.embeds[0].timestamp) / 1000)}:R>`).join('\n').slice(0, 1000) || 'None - start one with **🎉 Giveaway**.' },
-          { name: '⚪ Ended (last 5)', value: ended.map((m) => `› ${link(m)} · ${gwField(m.embeds[0], /winner/i)}`).join('\n').slice(0, 1000) || 'None yet.' },
+          { name: `🟢 Running (${running.length})`, value: running.map((m) => `› ${link(m)} · ends <t:${Math.floor(Date.parse(embedOf(m).timestamp) / 1000)}:R>`).join('\n').slice(0, 1000) || 'None - start one with **🎉 Giveaway**.' },
+          { name: '⚪ Ended (last 5)', value: ended.map((m) => `› ${link(m)} · ${gwField(embedOf(m), /winner/i)}`).join('\n').slice(0, 1000) || 'None yet.' },
         ],
       };
       const options = [
-        ...running.map((m) => ({ label: `End now: ${m.embeds[0].title.replace(/^🎉\s*/, '')}`.slice(0, 100), value: `end:${m.id}`, emoji: { name: '⏹️' } })),
-        ...ended.map((m) => ({ label: `Reroll 1 winner: ${m.embeds[0].title.replace(/^🎉\s*/, '')}`.slice(0, 100), value: `reroll:${m.id}`, emoji: { name: '🔁' } })),
+        ...running.map((m) => ({ label: `End now: ${embedOf(m).title.replace(/^🎉\s*/, '')}`.slice(0, 100), value: `end:${m.id}`, emoji: { name: '⏹️' } })),
+        ...ended.map((m) => ({ label: `Reroll 1 winner: ${embedOf(m).title.replace(/^🎉\s*/, '')}`.slice(0, 100), value: `reroll:${m.id}`, emoji: { name: '🔁' } })),
       ].slice(0, 25);
       if (options.length) components = [row({ type: 3, custom_id: 'ap:giveaway-act', placeholder: 'End a giveaway early or reroll a winner...', options })];
       break;
@@ -1097,11 +1111,11 @@ async function panel(i, env) {
       const m = (await giveawayPosts(env, cfg)).find((x) => x.id === id);
       if (!m) { embed = { title: 'That giveaway is gone', color: BLUE, footer }; break; }
       if (act === 'end') {
-        if (m.embeds[0].footer.text !== GW_RUNNING) { embed = { title: 'Already ended', color: BLUE, footer }; break; }
+        if (embedOf(m).footer.text !== GW_RUNNING) { embed = { title: 'Already ended', color: BLUE, footer }; break; }
         const r = await endGiveaway(env, cfg, m);
         embed = { title: '⏹️  Giveaway ended', color: GREEN, footer, description: `**${r.prize}** - ${r.won.length ? 'winner: ' + r.won.map((u) => `<@${u.id}>`).join(', ') : 'nobody joined'} (${r.entries} entries).` };
       } else {
-        const before = (gwField(m.embeds[0], /winner/i).match(/\d{15,22}/g) || []);
+        const before = (gwField(embedOf(m), /winner/i).match(/\d{15,22}/g) || []);
         const r = await endGiveaway(env, cfg, m, before, 1);
         embed = { title: '🔁  Rerolled', color: GREEN, footer, description: r.won.length ? `New winner for **${r.prize}**: <@${r.won[0].id}> (posted in ${L('giveaways')}).` : `Nobody else joined **${r.prize}** - there is nobody to reroll.` };
       }
@@ -1394,13 +1408,13 @@ async function panelState(env, cfg, { guild, member }) {
       return { id: m.user.id, name: m.nick || m.user.global_name || m.user.username, user: m.user.username, face: face(m.user, m), team: m.user.id === guild.owner_id || (p & (ADMINISTRATOR | MANAGE_MESSAGES)) !== 0n, muted: until > Date.now() ? until : 0, hidden: m.roles.some((x) => hidden.includes(x)), joined: Date.parse(m.joined_at) || 0, boost: m.premium_since ? Date.parse(m.premium_since) || 0 : 0, owner: m.user.id === guild.owner_id };
     }).sort((a, b) => b.joined - a.joined),
     bugs: bugs.map((t) => ({ id: t.id, name: t.name, tags: (t.applied_tags || []).map((x) => tags[x]).filter(Boolean) })), ideas: ideas.sort((a, b) => b.votes - a.votes),
-    partners: partners.map((m) => ({ id: m.id, name: partnerName(m), icon: (m.embeds[0].thumbnail || {}).url || '' })),
-    giveaways: gives.slice(0, 12).map((m) => ({ id: m.id, prize: m.embeds[0].title.replace(/^🎉\s*/, ''), start: Date.parse(m.timestamp), end: Date.parse(m.embeds[0].timestamp) || 0, running: m.embeds[0].footer.text === GW_RUNNING, joined: Math.max(0, ((m.reactions || []).find((x) => x.emoji.name === GW_EMOJI) || { count: 1 }).count - 1), winners: gwField(m.embeds[0], /winner/i) })),
+    partners: partners.map((m) => ({ id: m.id, name: partnerName(m), icon: (embedOf(m).thumbnail || {}).url || '' })),
+    giveaways: gives.slice(0, 12).map((m) => ({ id: m.id, prize: embedOf(m).title.replace(/^🎉\s*/, ''), start: Date.parse(m.timestamp), end: Date.parse(embedOf(m).timestamp) || 0, running: embedOf(m).footer.text === GW_RUNNING, joined: Math.max(0, ((m.reactions || []).find((x) => x.emoji.name === GW_EMOJI) || { count: 1 }).count - 1), winners: gwField(embedOf(m), /winner/i) })),
     log: log.filter((m) => m.author.bot && m.content).slice(0, 8).map((m) => ({ at: Date.parse(m.timestamp), text: m.content.slice(0, 220) })),
   };
 }
 
-const json = (o) => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } });
+const json = (o) => new Response(JSON.stringify(o && o.data && o.data.embeds && o.data.embeds.length ? { ...o, data: toV2(o.data) } : o), { headers: { 'Content-Type': 'application/json' } });
 const hex = (s) => new Uint8Array(s.match(/.{2}/g).map((b) => parseInt(b, 16)));
 
 /** Discord signs every request with Ed25519; requests without a valid signature are refused. */

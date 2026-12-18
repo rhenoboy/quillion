@@ -4,7 +4,7 @@
 export const SITE = 'https://quillion-optimizer.pages.dev', BRAND = 0x6cb6ff;
 export const COLOR = { gold: 0xffc94d, green: 0x5fd39a, red: 0xff6b6b, pink: 0xff8fd0 };
 /** The banner of a channel (also used under release and news posts). */
-export const art = (name) => ({ url: `${SITE}/dc/b/${name}.png?v=2` });
+export const art = (name) => ({ url: `${SITE}/dc/b/${name}.gif?v=3` }); // moving banners (tiktok/dcbanner.html)
 export const V2 = 1 << 15; // message flag: the message is made of components
 
 // ---- our own icons: sync.mjs uploads discord/icons/*.png as the bot's emoji and tells us their ids
