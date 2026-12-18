@@ -2,7 +2,7 @@
 // quality and a lounge for boosters. Runs after sync.mjs; only adds what is missing, and skips what the boost level does not allow.
 import { readdirSync, readFileSync } from 'node:fs';
 import { api, context, field, botMessages } from './lib.mjs';
-import { card, COLOR } from './posts.mjs';
+import { panel, head, sep, item, foot, V2, setEmojis } from './posts.mjs';
 
 const ctx = await context(), g = ctx.guild.id, guild = await api('GET', `/guilds/${g}`);
 const dir = new URL('./boost/', import.meta.url), files = readdirSync(dir), has = (f) => guild.features.includes(f);
@@ -66,18 +66,26 @@ if (booster) await step('boosters channel', async () => {
   if (!ch) {
     const cat = chans.find((c) => c.type === 4 && /community/i.test(c.name)), allow = String(0x400 | 0x800 | 0x10000 | 0x8000 | 0x4000 | 0x40);
     const team = guild.roles.filter((r) => /owner|moderator/i.test(r.name));
-    ch = await api('POST', `/guilds/${g}/channels`, { name: '💎｜boosters', type: 0, parent_id: cat && cat.id, topic: 'Thank you for boosting Quillion! Only boosters and the team can see this.',
+    ch = await api('POST', `/guilds/${g}/channels`, { name: 'boosters', type: 0, parent_id: cat && cat.id, topic: 'Thank you for boosting Quillion! Only boosters and the team can see this.',
       permission_overwrites: [{ id: g, type: 0, allow: '0', deny: '1024' }, ...[booster, ...team].map((r) => ({ id: r.id, type: 0, allow, deny: '0' }))] });
     console.log('made the boosters channel');
   }
   ctx.ch.boosters = ch.id;
-  const old = (await botMessages(ctx, 'boosters')).filter((m) => m.embeds.length).pop();
-  const e = (n) => { const x = emojis.find((y) => y.name === n); return x ? `<:${x.name}:${x.id}>` : ''; };
-  await api(old ? 'PATCH' : 'POST', `/channels/${ch.id}/messages${old ? `/${old.id}` : ''}`, { embeds: [card('boosters', '💎 Thank you for boosting', [
-    'Because of you this server has its banner, emojis, stickers, the best call quality and its own link: `discord.gg/quillion`.',
-    `### ${e('q_diamond')} What you get`, '**1.** This private lounge with the team', `**2.** ${has('ENHANCED_ROLE_COLORS') ? 'A holographic name and the' : 'The'} 💎 icon next to your name`, '**3.** A first look at new features',
-    `### ${e('q_mic')} Say what you think`, 'Tell us here what you would like to see next.',
-  ], { color: COLOR.pink })] });
+  // our own icons (uploaded by sync.mjs as the bot's emoji)
+  const mine = {}; for (const x of (((await api('GET', `/applications/${ctx.app.id}/emojis`)) || {}).items || [])) if (x.name.startsWith('q_')) mine[x.name.slice(2)] = { id: x.id, name: x.name };
+  setEmojis(mine);
+  const components = panel('boosters',
+    head('Thank you for boosting', 'Because of you this server has its banner, emojis, the best call quality and its own link: `discord.gg/quillion`.'), sep(),
+    item('chat', 'This private lounge', 'Only boosters and the team can see it.'),
+    item('star', `${has('ENHANCED_ROLE_COLORS') ? 'A holographic name and an' : 'An'} icon next to your name`),
+    item('rocket', 'A first look at new features'),
+    sep(), foot('Tell us here what you would like to see next.'));
+  const msgs = (await botMessages(ctx, 'boosters')), now = msgs.filter((m) => m.flags & V2).pop();
+  if (now) await api('PATCH', `/channels/${ch.id}/messages/${now.id}`, { components });
+  else {
+    const old = msgs.filter((m) => m.embeds.length).pop(); if (old) await api('DELETE', `/channels/${ch.id}/messages/${old.id}`);
+    await api('POST', `/channels/${ch.id}/messages`, { flags: V2, components, allowed_mentions: { parse: [] } });
+  }
 });
 // The new website video: posted once, silently. The date makes sure it can never come back later.
 if (Date.now() < Date.parse('2026-12-15')) await step('website news', async () => {
