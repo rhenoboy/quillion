@@ -1,6 +1,7 @@
 # Quillion plugins
 
-A plugin adds pages to Quillion: under Optimize, Gaming, Apps or Tools. People pick the plugins they want on the
+A plugin adds pages to Quillion: under Optimize, Gaming, Apps or Tools. Official plugins are online at
+`quillion-optimizer.pages.dev/plugins/`. People pick the plugins they want on the
 **Plugins** page, so Quillion only has what they use.
 
 A plugin is one `.qln` file. It is a zip with:
