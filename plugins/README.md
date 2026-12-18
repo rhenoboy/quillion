@@ -72,9 +72,23 @@ namespace MyThing
 }
 ```
 
-What `Plugin` can do: `Start`, `Show`, `Leave`, `GameChanged` (with `WatchGames`), `Closing`, `Tweaks` (switches,
-like the tweaks of Quillion) and `Test`. What it can use: everything in `Q`. Both are in
+What `Plugin` can do: `Start`, `Show`, `Leave`, `GameChanged` (with `WatchGames`), `MusicTick`, `Closing`,
+`Tweaks` (switches, like the tweaks of Quillion) and `Test`. What it can use: everything in `Q`, like `Q.Text`,
+`Q.Button`, `Q.Section`, `Q.Hotkey` (Ctrl+Shift + a letter), `Q.Boost`, `Q.Game` and `Q.Get`/`Q.Set`. Both are in
 [`app/PluginApi.cs`](../app/PluginApi.cs). Use only C# 5, and save settings with keys that start with your id.
+
+A page can also be a `.xaml` file in your folder: it is built into the plugin. Use `DynamicResource` for the styles
+of Quillion (`H1`, `Card`, `Primary`, ...).
+
+## The official plugins
+
+| Plugin | Where |
+| --- | --- |
+| Get apps, Faster apps, Launcher, Planner | Apps |
+| Ping, Game colors, Lyrics, Crosshair | Gaming |
+
+They use `shared/Kit.cs` with the same helper names as inside Quillion, and may use the inside of Quillion
+because they are built from this repository.
 
 4. Build it:
 
