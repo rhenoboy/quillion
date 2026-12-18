@@ -489,7 +489,7 @@ namespace Pulse
             bool first = Settings.Get("plugStart") == null, before = Settings.Get("v3") != null;
             ThreadPool.QueueUserWorkItem(_ =>
             {
-                string why; var list = PluginStore.Index(out why); if (why != null) return;
+                string why; var list = PluginStore.Index(out why); if (why != null) return; bool all = true;
                 foreach (var d in list)
                 {
                     string id = J.Str(d, "id"), ver = J.Str(d, "version"); PluginFile have; bool had; lock (plugFiles) had = plugFiles.TryGetValue(id, out have);
@@ -499,10 +499,11 @@ namespace Pulse
                     {
                         var p = PluginStore.Read(PluginStore.Get(id), out why);
                         if (p != null && p.Official && p.Id == id) win.Dispatcher.BeginInvoke(new Action(() => PlugPut(p, false)));
+                        else if (wasIn) all = false;
                     }
-                    catch { }
+                    catch { if (wasIn) all = false; }
                 }
-                win.Dispatcher.BeginInvoke(new Action(() => Settings.Set("plugStart", "1")));
+                if (all) win.Dispatcher.BeginInvoke(new Action(() => Settings.Set("plugStart", "1"))); // a download failed: the next start tries again
             });
         }
 
