@@ -642,7 +642,7 @@ namespace Pulse
 
             // add it like a person: from the list
             File.WriteAllBytes(Path.Combine(folder, p.Id + ".qln"), signed);
-            File.WriteAllText(Path.Combine(folder, "index.json"), "{\"plugins\":[{\"id\":\"" + p.Id + "\",\"name\":\"" + p.Name + "\",\"version\":\"" + p.Version + "\",\"group\":\"" + p.Group + "\",\"about\":\"For the test\"}]}");
+            File.WriteAllText(Path.Combine(folder, "index.json"), "{\"plugins\":[{\"id\":\"" + p.Id + "\",\"name\":\"" + p.Name + "\",\"version\":\"" + p.Version + "\",\"group\":\"" + p.Group + "\",\"about\":\"" + p.About + "\"}]}");
             Environment.SetEnvironmentVariable("QUILLION_PLUGININDEX", Path.Combine(folder, "index.json"));
             plugIndex = null; E<RadioButton>("NavPlugins").IsChecked = true; for (int i = 0; i < 50 && plugBusy; i++) wait(0.1); wait(0.2);
             var add = Below(E<ScrollViewer>("PagePlugins")).OfType<Button>().FirstOrDefault(b => AutomationProperties.GetName(b) == "Add " + p.Name);
