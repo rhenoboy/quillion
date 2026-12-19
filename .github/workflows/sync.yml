@@ -22,6 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: node discord/refresh.test.mjs
       - run: node discord/sync.mjs
       # a commit message with [look] also sends the server banner, icon and invite background again
       - run: node discord/boost.mjs

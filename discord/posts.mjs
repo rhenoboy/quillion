@@ -38,7 +38,7 @@ export const download = (from) => btn(`dl:${from}`, 'Download', 'download', 1);
 
 const PLUGIN_ICON = { ping: 'wifi', colors: 'palette', lyrics: 'music', crosshair: 'crosshair', getapps: 'download', fasterapps: 'rocket', launcher: 'gamepad', planner: 'calendar' };
 
-/** [channel, panel, old plain-text posts it replaces] */
+/** [channel, panel, old plain-text posts it replaces, a second panel under it] */
 export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
   const verify = `\`\`\`\ngh attestation verify "Quillion.Setup.exe" --repo ${REPO}\n\`\`\``;
   const plug = (p) => item(PLUGIN_ICON[p.id] || 'plugin', p.name, `${p.about}\n-# ${p.group}`);
@@ -93,14 +93,44 @@ export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
       sep(), foot(`Quick question? ${L('help')} is often faster. We never ask for your password or money.`)), []],
 
     ['is-it-safe', panel('safe',
-      head('Is Quillion safe?', '**Yes.** And you do not have to take our word for it.'), sep(),
-      item('help', 'Why do some scanners warn?', 'Names like `Wacatac.B!ml`, `Static ML` or `Generic` mean a computer is **guessing**. Quillion is new, not signed yet, and it changes Windows settings. That looks strange to an automatic scanner.'),
-      item('code', 'Open source', `Every line of code is public in ${L('open-source')}.`),
-      item('check', 'Built by GitHub', 'The download is made straight from that code. No account and no tracking in the app, and you can undo the tweaks.'),
-      sep(), item('shield', 'Check the file yourself', `With the GitHub tool \`gh\` installed:${verify}It says **Verification succeeded** when nobody changed the file.`),
-      item('stop', 'Defender blocked it?', 'Open **Windows Security**, **Protection history**, click the Quillion entry, then **Actions**, **Restore**.'),
-      sep(), row(link('What goes online', `${SITE}/privacy`, 'globe'), link('View the code', REPO_URL, 'github')),
-      foot(`Only download from ${L('downloads')} or our GitHub. The team never sends you files in a DM.`)), []],
+      head('Is Quillion safe?', 'We say yes, but you do not have to believe us. Here is what a scanner can flag, why, and how to check it yourself.'), sep(),
+      text(`### ${ic('help')} What the names mean`,
+        '**`!ml`, `Static ML`, `AI`, `Heur`**: a computer is guessing. The file looks a bit like something bad, but it matches no known virus. Example: `Wacatac.B!ml`.',
+        '**`Generic`, `Gen`, `Suspicious`**: a broad rule that also catches many normal apps.',
+        '**`PUA`, `PUP`, `Riskware`, `HackTool`**: not called a virus, but a tool that changes the PC. Optimizers get this often.',
+        '**"Windows protected your PC"**: this is SmartScreen, not a virus alert. It shows up for new apps without a paid signature.'),
+      sep(), text(`### ${ic('bolt')} What in Quillion can set it off`,
+        '**Not signed, and new each time.** A certificate costs money, and every update is a new file that no scanner knows yet.',
+        '**Asks for admin.** Some tweaks, the FPS counter and deep RAM cleaning need it.',
+        '**Changes Windows settings.** Registry, power plan, startup apps. That is what a tweak is.',
+        '**Works with other apps.** It frees their RAM, gives your game priority, and closes apps when you ask for it.',
+        '**Cleans files.** Temporary files and caches that you tick.',
+        '**Draws over your game.** The FPS overlay and the crosshair are see-through windows on top.',
+        '**Uses shortcuts.** Like `Ctrl + Shift + F`. Windows tells Quillion about that shortcut only, not about what you type.',
+        '**Downloads and opens installers.** Get apps does this after you click Install, and checks the file first.',
+        '**Loads plugins.** Extra code while it runs. Official ones are signed by our team and checked at every start.'),
+      sep(), text(`### ${ic('stop')} What Quillion does not do`,
+        '- Turn off your antivirus or firewall, or tell you to do that',
+        '- Read your passwords, or record what you type',
+        '- Put code in your games, or read their memory',
+        '- Mine crypto, show ads or sell data'),
+      foot('All of this can be read in the public code. How to check your own file is right below.')), [], panel('',
+      head('Check it yourself'), sep(),
+      item('check', '1. Compare the fingerprint', 'Open **PowerShell** in the folder with your download and run:\n```\nGet-FileHash "Quillion.Setup.exe"\n```Open **The newest release** below and look at the `sha256` next to the file. The same letters and numbers? Then it is exactly our file. (Is your file named `Quillion Setup.exe`? Type it like that.)'),
+      item('github', '2. See that GitHub built it', `The download is built by GitHub from the public code, not on someone's PC. With the GitHub tool \`gh\`, signed in:${verify}It must say **Verification succeeded**.`),
+      item('shield', '3. Ask many scanners at once', 'Upload the file to **virustotal.com**. A few guesses with names like the ones above are normal for a new app without a signature. Look at the names, not only at the number.'),
+      sep(), text(`### ${ic('bug')} When you should worry`,
+        '- The fingerprint is different from the one on GitHub',
+        '- You got the file in a DM, from YouTube or from another website',
+        '- Many big scanners give the same exact virus name, without `ml` or `Generic`',
+        `Then do not open it, delete it, and tell us in ${L('tickets')}. The same if you are not sure.`),
+      sep(), item('download', 'Defender took the file away?', 'Do check 1 or 2 first on a new download. Is it right? **Windows Security**, **Protection history**, the Quillion entry, **Actions**, **Restore**. You never have to turn Defender off.'),
+      item('gamepad', 'And anti-cheat?', 'Quillion does not change game files and does not read the memory of a game. Still, every game has its own rules and we can not promise anything for them. Does your game not allow overlays or a crosshair? Leave those off.'),
+      item('globe', 'What goes online?', 'Update checks, plugins, song covers, lyrics, your game avatar and the server tag check. The full list is on our privacy page. You do not need an account.'),
+      item('clock', 'Want it gone?', 'Undo the tweaks in *Optimize* first, then remove Quillion in **Windows Settings**, **Apps**.'),
+      sep(), row(link('The newest release', `${REPO_URL}/releases/latest`, 'download'), link('View the code', REPO_URL, 'github'), link('Privacy', `${SITE}/privacy`, 'globe')),
+      row(link('VirusTotal', 'https://www.virustotal.com/gui/home/upload', 'shield'), btn('tk:open:help', 'Ask the team', 'ticket', 1)),
+      foot(`Only download from ${L('downloads')}, our website or our GitHub. The team never sends you files in a DM.`))],
 
     ['open-source', panel('source',
       head('Open source', 'Every line of code is public. Read it, check it, or build the app yourself.'), sep(),

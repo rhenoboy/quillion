@@ -1,7 +1,8 @@
 // Runs on every push: registers the slash commands, posts/updates the info embeds and writes channels.json for the Worker.
+import { refreshPanel, lostVideo, sendable } from './refresh.mjs';
 import { writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { api, context, field, removeOldPlainPosts, botMessages, allowBotToPost, RED, BLUE, GREEN, ORANGE, YELLOW, PURPLE } from './lib.mjs';
-import { toV2, withFiles, translateRow, tintOf } from './v2.mjs';
+import { toV2, withFiles, translateRow } from './v2.mjs';
 import { QUESTIONS, OLD_ROLES } from './lang.mjs';
 import { infoPosts, LAYOUT, art, BRAND, V2, SITE, panel, head, sep, sec, item, foot, btn, setEmojis } from './posts.mjs';
 
@@ -46,15 +47,15 @@ const CATS = { 'START HERE': '⚡', NEWS: '📢', QUILLION: '📦', SUPPORT: '�
 /** Puts a panel in a channel: updates our panel there, or replaces the old style post (the oldest embed of the bot). */
 const V2_KEEP = 50; // a text the Worker fills in itself (the numbers on #website): kept as it is
 const walk = (cs, f) => (cs || []).forEach((c) => { f(c); walk(c.components, f); if (c.accessory) f(c.accessory); });
-async function putPanel(chId, components) {
+async function putPanel(chId, components, nr = 0) { // nr: 0 is the first panel of the channel, 1 the one under it
   const mine = (await api('GET', `/channels/${chId}/messages?limit=50`)).filter((m) => m.author.id === ctx.me.id);
-  const now = mine.filter((m) => m.flags & V2).pop();
+  const now = mine.filter((m) => m.flags & V2).reverse()[nr]; // oldest first
   if (now) {
     let kept; walk(now.components, (c) => { if (c.id === V2_KEEP && c.content) kept = c.content; });
     if (kept) walk(components, (c) => { if (c.id === V2_KEEP) c.content = kept; });
     await api('PATCH', `/channels/${chId}/messages/${now.id}`, { components, allowed_mentions: { parse: [] } }); return 'updated';
   }
-  const old = mine.filter((m) => m.embeds.length).pop();
+  const old = !nr && mine.filter((m) => m.embeds.length).pop();
   if (old) await api('DELETE', `/channels/${chId}/messages/${old.id}`);
   await api('POST', `/channels/${chId}/messages`, { flags: V2, components, allowed_mentions: { parse: [] } }); return old ? 'replaced' : 'posted';
 }
@@ -430,11 +431,12 @@ posts.push(['admin-panel', panel('admin',
   sep(), sec('key', 'Open the panel', 'You get a link that only works for you, for 3 minutes. Need it again later? Just click again.', btn('ap:open', 'Open panel', 'key', 1)),
   foot('Only the Owner and Moderators can get in.')), []]);
 
-for (const [key, components, oldHeaders] of posts) {
+for (const [key, components, oldHeaders, second] of posts) {
   if (!ctx.ch[key]) { console.log(`No ${key} channel - skipped`); continue; }
   if (ctx.forum[key]) { console.log(`${key} is a forum - its rules live in the forum guidelines`); continue; }
   await removeOldPlainPosts(ctx, key, oldHeaders);
   console.log(`${key}: ${await putPanel(ctx.ch[key], components)}`);
+  if (second) console.log(`${key}, second panel: ${await putPanel(ctx.ch[key], second, 1)}`);
 }
 
 // 2b. the two counters and the newest download + changelog post get their logo too
@@ -468,17 +470,8 @@ await fixNames(); // channels made in this run get their emoji too
       // an older panel gets what is new: the "In my language" button, the newest banner and the colour of its channel
       // (not in tickets: the Worker rebuilds those panels; not with files: Discord does not take them back)
       if (m.author.id === ctx.me.id && (m.flags & V2) && !ticket && !JSON.stringify(m.components).includes('"type":13') && m.components.some((x) => x.type === 17)) {
-        const comps = m.components, was = JSON.stringify(comps);
-        if (!was.includes('"tr:')) comps.filter((x) => x.type === 17).pop().components.push(translateRow());
-        const walkM = (cs) => (cs || []).forEach((x) => { if (x.type === 2 && x.style === 2) x.style = 1; /* full blue buttons */ if (x.type === 12) for (const it of x.items || []) { const b = it.media && it.media.url && it.media.url.match(/\/dc\/b\/([a-z-]+)\.(gif|png)/); if (b && !/^(load|wait)-/.test(b[1])) it.media = { url: art(b[1]).url }; } walkM(x.components); });
-        walkM(comps);
-        for (const box of comps.filter((x) => x.type === 17)) { const g = (box.components || []).find((x) => x.type === 12), t = g && tintOf(g.items[0].media.url); if (t && box.accent_color !== t) box.accent_color = t; }
-        if (JSON.stringify(comps) === was) continue;
-        // its files: Discord gives them back as web links, but wants attachment://name when the message is sent again
-        const named = (url) => { const a = (m.attachments || []).find((x) => url && url.split('?')[0].endsWith('/' + x.filename)); return a ? `attachment://${a.filename}` : url; };
-        const fix = (cs) => (cs || []).forEach((x) => { if (x.type === 13 && x.file) x.file = { url: named(x.file.url) }; if (x.type === 12) for (const it of x.items || []) it.media = { url: named(it.media && it.media.url) }; fix(x.components); });
-        fix(comps);
-        try { await api('PATCH', `/channels/${c.id}/messages/${m.id}`, { components: comps, attachments: (m.attachments || []).map((x) => ({ id: x.id })), allowed_mentions: { parse: [] } }); done++; } catch (e) { kept++; why = why || e.message.slice(0, 200); }
+        const comps = refreshPanel(m.components, translateRow); if (!comps) continue; // nothing new for this one
+        try { await api('PATCH', `/channels/${c.id}/messages/${m.id}`, { components: comps, allowed_mentions: { parse: [] } }); done++; } catch (e) { kept++; why = why || e.message.slice(0, 200); }
         continue;
       }
       if (m.author.id !== ctx.me.id || (m.flags & V2) || !(m.embeds && m.embeds.length) || m.embeds.some((e) => e.type && e.type !== 'rich')) continue;
@@ -511,6 +504,21 @@ writeFileSync(new URL('./channels.json', import.meta.url), JSON.stringify({ guil
 console.log('channels.json written.');
 
 // run after invite
+
+// 3b. a changelog whose video is gone gets it again (older runs of this file sent such a post back without its video)
+{
+  const said = [];
+  for (const m of await botMessages(ctx, 'changelog')) {
+    const it = lostVideo(m.components), ver = it && JSON.stringify(m.components).match(/Quillion v(\d+\.\d+\.\d+)/);
+    const small = ver && new URL(`../site/video/v${ver[1]}-small.mp4`, import.meta.url); if (!small || !existsSync(small)) continue;
+    const there = it.media.attachment_id && it.media.url && await fetch(it.media.url, { headers: { Range: 'bytes=0-99' } }).then((r) => r.ok, () => false); if (there) continue;
+    const name = `Quillion-v${ver[1]}-before-after.mp4`, form = new FormData(); it.media = { url: `attachment://${name}` };
+    form.append('payload_json', JSON.stringify({ components: sendable(m.components), attachments: [{ id: 0, filename: name }], allowed_mentions: { parse: [] } }));
+    form.append('files[0]', new Blob([readFileSync(small)], { type: 'video/mp4' }), name);
+    try { const now = await api('PATCH', `/channels/${ctx.ch.changelog}/messages/${m.id}`, null, form), v = lostVideo(now.components); said.push(`v${ver[1]} ${v && v.media.attachment_id ? 'is back' : 'sent, but Discord gives no file id'}`); } catch (e) { said.push(`v${ver[1]} failed: ${e.message.slice(0, 200)}`); }
+  }
+  if (said.length) console.log(`::notice title=Changelog videos::${said.join(', ')}`);
+}
 
 // 4. changelog videos stay small in the chat: a big one is swapped for site/video/v<version>-small.mp4
 for (const m of (await botMessages(ctx, 'changelog')).slice(0, 10)) {
