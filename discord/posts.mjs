@@ -149,7 +149,7 @@ export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
       sep(), sec('partners', 'Want to partner?', 'Tell us about your server in a ticket.', btn('tk:open:partner', 'Become a partner', 'partners', 1))), []],
 
     ['beta-testers', panel('beta',
-      head('Beta testers', 'You get every new version **two days before everyone else**, for Windows and Android.'), sep(),
+      head('Beta testers', 'You get every new version **one day before everyone else**, for Windows and Android.'), sep(),
       item('download', '1. A new beta is posted here', 'With a timer.'), item('setup', '2. Use it like you always do'),
       item('bug', '3. Something wrong?', 'Tell us here, with your Windows or Android version.'), item('changelog', '4. When the timer is done', 'It comes out for everyone by itself.'),
       sep(), foot('A beta can still have bugs. Please do not share the files.')), []],

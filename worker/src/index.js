@@ -103,7 +103,7 @@ export default {
   },
 };
 
-// ------------------------------------------------------------ the two days of a beta
+// ------------------------------------------------------------ the beta day
 // GitHub should make a beta public by itself (.github/workflows/beta.yml), but it often skips its timers. This bot runs every
 // minute, so it keeps the time too: 20 minutes over and still not out? Then the team gets one message with what to do.
 // The bot can not release it itself: it has no key of our GitHub, on purpose.
@@ -120,7 +120,7 @@ async function betaWatch(env) {
   if ((await dapi(env, 'GET', `/channels/${ch.staff}/messages?limit=100`)).some((m) => m.author.bot && [embedOf(m)].some((e) => e && e.title === title))) return; // told already
   const guild = await dapi(env, 'GET', `/guilds/${cfg.guild}`);
   await dapi(env, 'POST', `/channels/${ch.staff}/messages`, { content: `<@${guild.owner_id}>`, allowed_mentions: { users: [guild.owner_id] },
-    embeds: [{ title, color: ORANGE, description: 'The two days are over, but GitHub did not release it by itself.\n\n**1.** Click the button\n**2.** Click **Run workflow**, and then the green **Run workflow**\n\nAfter a minute it is out for everyone. Is there still a bug in it? Then do nothing.' }],
+    embeds: [{ title, color: ORANGE, description: 'The beta day is over, but GitHub did not release it by itself.\n\n**1.** Click the button\n**2.** Click **Run workflow**, and then the green **Run workflow**\n\nAfter a minute it is out for everyone. Is there still a bug in it? Then do nothing.' }],
     components: [row({ type: 2, style: 5, label: 'Open GitHub', url: `https://github.com/${env.REPO}/actions/workflows/beta.yml`, emoji: { name: '🚀' } })] });
 }
 

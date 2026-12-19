@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const BETA_HOURS = 48;
+export const BETA_HOURS = 24;
 const MARK = /<!-- beta until (\d{13}) -->/;
 export const mark = (now) => `<!-- beta until ${now + BETA_HOURS * 3600000} -->`;
 export const until = (rel) => Number(((rel.body || '').match(MARK) || [])[1]) || 0;
@@ -17,6 +17,12 @@ export const newer = (a, b) => { const x = nums(a), y = nums(b); for (let i = 0;
 export function waiting(rels) {
   const out = rels.filter((r) => !r.draft && !r.prerelease).reduce((a, r) => (a && newer(a.tag_name, r.tag_name) ? a : r), null);
   return rels.filter((r) => r.draft && until(r) && (!out || newer(r.tag_name, out.tag_name))).reduce((a, r) => (a && newer(a.tag_name, r.tag_name) ? a : r), null);
+}
+
+/** Betas that a newer one replaced before they came out, oldest first. */
+export function skipped(rels) {
+  const top = waiting(rels);
+  return rels.filter((r) => r.draft && until(r) && top && newer(top.tag_name, r.tag_name)).sort((a, b) => (newer(a.tag_name, b.tag_name) ? 1 : -1));
 }
 
 const repo = process.env.GITHUB_REPOSITORY, hub = async (method, path, body, raw) => {
@@ -41,9 +47,10 @@ async function post() {
 }
 
 async function publish() {
-  const rel = waiting(await hub('GET', '/releases?per_page=30')), now = process.env.NOW === '1', say = (x) => { console.log(x); if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, `out=${rel && (now || until(rel) <= Date.now()) ? 'yes' : 'no'}\n`, { flag: 'a' }); };
+  const rels = await hub('GET', '/releases?per_page=30'), rel = waiting(rels), now = process.env.NOW === '1', say = (x) => { console.log(x); if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, `out=${rel && (now || until(rel) <= Date.now()) ? 'yes' : 'no'}\n`, { flag: 'a' }); };
   if (!rel) return say('No beta is waiting.');
   if (!now && until(rel) > Date.now()) return say(`Beta ${rel.tag_name} has ${Math.ceil((until(rel) - Date.now()) / 3600000)} hours left.`);
+  if (now) for (const r of skipped(rels)) { await hub('PATCH', `/releases/${r.id}`, { draft: false, make_latest: 'false', body: r.body.replace(MARK, '').trim() + '\n' }); console.log(`${r.tag_name} is public too.`); }
   const done = await hub('PATCH', `/releases/${rel.id}`, { draft: false, make_latest: 'true', body: rel.body.replace(MARK, '').trim() + '\n' });
   writeFileSync('event.json', JSON.stringify({ release: done })); say(`${done.tag_name} is out for everyone.`); // release.mjs posts it in Discord after this
 }

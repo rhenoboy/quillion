@@ -192,7 +192,7 @@ await ensureChannel('tiktok', 'tiktok', /info|start here/i, 'Every new Quillion 
 
 // 0p. plugins: #plugins (QUILLION, read-only) lists the official plugins, #plugin-lab (COMMUNITY) is where people make
 //     them together. Members may not upload files there: a .qln runs as administrator, so plugins are shared as a GitHub link.
-//     The panel says which Quillion has them (Beta testers get a new version two days early).
+//     The panel says which Quillion has them (Beta testers get a new version one day early).
 {
   await ensureChannel('plugins', 'plugins', /^\W*\|?\s*quillion$/i, 'Official Quillion plugins: add only the parts you want. In Quillion, click Plugins.');
   if (!ctx.ch['plugin-lab']) {
@@ -206,7 +206,7 @@ await ensureChannel('tiktok', 'tiktok', /info|start here/i, 'Every new Quillion 
   }
 }
 
-// 0o. #beta-testers: private. New versions are here two days before everyone gets them (discord/beta.mjs)
+// 0o. #beta-testers: private. New versions are here one day before everyone gets them (discord/beta.mjs)
 if (!ctx.guild.roles.some((r) => /beta tester/i.test(r.name))) {
   await api('POST', `/guilds/${ctx.guild.id}/roles`, { name: '🧪 | Beta tester', color: 0x35d07f, hoist: false, mentionable: false, permissions: '0' });
   console.log('Made the Beta tester role.'); ctx = await context();
@@ -214,10 +214,15 @@ if (!ctx.guild.roles.some((r) => /beta tester/i.test(r.name))) {
 if (!ctx.ch['beta-testers']) {
   const all = await api('GET', `/guilds/${ctx.guild.id}/channels`), cat = all.find((c) => c.type === 4 && /^\W*\|?\s*quillion$/i.test(c.name)), can = String(0x400 | 0x800 | 0x10000 | 0x8000 | 0x4000 | 0x40);
   await api('POST', `/guilds/${ctx.guild.id}/channels`, {
-    name: 'beta-testers', type: 0, parent_id: cat ? cat.id : undefined, topic: 'Only for Beta testers: new versions two days early, for Windows and Android.',
+    name: 'beta-testers', type: 0, parent_id: cat ? cat.id : undefined, topic: 'Only for Beta testers: new versions one day early, for Windows and Android.',
     permission_overwrites: [{ id: ctx.guild.id, type: 0, allow: '0', deny: '1024' }, ...ctx.guild.roles.filter((r) => /beta tester|owner|moderator/i.test(r.name)).map((r) => ({ id: r.id, type: 0, allow: can, deny: '0' })), ...(ctx.role ? [{ id: ctx.role.id, type: 0, allow: String(Number(can) | 0x2000), deny: '0' }] : [])],
   });
   console.log('Made the #beta-testers channel.'); ctx = await context();
+}
+
+{ // the topic said two days before 19 December 2026
+  const c = (await api('GET', `/guilds/${ctx.guild.id}/channels`)).find((x) => x.id === ctx.ch['beta-testers']);
+  if (c && /two days early/.test(c.topic || '')) await api('PATCH', `/channels/${c.id}`, { topic: c.topic.replace('two days early', 'one day early') });
 }
 
 // 0i. download counter: a read-only text channel whose name is the total ("⬇️｜downloads-123"), kept up to date by the Worker.

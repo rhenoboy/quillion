@@ -1,6 +1,6 @@
 # Builds Quillion for Windows (from app/) and Android (from android/) on fresh GitHub machines and signs a
 # build provenance attestation for both, so anyone can verify a download came from this exact code.
-# A pushed tag like v2.5.0 also makes a release with both files: two days for the Beta testers, then for everyone (beta.yml).
+# A pushed tag like v2.5.0 also makes a release with both files: one day for the Beta testers, then for everyone (beta.yml).
 # In a hurry, for example with a bad bug? Put <!-- no beta --> in app/RELEASE_NOTES.md and it is public at once.
 name: Build Quillion
 

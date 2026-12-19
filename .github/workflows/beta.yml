@@ -1,7 +1,8 @@
-# A new version is two days only for the Beta testers (see discord/beta.mjs). This looks every 15 minutes if the time is
+# A new version is one day only for the Beta testers (see discord/beta.mjs). This looks every 15 minutes if the time is
 # over, and then makes the release public and posts it in Discord. GitHub often skips its timers, so
 # every push to main looks too, and our Discord bot tells the team when a beta is late (betaWatch in worker/src/index.js).
-# In a hurry? Actions > Beta to everyone > Run workflow > tick "now".
+# In a hurry? Actions > Beta to everyone > Run workflow > tick "now", or put [beta now] in a commit message. That also makes
+# the older betas public that never came out, so the changelog has no holes.
 name: Beta to everyone
 
 on:
@@ -28,7 +29,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
-      NOW: ${{ inputs.now && '1' || '' }}
+      NOW: ${{ (inputs.now || contains(github.event.head_commit.message, '[beta now]')) && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
