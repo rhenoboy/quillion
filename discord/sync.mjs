@@ -4,7 +4,7 @@ import { writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { api, context, field, removeOldPlainPosts, botMessages, allowBotToPost, RED, BLUE, GREEN, ORANGE, YELLOW, PURPLE } from './lib.mjs';
 import { toV2, withFiles, translateRow } from './v2.mjs';
 import { QUESTIONS, OLD_ROLES } from './lang.mjs';
-import { infoPosts, LAYOUT, art, BRAND, V2, SITE, panel, head, sep, sec, item, foot, btn, setEmojis } from './posts.mjs';
+import { infoPosts, browserNews, LAYOUT, art, BRAND, V2, SITE, panel, head, sep, sec, item, foot, btn, setEmojis } from './posts.mjs';
 
 let ctx = await context();
 
@@ -497,6 +497,12 @@ await fixNames(); // channels made in this run get their emoji too
     }
   }
   console.log(`::notice title=Older messages::${done} now in the new style${kept ? `, ${kept} could not change (${why})` : ''}.`);
+}
+
+// 2d. one post about Quillion Browser (19 December 2026), without a ping. Only once, and never again after that week
+if (ctx.ch.announcements && Date.now() < Date.parse('2026-12-27')) {
+  const there = (await api('GET', `/channels/${ctx.ch.announcements}/messages?limit=100`)).some((m) => m.author.id === ctx.me.id && JSON.stringify(m.components || []).includes('Quillion Browser'));
+  if (!there) { await api('POST', `/channels/${ctx.ch.announcements}/messages`, { flags: V2 | 4096, components: browserNews(), allowed_mentions: { parse: [] } }); console.log('::notice title=Quillion Browser::posted in announcements'); }
 }
 
 // 3. channel ids for the Worker (it can't ask Discord itself)

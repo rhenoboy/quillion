@@ -4,6 +4,7 @@ export const KNOWLEDGE = `
 QUILLION
 - Quillion is a free, open source Windows app (Windows 10 and 11) that gets a PC ready for gaming: more FPS, less RAM, less lag. Code: github.com/rhenoboy/quillion. Website: quillion-optimizer.pages.dev. There is also an Android app.
 - Download: only from the #downloads channel, the website or GitHub. Never from a DM. The installer is "Quillion Setup.exe"; no admin password needed.
+- Quillion Browser is a separate app (1.0.0, first version): a free, open source Windows browser where you can move every button. Download and limits: https://quillion-optimizer.pages.dev/browser. It is a zip without installer, not signed, and has no extensions, sync, saved passwords or private windows yet. Do not say it uses less memory than Chrome.
 - New versions go to Beta testers first, one day before everyone. Quillion looks for updates by itself.
 - Menu: Home, Optimize (PC, Laptop, RAM, Junk files, Startup apps), Gaming (Game Boost, Ping, FPS Overlay, Crosshair, Game colors, Lyrics), Apps (Launcher, Get apps, Faster apps, Planner, Spotify, Discord), Tools, Plugins, Profile, Settings.
 - Plugins: parts you add or remove on the Plugins page (Get apps, Faster apps, Launcher, Planner, Ping, Game colors, Lyrics, Crosshair). Official plugins are signed by the team. Making your own: see #plugin-lab and click Submit a plugin (you need the QLN server tag).

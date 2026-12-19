@@ -38,6 +38,17 @@ export const download = (from) => btn(`dl:${from}`, 'Download', 'download', 1);
 
 const PLUGIN_ICON = { ping: 'wifi', colors: 'palette', lyrics: 'music', crosshair: 'crosshair', getapps: 'download', fasterapps: 'rocket', launcher: 'gamepad', planner: 'calendar' };
 
+/** The news post about Quillion Browser (sync.mjs sends it once). */
+export const browserNews = () => panel('announcements',
+  head('New: Quillion Browser', 'A browser for Windows that you can rebuild yourself. It is a separate app, next to the Quillion optimizer.'), sep(),
+  item('setup', 'Move every button', 'Tabs on the top, bottom, left or right. Add blocks or take them away.'),
+  item('palette', 'Make it yours', 'Seven themes, your own background, colors and animations, or your own CSS.'),
+  item('clock', 'Tabs go to sleep', 'Tabs you do not use fall asleep and later give their memory back.'),
+  { type: 12, items: ['build', 'tower', 'sherbet'].map((n) => ({ media: { url: `${SITE}/img/browser-${n}.webp` } })) }, sep(),
+  item('help', 'Good to know', 'This is the first version (1.0.0). No extensions, sync, saved passwords or private windows yet. The app is not signed, so Windows will probably warn you. It is a zip: unzip it and open **Quillion Browser.exe**.'),
+  row(link('Open the page', `${SITE}/browser`, 'globe'), link('View the code', 'https://github.com/rhenoboy/quillion-browser', 'github')),
+  foot('Free and open source. Only download it from our website.'));
+
 /** [channel, panel, old plain-text posts it replaces, a second panel under it] */
 export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
   const verify = `\`\`\`\ngh attestation verify "Quillion.Setup.exe" --repo ${REPO}\n\`\`\``;
