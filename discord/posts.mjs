@@ -52,7 +52,9 @@ export const browserNews = () => panel('announcements',
 /** [channel, panel, old plain-text posts it replaces, a second panel under it] */
 export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
   const verify = `\`\`\`\ngh attestation verify "Quillion.Setup.exe" --repo ${REPO}\n\`\`\``;
-  const plug = (p) => sec(PLUGIN_ICON[p.id] || 'plugin', p.name, `${p.about}\n-# ${p.group} · version ${p.version}`, link('Download', `${SITE}/plugins/${p.id}.qln`, 'download')), gaming = PLUGINS.filter((p) => p.group === 'Gaming'), other = PLUGINS.filter((p) => p.group !== 'Gaming');
+  // one text per group and the buttons under it: a message can have 40 parts, and this way about 20 plugins fit
+  const plugs = (title, list) => (list.length ? [text(`### ${title}`, ...list.map((p) => `${ic(PLUGIN_ICON[p.id] || 'plugin')} **${p.name}**\n${p.about}`)),
+    ...Array.from({ length: Math.ceil(list.length / 5) }, (_, i) => row(...list.slice(i * 5, i * 5 + 5).map((p) => link(p.name, `${SITE}/plugins/${p.id}.qln`, 'download')))), sep()] : []);
   return [
     ['welcome', panel('welcome',
       head('Welcome to Quillion', 'A free, open source app that gets your Windows PC ready for gaming.'), sep(),
@@ -173,15 +175,13 @@ export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
       sep(), { type: 10, id: 50, content: '-# Newest version, downloads and members: updated by the bot.' },
       row(link('Open the website', SITE, 'globe'), link('Changelog', `${SITE}/changelog`, 'changelog'), download('website')), foot(DL_NOTE)), []],
 
-    // two panels: a message can have 40 parts, and each plugin with its button is three
     ['plugins', panel('plugins',
       head('Plugins', 'Pick the parts you want in Quillion. You need Quillion 3.5 or newer.'), sep(),
-      item('setup', 'How to install one', '**1.** Click **Download** next to the plugin\n**2.** Open Quillion and go to **Plugins**\n**3.** Click **Install a .qln file**, pick the file and say **Yes**\n-# Or skip the file: click **Add** next to the plugin in Quillion. Both need **Restart as admin** (bottom left).'),
-      sep(), text('### Gaming'), ...(gaming.length ? gaming.map(plug) : [text('The first plugins come with Quillion 3.5.')])), [], panel('',
-      ...(other.length ? [text('### Apps and more'), ...other.map(plug), sep()] : []),
+      item('setup', 'How to install one', '**1.** Click the button of the plugin below, then you get a .qln file\n**2.** Open Quillion and go to **Plugins**\n**3.** Click **Install a .qln file**, pick the file and say **Yes**\n-# Or skip the file: click **Add** next to the plugin in Quillion. Both need **Restart as admin** (bottom left).'),
+      sep(), ...plugs('Gaming', PLUGINS.filter((p) => p.group === 'Gaming')), ...plugs('Apps and more', PLUGINS.filter((p) => p.group !== 'Gaming')),
       text(`### ${ic('lab')} Coming soon`), ...(SOON.length ? SOON.map((p) => item(p.icon || 'plugin', p.name, `${p.about}${p.group ? `\n-# ${p.group}` : ''}`)) : [text(`New plugins we are working on show up here. Ideas go in ${L('plugin-lab')}.`)]),
       sep(), row(link('How to make a plugin', `${REPO_URL}/tree/main/plugins`, 'code')),
-      foot('Official plugins are checked and signed by our team. Quillion checks that every time it starts.', 'Only use the download buttons here. Never open a .qln file someone sends you.'))],
+      foot('Official plugins are checked and signed by our team. Quillion checks that every time it starts.', 'Only use the download buttons here. Never open a .qln file someone sends you.')), []],
 
     ['plugin-lab', panel('lab',
       head('Plugin lab', 'Make Quillion plugins together: ideas, questions and help.'), sep(),

@@ -437,6 +437,9 @@ for (const [key, components, oldHeaders, second] of posts) {
   await removeOldPlainPosts(ctx, key, oldHeaders);
   console.log(`${key}: ${await putPanel(ctx.ch[key], components)}`);
   if (second) console.log(`${key}, second panel: ${await putPanel(ctx.ch[key], second, 1)}`);
+  // #plugins had a second panel for one evening (20 December 2026): all plugins are in one again
+  if (key === 'plugins') for (const x of (await api('GET', `/channels/${ctx.ch[key]}/messages?limit=50`)).filter((y) => y.author.id === ctx.me.id && y.flags & V2).reverse().slice(1))
+    if (JSON.stringify(x.components).includes('### Apps and more')) { await api('DELETE', `/channels/${ctx.ch[key]}/messages/${x.id}`); console.log('plugins: the second panel is gone'); }
 }
 
 // 2b. the two counters and the newest download + changelog post get their logo too
