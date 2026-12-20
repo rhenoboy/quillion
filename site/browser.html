@@ -22,13 +22,21 @@
 <link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 <script>document.documentElement.className = 'js';</script>
+<style>
+#mini { width: min(440px, 100% - 40px); height: 260px; display: flex; flex-direction: column; overflow: hidden; background: #161a20; border: 1px solid var(--line2); border-radius: calc(var(--round) + 4px); --round: 10px; --pick: #6cb6ff; }
+#mini[data-side=bottom] { flex-direction: column-reverse; } #mini[data-side=left] { flex-direction: row; } #mini[data-side=right] { flex-direction: row-reverse; }
+#mini .bar { display: flex; gap: 8px; padding: 10px; } #mini[data-side=left] .bar, #mini[data-side=right] .bar { flex-direction: column; width: 112px; }
+#mini .bar i { display: block; width: 84px; height: 26px; border-radius: var(--round); background: #1d2229; } #mini .bar i:first-child { background: var(--pick); }
+#mini .bar i:last-child { width: 26px; } #mini .pg { flex: 1; display: grid; align-content: center; justify-items: center; gap: 16px; background: #0d1014; }
+#mini .pg b { width: 60%; height: 36px; border-radius: var(--round); border: 1px solid var(--pick); background: #161a20; } #mini .pg span { display: flex; gap: 12px; } #mini .pg u { width: 32px; height: 32px; border-radius: var(--round); background: #1d2229; }
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
     <a class="brand" href="/"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#6cb6ff"/><g fill="#0b1016" transform="translate(50 50) scale(1.16) translate(-50.5 -50)"><path d="M58.6 19.8 31.3 54.3h15.8l-5.8 25.9 28.8-37.4H53.6z"/></g></svg>Quillion</a>
-    <nav class="links" id="links" aria-label="Main"><a href="#features">Features</a><a href="#honest">Limits</a><a href="#faq">Questions</a><a href="/">Optimizer</a><a href="https://discord.gg/sq8KaxEPZu">Discord</a></nav>
+    <nav class="links" id="links" aria-label="Main"><a href="#features">Features</a><a href="#safe">Safety</a><a href="#faq">Questions</a><a href="/">Optimizer</a><a href="https://discord.gg/sq8KaxEPZu">Discord</a></nav>
     <a class="btn main sm" href="/files/quillion-browser-1.0.0.zip" download aria-label="Download Quillion Browser">Download</a>
     <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
   </div>
@@ -37,59 +45,97 @@
 <section class="hero">
   <div class="wrap">
     <h1 class="hi">A browser you can rebuild yourself</h1>
-    <p class="lead hi" style="--d:.08s">Drag every button to another place, pick your own background, colors and animations, or write your own CSS. Free and open source, for Windows.</p>
-    <div class="row hi" style="--d:.16s"><a class="btn main" href="/files/quillion-browser-1.0.0.zip" download>Download Quillion Browser</a><a class="btn soft" href="https://github.com/rhenoboy/quillion-browser">View the code</a></div>
-    <p class="note hi" style="--d:.24s">version 1.0.0, zip of 353 KB, first version</p>
+    <p class="lead hi" style="--d:.08s">Drag every button to another place, pick your own background, colors and animations, or write your own CSS. Free and open source, for Windows 10 and 11.</p>
+    <div class="row hi" style="--d:.16s"><a class="btn main" href="/files/quillion-browser-1.0.0.zip" download>Download for Windows</a><a class="btn soft" href="https://github.com/rhenoboy/quillion-browser">View the code</a></div>
+    <p class="note hi" style="--d:.24s">version 1.0.0, 353 KB, no account, no ads of our own</p>
     <p class="note hi" style="--d:.24s">A separate app. Looking for <a class="a" href="/">the Quillion optimizer</a>?</p>
   </div>
-  <div class="scene"><div class="shot" style="padding-top:40px"><img src="/img/browser-build.webp" alt="Build mode: every button has a dashed border and can be dragged, with a panel of blocks to add" width="1244" height="724" fetchpriority=high decoding="async"></div></div>
+  <div class="scene">
+    <canvas data-line="hero" aria-hidden="true"></canvas>
+    <div class="shot"><img src="/img/browser-build.webp" alt="Build mode: every button has a dashed border and can be dragged, with a panel of blocks to add" width="1244" height="724" fetchpriority=high decoding="async"></div>
+  </div>
 </section>
+
+<section id="how"><div class="wrap">
+  <div class="head r"><h2>Open it in three steps</h2><p class="lead">There is no installer yet. The browser is one folder that you unzip.</p></div>
+  <ol class="steps">
+    <li class="r"><span class="note">1</span><h3>Download the zip</h3><p>Only from this page.</p></li>
+    <li class="r" style="--d:.06s"><span class="note">2</span><h3>Unzip it</h3><p>Right-click the file and choose Extract All. It does not work from inside the zip.</p></li>
+    <li class="r" style="--d:.12s"><span class="note">3</span><h3>Open Quillion Browser.exe</h3><p>You find it in the new folder. Want it close by? Right-click it and pin it to the taskbar.</p></li>
+  </ol>
+</div></section>
 
 <section id="features"><div class="wrap">
   <div class="head r"><h2>Make it look like yours</h2><p class="lead">Seven themes are built in. Change one, or start from nothing.</p></div>
   <div class="feat first r">
-    <div><h3>Put the tabs where you want</h3><p>Top, bottom, left or right. Every button is a block that you can move, add or take away.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Add a clock, memory use or a link button</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Undo what you do not like</span></li></ul></div>
-    <div class="shot"><img src="/img/browser-tower.webp" alt="The Tower theme, with the tabs and address bar on the left side" width="1244" height="724" loading=lazy decoding="async"></div>
+    <div><h3>Every button is a block</h3><p>Move it, add it or take it away. Drop blocks on the top, bottom, left or right.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Add a clock, memory use or a link button</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Undo what you do not like</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Your bars, your order</span></li></ul></div>
+    <div class="crop"><img src="/img/browser-tower.webp" alt="The Tower theme, with the tabs and address bar on the left side" width="1244" height="724" loading=lazy decoding="async"></div>
   </div>
   <div class="feat flip r">
-    <div><h3>Change everything at once</h3><p>A theme sets the colors, blocks, background, motion and start page. Save yours as a file and share it. The file never holds your shortcuts, notes or history.</p></div>
-    <div class="shot"><img src="/img/browser-sherbet.webp" alt="The Sherbet theme in light pink, with the list of themes open" width="1244" height="724" loading=lazy decoding="async"></div>
+    <div><h3>Try it right here</h3><p>Put the tabs on another side, and pick a color and a shape. This is a small drawing. The real browser can do a lot more.</p><p><kbd>Ctrl + Shift + F12</kbd> brings back the standard look in the browser.</p></div>
+    <div class="try" role="group" aria-label="Try a look">
+      <div class="view"><div id="mini" data-side="top" role="img" aria-label="Small drawing of the browser"><div class="bar"><i></i><i></i><i></i></div><div class="pg"><b></b><span><u></u><u></u><u></u><u></u></span></div></div></div>
+      <div class="opts">
+        <div class="opt"><span>Tabs</span><div class="seg" id="mnSide"><button aria-pressed="true" data-v="top">Top</button><button aria-pressed="false" data-v="bottom">Bottom</button><button aria-pressed="false" data-v="left">Left</button><button aria-pressed="false" data-v="right">Right</button></div></div>
+        <div class="opt"><span>Color</span><div class="seg" id="mnColor"><button class="dot" aria-pressed="true" aria-label="Blue" data-v="#6cb6ff" style="--c:#6cb6ff"><i></i></button><button class="dot" aria-pressed="false" aria-label="Green" data-v="#7fd1ae" style="--c:#7fd1ae"><i></i></button><button class="dot" aria-pressed="false" aria-label="Orange" data-v="#f2a65a" style="--c:#f2a65a"><i></i></button><button class="dot" aria-pressed="false" aria-label="Pink" data-v="#e0336f" style="--c:#e0336f"><i></i></button><button class="dot" aria-pressed="false" aria-label="White" data-v="#ffffff" style="--c:#ffffff"><i></i></button></div></div>
+        <label class="opt"><span>Shape</span><input type="range" id="mnRound" min="0" max="16" value="10"></label>
+      </div>
+    </div>
   </div>
   <div class="feat r">
-    <div><h3>A start page without news</h3><p>Place a clock, search box, shortcuts and notes anywhere you like. Nothing else is on it.</p></div>
-    <div class="shot"><img src="/img/browser-start.webp" alt="The standard start page with a clock, a search box and four shortcuts" width="1244" height="724" loading=lazy decoding="async"></div>
+    <div><h3>Change everything at once</h3><p>A theme sets the colors, blocks, background, motion and start page. Save yours as a file and share it. The file never holds your shortcuts, notes or history.</p></div>
+    <div class="crop"><img src="/img/browser-sherbet.webp" alt="The Sherbet theme in light pink, with the list of themes open" width="1244" height="724" loading=lazy decoding="async"></div>
   </div>
-  <div class="more">
-    <div class="r"><h3>Tabs go to sleep</h3><p>Tabs you do not use fall asleep, and later give their memory back.</p></div>
-    <div class="r" style="--d:.06s"><h3>Fewer ads</h3><p>It stops a list of known ad and tracking companies. Ads inside YouTube videos stay.</p></div>
-    <div class="r" style="--d:.12s"><h3>The normal things too</h3><p>Tabs, search in the address bar, bookmarks, history and downloads.</p></div>
-  </div>
+  <div class="more"><div class="r" style="--d:0.00s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14a8 8 0 1 1-9-10 6 6 0 0 0 9 10z"/></svg><h3>Tabs go to sleep</h3><p>Tabs you do not use fall asleep, and later give their memory back.</p></div><div class="r" style="--d:0.06s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/></svg><h3>Fewer ads</h3><p>It stops a list of known ad and tracking companies. Ads inside YouTube videos stay.</p></div><div class="r" style="--d:0.12s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/></svg><h3>A start page without news</h3><p>Place a clock, search box, shortcuts and notes where you like.</p></div><div class="r" style="--d:0.00s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg><h3>Bookmarks and history</h3><p>Both stay on your own PC.</p></div><div class="r" style="--d:0.06s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><h3>Downloads</h3><p>Follow them, and open the file or its folder.</p></div><div class="r" style="--d:0.12s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><h3>Your own CSS</h3><p>Know how to write it? Then you can change everything you see.</p></div></div>
 </div></section>
 
-<section id="start"><div class="wrap">
-  <div class="head r"><h2>Open it in three steps</h2><p class="lead">There is no installer.</p></div>
-  <ol class="steps">
-    <li class="r"><span class="note">1</span><h3>Download the zip</h3><p>Only from this page.</p></li>
-    <li class="r" style="--d:.06s"><span class="note">2</span><h3>Unzip it</h3><p>Right-click the file and choose Extract All.</p></li>
-    <li class="r" style="--d:.12s"><span class="note">3</span><h3>Open Quillion Browser.exe</h3><p>Windows will probably warn you, because the app is not signed. Choose More info, then Run anyway.</p></li>
-  </ol>
-</div></section>
+<section aria-label="Quillion Browser in figures"><div class="wrap"><div class="nums r">
+  <div><b>353 KB</b><span>to download</span></div>
+  <div><b>7</b><span>themes to start from</span></div>
+  <div><b>100%</b><span>of our code is public</span></div>
+  <div><b>€0</b><span>and no account</span></div>
+</div></div></section>
 
-<section id="honest"><div class="wrap two">
-  <div class="r"><h2>What it can not do yet</h2><div class="text" style="padding-top:8px"><ul><li>Extensions, sync, saved passwords and private windows</li><li>Update itself. Look here for a new version</li><li>Google may refuse to sign you in. We have not tested that</li><li>Gif and video backgrounds are there, but not tested yet</li></ul></div></div>
-  <div class="r"><h2>What you need</h2><dl class="specs"><div><dt>Windows 11</dt><dd>nothing extra</dd></div><div><dt>Windows 10</dt><dd>with the <a class="a" href="https://developer.microsoft.com/microsoft-edge/webview2">WebView2 Runtime</a></dd></div><div><dt>Price</dt><dd>free</dd></div><div><dt>License</dt><dd>MIT</dd></div></dl></div>
+<section id="screens"><div class="wrap">
+  <div class="head r"><h2>See it before you download it</h2><p class="lead">The same browser, with four different looks.</p></div>
+  <div class="tabs r" role="tablist" aria-label="Screens"><button role="tab" id="tab-start" aria-controls="stage" aria-selected="true" tabindex="0" data-img="browser-start" data-alt="The standard start page with a clock, a search box and four shortcuts">Start page</button><button role="tab" id="tab-build" aria-controls="stage" aria-selected="false" tabindex="-1" data-img="browser-build" data-alt="Build mode with blocks you can drag">Build mode</button><button role="tab" id="tab-tower" aria-controls="stage" aria-selected="false" tabindex="-1" data-img="browser-tower" data-alt="The Tower theme with tabs on the left">Tower</button><button role="tab" id="tab-sherbet" aria-controls="stage" aria-selected="false" tabindex="-1" data-img="browser-sherbet" data-alt="The Sherbet theme in light pink">Sherbet</button></div>
+  <div class="stage r" id="stage" role="tabpanel" aria-labelledby="tab-start"><img src="/img/browser-start.webp" alt="The standard start page with a clock, a search box and four shortcuts" width="1244" height="724" loading=lazy decoding="async"></div>
 </div></section>
 
 <section id="safe"><div class="wrap">
-  <div class="head r"><h2>Check your download</h2><p class="lead">Run this in PowerShell, in the folder with the zip. The letters and numbers must be the same.</p></div>
-  <div class="term r"><p class="note">Is my file the right one?</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">Get-FileHash quillion-browser-1.0.0.zip
+  <div class="head r"><h2>Check it yourself</h2><p class="lead">A browser sees everything you do online, so you should be able to see what it does. With this one you can.</p></div>
+  <div class="two">
+    <dl class="facts r">
+      <div><dt>Open source</dt><dd>All of our code is public on GitHub.</dd></div>
+      <div><dt>Nothing goes to us</dt><dd>Your history, bookmarks and settings stay on your PC. <a class="a" href="/privacy#browser">More about privacy</a></dd></div>
+      <div><dt>A known engine</dt><dd>Microsoft Edge WebView2, built on Chromium. Windows keeps it up to date.</dd></div>
+      <div><dt>Not signed yet</dt><dd>So Windows will probably warn you. Check the file first, then decide.</dd></div>
+    </dl>
+    <div class="term r"><p class="note">Is my file the right one? Run this in PowerShell, in the folder with the zip</p><pre>Get-FileHash quillion-browser-1.0.0.zip
 
-<b>EABD498350B7FB4DC8550772E62DD581425E0DBDD06F17CEDBC1A25C05A5D00B</b></pre></div>
+<b>EABD498350B7FB4DC8550772E62DD581425E0DBDD06F17CEDBC1A25C05A5D00B</b>
+<i>The same? Then nobody changed the file</i></pre></div>
+  </div>
+  <div class="two does">
+    <div class="y r"><h3>What it does</h3><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Puts tabs you do not use to sleep</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Stops known ad and tracking companies</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Keeps your data in one folder on your PC</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Opens every website in its own closed box</span></li></ul></div>
+    <div class="n r"><h3>What it can not do yet</h3><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Extensions, sync, saved passwords and private windows</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Update itself, so look here for a new version</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Google sign-in is not tested, and Google may refuse it</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Gif and video backgrounds are there, but not tested</span></li></ul></div>
+  </div>
 </div></section>
 
-<section id="faq" style="padding-bottom:112px"><div class="wrap faq">
+<section id="new"><div class="wrap two">
+  <div class="r"><h2>What is new</h2><div class="rel"><h3>Version 1.0.0</h3><p class="note">19 December 2026</p><ul><li>The first version</li><li>Tabs, search, bookmarks, history and downloads</li><li>Blocks, themes, backgrounds, motion and your own CSS</li><li>Sleeping tabs and ad blocking</li></ul><a class="btn soft" href="https://github.com/rhenoboy/quillion-browser">See the code</a></div></div>
+  <div class="r"><h2>What you need</h2><dl class="specs"><div><dt>Windows 11</dt><dd>nothing extra</dd></div><div><dt>Windows 10</dt><dd>with the <a class="a" href="https://developer.microsoft.com/microsoft-edge/webview2">WebView2 Runtime</a>, not tested yet</dd></div><div><dt>System</dt><dd>64-bit</dd></div><div><dt>Disk space</dt><dd>about 1 MB, plus your own data</dd></div><div><dt>Admin password</dt><dd>not needed</dd></div><div><dt>Price</dt><dd>free</dd></div></dl></div>
+</div></section>
+
+<section id="faq"><div class="wrap faq">
   <h2 class="r">Questions</h2>
-  <div class="r"><details><summary>Does it use less memory than Chrome?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Not with all tabs awake. We measured it once with five websites: 624 MB for Quillion Browser and 567 MB for Chrome. After four tabs gave their memory back, it was 379 MB.</p></details><details><summary>Is this a new browser engine?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>No. It uses Microsoft Edge WebView2, which is built on Chromium, like Chrome and Brave. Windows keeps that part up to date. Quillion Browser is not made by Microsoft or Google.</p></details><details><summary>Where is my data?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Your history, bookmarks and settings stay on your PC, in the folder <kbd>%LOCALAPPDATA%\QuillionBrowser</kbd>. <a class="a" href="/privacy#browser">More about privacy</a></p></details><details><summary>My own CSS broke it. What now?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Press <kbd>Ctrl + Shift + F12</kbd> to get the standard look back.</p></details></div>
+  <div class="r"><details><summary>Windows says “Windows protected your PC”. What now?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Quillion Browser is new and not signed, so Windows does not know it. Compare the code above first. Is it the same, and do you trust it? Then click <b>More info</b> and <b>Run anyway</b>. Does Defender call it a virus? Leave it blocked and tell us in our Discord.</p></details><details><summary>Does it use less memory than Chrome?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Not with all tabs awake. We measured it once with five websites: 624 MB for Quillion Browser and 567 MB for Chrome. After four tabs gave their memory back, it was 379 MB.</p></details><details><summary>Is this a new browser engine?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>No. It uses Microsoft Edge WebView2, which is built on Chromium, like Chrome and Brave. Quillion Browser is not made by Microsoft or Google.</p></details><details><summary>Where is my data?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>In the folder <kbd>%LOCALAPPDATA%\QuillionBrowser</kbd> on your PC.</p></details><details><summary>My own CSS broke it. What now?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Press <kbd>Ctrl + Shift + F12</kbd> to get the standard look back.</p></details><details><summary>How do I remove it?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Close it and delete the folder you unzipped. Delete the data folder too if you want your history and settings gone.</p></details></div>
+</div></section>
+
+<section class="final"><canvas data-line="calm" aria-hidden="true"></canvas><div class="wrap last">
+  <h2 class="r">Build your own browser</h2>
+  <p class="lead r">Free to download. Show us your look in our Discord.</p>
+  <div class="row r"><a class="btn main" href="/files/quillion-browser-1.0.0.zip" download>Download for Windows</a><a class="btn soft" href="https://discord.gg/sq8KaxEPZu">Join the Discord</a></div>
 </div></section>
 </main>
 <footer>
@@ -100,5 +146,28 @@
   </div>
 </footer>
 <script src="/site.js" onerror="document.documentElement.className = ''"></script>
+<script>
+// ---------- try a look: a small drawing of the browser
+const mini = $('#mini'), press = (id, f) => $$(id + ' button').forEach((b) => b.addEventListener('click', () => { $$(id + ' button').forEach((x) => x.setAttribute('aria-pressed', x === b)); f(b.dataset.v); }));
+press('#mnSide', (v) => { mini.dataset.side = v; }); press('#mnColor', (v) => mini.style.setProperty('--pick', v));
+$('#mnRound').addEventListener('input', (e) => mini.style.setProperty('--round', e.target.value + 'px'));
+
+// ---------- screens
+const tabs = $$('.tabs button'), stage = $('.stage img'); let want = 'browser-start';
+function pick(b) {
+  tabs.forEach((x) => { x.setAttribute('aria-selected', x === b); x.tabIndex = x === b ? 0 : -1; });
+  $('#stage').setAttribute('aria-labelledby', b.id); want = b.dataset.img;
+  const next = new Image(); next.src = '/img/' + want + '.webp'; stage.style.opacity = 0;
+  const show = () => { if (want !== b.dataset.img) return; stage.src = next.src; stage.alt = b.dataset.alt; stage.style.opacity = 1; };
+  setTimeout(() => next.decode().then(show, show), 180);
+}
+tabs.forEach((b, n) => {
+  b.addEventListener('click', () => pick(b));
+  b.addEventListener('keydown', (e) => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+    const t = tabs[(n + d + tabs.length) % tabs.length]; t.focus(); pick(t);
+  });
+});
+</script>
 </body>
 </html>
