@@ -65,9 +65,11 @@ $$('canvas[data-line]').forEach((cv) => {
 });
 
 // ---------- live from GitHub: versions and downloads (the download buttons follow the latest release by themselves)
-const releases = fetch('https://api.github.com/repos/rhenoboy/quillion/releases?per_page=100').then((r) => r.ok ? r.json() : Promise.reject()).then((all) => {
+const gh = (path) => fetch('https://api.github.com/repos/rhenoboy/quillion/releases' + path).then((r) => r.ok ? r.json() : Promise.reject());
+// cur: the version you get with the download buttons. After a bad version that can be an older one than rels[0]
+const releases = Promise.all([gh('?per_page=100'), gh('/latest').catch(() => null)]).then(([all, latest]) => {
   const rels = all.filter((r) => !r.draft);
   if (!rels.length) return Promise.reject();
-  return { rels, total: rels.reduce((n, r) => n + r.assets.reduce((m, a) => m + a.download_count, 0), 0) };
+  return { rels, cur: latest || rels[0], total: rels.reduce((n, r) => n + r.assets.reduce((m, a) => m + a.download_count, 0), 0) };
 });
 const day = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });

@@ -176,8 +176,8 @@ tabs.forEach((b, n) => {
 });
 
 // ---------- newest version, from GitHub
-releases.then(({ rels, total }) => {
-  const r = rels[0], v = r.tag_name.replace(/^v/i, '');
+releases.then(({ rels, cur, total }) => {
+  const r = cur, v = r.tag_name.replace(/^v/i, '');
   $('#facts').textContent = `version ${v}, under 5\u00a0MB, no account, no ads`;
   if (total) { $('#dlnum').textContent = total.toLocaleString('en'); $('#dllabel').textContent = 'downloads so far'; }
   $('#relv').textContent = 'Version ' + v; $('#reld').textContent = day(r.published_at);
