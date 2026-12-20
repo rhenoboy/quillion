@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silent Works</title>
+<meta name="claude:search" content="The website and shop of Silent Works, a Discord server setup service. It shows a drawn example server, three packages from 4.99 to 29.99 euro with Buy buttons, the steps from order to payment, questions about paying, and a link to the Discord server. Black page with one orange accent and an SWH logo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#111111;--raise:#1a1a1a;--side:#161616;--line:rgba(255,255,255,.08);--ink:#f4f1ee;--mute:#a49d97;--or:#ff7a2f;--or-ink:#1b0d04}
+:root[data-theme=light]{color-scheme:light;--bg:#faf7f4;--raise:#ffffff;--side:#f1ece7;--line:rgba(20,20,20,.1);--ink:#151312;--mute:#625a54;--or:#d9540d;--or-ink:#ffffff}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#faf7f4;--raise:#ffffff;--side:#f1ece7;--line:rgba(20,20,20,.1);--ink:#151312;--mute:#625a54;--or:#d9540d;--or-ink:#ffffff}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,5.4vw,54px);font-weight:800}
+h2{font-size:clamp(28px,3.6vw,38px);font-weight:700;margin-bottom:10px}
+h3{font-size:20px;font-weight:700}
+p{margin:0}
+a{color:var(--or)}
+.band{padding-block:clamp(36px,5vw,76px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.sub{color:var(--mute)}
+nav{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px max(5vw,16px);background:color-mix(in srgb,var(--bg) 92%,transparent);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.brand{display:flex;align-items:center;gap:10px;font-family:Sora;font-weight:800;font-size:19px;color:var(--ink);text-decoration:none}
+.brand svg{width:34px;height:34px}
+nav .links{display:flex;gap:22px}
+nav .links a{color:var(--mute);text-decoration:none;font-size:15px}
+nav .links a:hover,nav .links a:focus-visible{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:12px;font:600 16px Inter,sans-serif;text-decoration:none;border:0;cursor:pointer}
+.btn.main{background:var(--or);color:var(--or-ink)}
+.btn.soft{background:var(--raise);color:var(--ink);border:1px solid var(--line)}
+.btn[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+.btn:focus-visible,a:focus-visible{outline:2px solid var(--or);outline-offset:3px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(28px,5vw,64px);align-items:center}
+.hero .lead{font-size:18px;margin:18px 0 26px;max-width:32em}
+/* the drawn server */
+.server{display:grid;grid-template-columns:58px minmax(0,200px) minmax(0,1fr);border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--raise);box-shadow:0 28px 70px rgba(0,0,0,.35);min-height:380px}
+.rail{background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0}
+.rail i{width:38px;height:38px;border-radius:50%;background:var(--side);display:block}
+.rail svg{width:38px;height:38px}
+.chans{background:var(--side);padding:14px 10px;font-size:13px;color:var(--mute)}
+.chans b{display:block;color:var(--ink);font-family:Sora;font-size:15px;margin:0 6px 10px}
+.chans .cat{font-size:12px;font-weight:600;margin:12px 6px 4px}
+.chans .ch{padding:5px 8px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chans .ch.on{background:var(--raise);color:var(--ink)}
+.chat{padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px}
+.msg svg{width:38px;height:38px}
+.msg small{color:var(--mute);font-size:13px}
+.tag{font-size:11px;font-weight:600;background:#5865f2;color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:1px}
+.panel{border:1px solid var(--line);border-left:3px solid var(--or);border-radius:10px;padding:12px 14px;background:var(--bg);margin-top:6px}
+.panel p{font-size:14px;color:var(--mute);margin-top:4px}
+.panel .bt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.panel .bt span{background:var(--or);color:var(--or-ink);font-size:13px;font-weight:600;padding:5px 12px;border-radius:6px}
+.panel .bt span.g{background:var(--side);color:var(--ink)}
+.note{color:var(--mute);font-size:13px}
+/* shop */
+.alt{background:var(--raise);border-block:1px solid var(--line)}
+.prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:30px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:26px;display:flex;flex-direction:column;gap:14px}
+.card.top{border:2px solid var(--or)}
+.card .price{font-family:Sora;font-size:46px;font-weight:800;line-height:1}
+.card ul{margin:0;padding-left:18px;color:var(--mute)}
+.card li{margin:5px 0}
+.card .pick{align-self:flex-start;font-size:13px;font-weight:600;color:var(--or-ink);background:var(--or);padding:3px 10px;border-radius:999px}
+.card .btn{margin-top:auto}
+.card .small{font-size:13px;color:var(--mute);text-align:center}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:30px}
+.step{border-top:3px solid var(--or);padding-top:14px}
+.step .n{font-family:Sora;font-weight:800;color:var(--or);font-size:15px}
+.step p{color:var(--mute);margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}
+details{border-bottom:1px solid var(--line);padding:16px 0}
+summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";color:var(--or);font-weight:700}
+details[open] summary::after{content:"−"}
+details p{color:var(--mute);margin-top:8px}
+.made ul{margin:14px 0 0;padding-left:18px;color:var(--mute)}
+.made li{margin:6px 0}
+.cta{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;background:var(--or);color:var(--or-ink);border-radius:22px;padding:clamp(24px,4vw,44px)}
+.cta .sub{color:inherit;opacity:.8}
+.cta .btn{background:var(--or-ink);color:var(--or)}
+footer{padding:22px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:900px){.hero,.two{grid-template-columns:minmax(0,1fr)}.prices{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.server{grid-template-columns:46px minmax(0,1fr)}.chans{display:none}.rail i,.rail svg{width:32px;height:32px}.steps{grid-template-columns:minmax(0,1fr)}nav .links{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 512 512">
+    <rect width="512" height="512" rx="256" fill="#141414"/>
+    <circle cx="256" cy="256" r="190" fill="none" stroke="#ff7a2f" stroke-width="18"/>
+    <text x="256" y="298" text-anchor="middle" font-family="Segoe UI Black, Arial Black, sans-serif" font-weight="900" font-size="124" fill="#ff7a2f" letter-spacing="-5">SWH</text>
+  </symbol>
+</svg>
+
+<nav>
+  <a class="brand" href="#top"><svg aria-hidden="true"><use href="#logo"/></svg>Silent Works</a>
+  <div class="links"><a href="#shop">Shop</a><a href="#how">How it works</a><a href="#work">My work</a><a href="#faq">Questions</a></div>
+  <a class="btn main" href="#shop">Buy a package</a>
+</nav>
+
+<header class="band" id="top">
+  <div class="wrap hero">
+    <div>
+      <h1>Your Discord server, built clean and ready for members</h1>
+      <p class="lead sub">Channels, roles, rules, panels with buttons and bots. Pick a package, tell me what you need, and get a server your members understand at once.</p>
+      <div class="row"><a class="btn main" href="#shop">See the packages</a><a class="btn soft" id="dc1" href="https://discord.gg/67VDd5wg2g">Join the Discord</a></div>
+    </div>
+    <div class="server" aria-label="Example of a server built by Silent Works: channel list and an order panel">
+      <div class="rail"><svg aria-hidden="true"><use href="#logo"/></svg><i></i><i></i><i></i></div>
+      <div class="chans">
+        <b>Your server</b>
+        <div class="cat">Start here</div>
+        <div class="ch">👋｜welcome</div><div class="ch">📜｜rules</div><div class="ch">💶｜prices</div>
+        <div class="cat">Orders</div>
+        <div class="ch on">🛒｜order</div><div class="ch">⭐｜reviews</div>
+        <div class="cat">Community</div>
+        <div class="ch">💬｜general</div><div class="ch">❓｜questions</div>
+      </div>
+      <div class="chat">
+        <div class="msg"><svg aria-hidden="true"><use href="#logo"/></svg><div><b>Silent Helper</b><span class="tag">APP</span> <small>today</small>
+          <div class="panel"><b>Order your server</b><p>Pick a package, fill in the form and send it here.</p>
+            <div class="bt"><span>Order now</span><span class="g">Prices</span><span class="g">Questions</span></div></div></div></div>
+        <p class="note">Example, drawn for this page.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band alt" id="shop">
+  <div class="wrap">
+    <h2>Shop</h2>
+    <p class="sub">One price, no subscription. You pay after you said yes to the plan.</p>
+    <div class="prices" id="prices"></div>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>From order to server</h2>
+    <div class="steps">
+      <div class="step"><div class="n">Step 1</div><h3>Order in Discord</h3><p>Join the server and fill in the form in 🛒｜order.</p></div>
+      <div class="step"><div class="n">Step 2</div><h3>Say yes to the plan</h3><p>You get a list of channels, roles and panels. Change what you like.</p></div>
+      <div class="step"><div class="n">Step 3</div><h3>Pay here</h3><p>Click Buy on your package and pay safely, with your bank or card.</p></div>
+      <div class="step"><div class="n">Step 4</div><h3>Get your server</h3><p>You invite the setup bot, it builds everything, you check it.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="work">
+  <div class="wrap two made">
+    <div>
+      <h2>My work</h2>
+      <p class="sub">The server of Quillion, a free gaming app. Everything in it is set up by me:</p>
+      <ul>
+        <li>Panels with buttons and moving banners</li>
+        <li>Private tickets with a helper that answers first</li>
+        <li>Live counters for members and downloads</li>
+        <li>Role buttons, giveaways and a plugin list with downloads</li>
+      </ul>
+      <div class="row" style="margin-top:20px"><a class="btn soft" href="https://discord.gg/sq8KaxEPZu">See the Quillion server</a></div>
+    </div>
+    <div id="faq">
+      <h2>Questions</h2>
+      <details open><summary>When do I pay?</summary><p>After you said yes to the plan, before I build it.</p></details>
+      <details><summary>How can I pay?</summary><p>The Buy button opens a safe payment page. You can pay with your bank app or a card. Silent Works never sees your bank details.</p></details>
+      <details><summary>Do you need my password?</summary><p>Never. You only invite a setup bot, with the rights you choose, and you remove it when it is done.</p></details>
+      <details><summary>What if something is not right?</summary><p>Tell me before we are done and I change it.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap cta">
+    <div><h2>Ready for a better server?</h2><p class="sub">Join the Discord and order in 🛒｜order.</p></div>
+    <a class="btn" id="dc2" href="https://discord.gg/67VDd5wg2g">Join the Discord</a>
+  </div>
+</section>
+
+<footer><span>Silent Works · Discord server setups</span><span>Not made by Discord</span></footer>
+
+<script>
+{
+  // The payment links. Paste each Stripe Payment Link between the quotes; an empty one shows "Coming soon".
+  const PAY = { basic: '', pro: '', bot: '' };
+  const packs = [
+    { id: 'basic', name: 'Basic', price: '€4,99', items: ['Channels in clear groups', 'Roles with the right permissions', 'Rules channel'] },
+    { id: 'pro', name: 'Pro', price: '€14,99', top: true, items: ['Everything in Basic', 'Panels with buttons', 'Banners in your colours', 'Welcome message and role picker'] },
+    { id: 'bot', name: 'Pro with bot', price: '€29,99', items: ['Everything in Pro', 'Your own bot, like tickets or role buttons', 'Help to keep it running'] },
+  ];
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  document.getElementById('prices').innerHTML = packs.map((p) => {
+    const url = PAY[p.id];
+    const buy = url
+      ? `<a class="btn ${p.top ? 'main' : 'soft'}" href="${esc(url)}" rel="noopener">Buy ${esc(p.name)}</a>`
+      : `<span class="btn ${p.top ? 'main' : 'soft'}" aria-disabled="true">Coming soon</span>`;
+    return `<div class="card${p.top ? ' top' : ''}">${p.top ? '<span class="pick">Most picked</span>' : ''}<h3>${esc(p.name)}</h3><div class="price">${esc(p.price)}</div><ul>${p.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>${buy}<p class="small">Pay after you said yes to the plan</p></div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

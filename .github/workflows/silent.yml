@@ -1,0 +1,30 @@
+# Puts the website of Silent Works (Discord server setups) online for free on Cloudflare Pages, like site.yml does for Quillion.
+name: Silent Works website
+
+on:
+  push:
+    branches: [main]
+    paths: ['silent-works/**', '.github/workflows/silent.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: silent-works
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      NAME: silent-works
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Deploy
+        run: |
+          npx --yes wrangler@4 pages project create "$NAME" --production-branch main > p.txt 2>&1 || true
+          npx --yes wrangler@4 pages deploy silent-works --project-name "$NAME" --branch main --commit-dirty=true > d.txt 2>&1 || { cat p.txt d.txt; exit 1; }
+          sub=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$NAME" | grep -o '"subdomain":"[^"]*"' | head -1 | cut -d'"' -f4)
+          echo "Website online: https://${sub:-$NAME.pages.dev}" | tee -a "$GITHUB_STEP_SUMMARY"
