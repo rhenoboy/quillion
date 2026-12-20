@@ -36,7 +36,7 @@ export const foot = (...lines) => text(lines.map((l) => `-# ${l}`));
 export const DL_NOTE = 'The team can see who clicks Download. Names are deleted after 30 days.';
 export const download = (from) => btn(`dl:${from}`, 'Download', 'download', 1);
 
-const PLUGIN_ICON = { ping: 'wifi', colors: 'palette', lyrics: 'music', crosshair: 'crosshair', getapps: 'download', fasterapps: 'rocket', launcher: 'gamepad', planner: 'calendar' };
+const PLUGIN_ICON = { ping: 'wifi', colors: 'palette', lyrics: 'music', crosshair: 'crosshair', getapps: 'download', fasterapps: 'rocket', launcher: 'gamepad', planner: 'calendar', potato: 'laptop' };
 
 /** The news post about Quillion Browser (sync.mjs sends it once). */
 export const browserNews = () => panel('announcements',

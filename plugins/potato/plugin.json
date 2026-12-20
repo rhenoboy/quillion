@@ -1,0 +1,20 @@
+{
+  "id": "potato",
+  "name": "Potato mode",
+  "version": "1.0.0",
+  "about": "Pick a game and it opens with a lower screen and low graphics, for more FPS. Everything goes back when you stop playing.",
+  "by": "Quillion team",
+  "group": "Gaming",
+  "class": "QuillionPotato.PotatoPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "pages": [
+    {
+      "id": "Potato",
+      "tab": "Potato mode",
+      "icon": "\ue7f4",
+      "title": "Potato mode",
+      "sub": "It looks worse and runs faster. Everything goes back when you stop playing."
+    }
+  ]
+}
