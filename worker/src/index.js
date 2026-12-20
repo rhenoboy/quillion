@@ -143,11 +143,12 @@ async function downloadButton(i, env, ctx) {
   const u = (i.member && i.member.user) || i.user, from = String(i.data.custom_id).slice(3);
   // remembering may fail, the download never does
   if (u && DL_FROM.includes(from)) ctx.waitUntil(askClicks(env, { op: 'add', id: u.id, name: u.global_name || u.username, from }).catch((e) => console.log(`click: ${e.message}`)));
-  const list = await getJson(`https://api.github.com/repos/${env.REPO}/releases?per_page=20`, 120), rels = (Array.isArray(list) ? list : []).filter((r) => !r.draft && !r.prerelease);
-  const find = (x) => rels.flatMap((r) => r.assets || []).find((a) => a.name.toLowerCase().endsWith(x)), apk = find('.apk'), ver = rels[0] ? ' ' + rels[0].tag_name.replace(/^v/i, '') : '';
+  // the release that GitHub calls the latest: after a bad version that can be an older one (.github/workflows/latest.yml)
+  const [list, top] = await Promise.all([getJson(`https://api.github.com/repos/${env.REPO}/releases?per_page=20`, 120), latestRelease(env.REPO)]), rels = (Array.isArray(list) ? list : []).filter((r) => !r.draft && !r.prerelease);
+  const find = (x) => rels.flatMap((r) => r.assets || []).find((a) => a.name.toLowerCase().endsWith(x)), apk = find('.apk'), main = top && top.tag_name ? top : null, exe = main && (main.assets || []).find((a) => a.name.toLowerCase().endsWith('.exe')), ver = main ? ' ' + main.tag_name.replace(/^v/i, '') : '';
   const link = (label, url, emoji) => ({ type: 2, style: 5, label, url, emoji: { name: emoji } });
   return json({ type: 4, data: { flags: 64, embeds: [{ title: `📥 Quillion${ver}`, color: BRAND, description: `Pick your device. The file comes straight from our GitHub.\n\nWindows says *"Windows protected your PC"*? Click **More info**, then **Run anyway**.\n\n-# ${DL_NOTE}` }],
-    components: [row(link('Windows', (find('.exe') || {}).browser_download_url || `https://github.com/${env.REPO}/releases/latest/download/Quillion.Setup.exe`, '💻'), ...(apk ? [link('Android', apk.browser_download_url, '📱')] : []))] } });
+    components: [row(link('Windows', (exe || {}).browser_download_url || `https://github.com/${env.REPO}/releases/latest/download/Quillion.Setup.exe`, '💻'), ...(apk ? [link('Android', apk.browser_download_url, '📱')] : []))] } });
 }
 
 /** The list itself: a small database (Durable Object) that only this Worker can reach. */

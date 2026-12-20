@@ -64,12 +64,10 @@ $$('canvas[data-line]').forEach((cv) => {
   addEventListener('resize', () => draw(performance.now() - start)); draw(1000);
 });
 
-// ---------- live from GitHub: versions, downloads and the newest installer
+// ---------- live from GitHub: versions and downloads (the download buttons follow the latest release by themselves)
 const releases = fetch('https://api.github.com/repos/rhenoboy/quillion/releases?per_page=100').then((r) => r.ok ? r.json() : Promise.reject()).then((all) => {
   const rels = all.filter((r) => !r.draft);
   if (!rels.length) return Promise.reject();
-  const exe = rels[0].assets.find((a) => /setup\.exe$/i.test(a.name));
-  if (exe) $$('[data-dl]').forEach((a) => { a.href = exe.browser_download_url; });
   return { rels, total: rels.reduce((n, r) => n + r.assets.reduce((m, a) => m + a.download_count, 0), 0) };
 });
 const day = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });

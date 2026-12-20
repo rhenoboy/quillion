@@ -1,0 +1,27 @@
+# Which public version is the standard download. Normally that is the newest one by itself (beta.yml does that).
+# Is something wrong with the newest? Put an older tag here and push: the website, the update button in the app and the
+# bot then offer that one. The next version that comes out takes the place again by itself.
+name: Standard download
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/latest.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  latest:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v3.5.0 # 20 December 2026: Defender flags v3.5.2
+    steps:
+      - run: |
+          set -e
+          gh release edit "$TAG" --latest
+          now=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          echo "The standard download is $now"
+          test "$now" = "$TAG"
