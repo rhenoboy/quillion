@@ -68,6 +68,7 @@ section { padding: 144px 0 0; }
 .hero .lead { max-width: 660px; margin: 28px auto 36px; }
 .hero .row { justify-content: center; }
 .hero .note { margin-top: 20px; text-wrap: balance; }
+.hero .warn { max-width: 660px; margin: 24px auto 0; padding: 16px 20px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); color: var(--soft); font-size: 16px; line-height: 24px; } .warn b { color: var(--text); font-weight: 600; }
 .scene { position: relative; margin-top: 24px; }
 .scene canvas { position: absolute; left: 0; top: 0; width: 100%; height: 260px; }
 .scene .tag { position: absolute; top: 224px; }
