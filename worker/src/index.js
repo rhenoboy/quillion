@@ -6,7 +6,8 @@ import PANEL_HTML from './panel.html'; // the admin panel: our own page, see "we
 import PLUGIN_HTML from './plugin.html'; // the page where makers upload their plugin for a review
 import { toV2, embedOf, setV2Emojis, v2Emojis, V2, translateRow } from '../../discord/v2.mjs';
 import { COUNTRIES, countryRole, languageOf, TRANSLATE_ROLE } from '../../discord/lang.mjs'; // "In my language"
-import { statusAt, weekText, COLORS, DOTS, WORDS } from '../../discord/status.mjs'; // when the owner is around
+import { statusAt, weekText, loadHolidays, COLORS, DOTS, WORDS } from '../../discord/status.mjs'; // when the owner is around
+import { worldLines } from '../../discord/holidays.mjs'; // holidays in the countries of our members, in #status
 import { KNOWLEDGE } from '../../discord/knowledge.mjs'; // what the AI helper in tickets knows // every message in the calm style, see discord/v2.mjs
 
 const BRAND = 0x6cb6ff, art = (name) => ({ url: `https://quillion-optimizer.pages.dev/dc/b/${name}.gif?v=4` }); // the moving banner of each channel (site/dc/b)
@@ -801,28 +802,38 @@ async function websitePost(env, cfg, rels, total) {
 }
 
 // ------------------------------------------------------------ #status: when the owner is around (discord/status.mjs)
-const STATUS_TEXT = 400, REVIEW_STATE = 401; // ids of texts in panels that the Worker changes later
+const STATUS_TEXT = 400, REVIEW_STATE = 401, HOLIDAY_TEXT = 402; // ids of texts in panels that the Worker changes later
 const qi = (k) => { const e = v2Emojis()[k]; return e ? `<:${e.name}:${e.id}>` : ''; };
 function statusLine(s) {
   const t = s.next ? Math.floor(s.next.getTime() / 1000) : 0;
   if (s.state === 'online') return `${DOTS.online} **Online**${t ? ` · until <t:${t}:t>` : ''}\nThe team can answer tickets and plugin reviews now.`;
   return `${DOTS[s.state]} **${WORDS[s.state]}** · back at <t:${t}:t> (<t:${t}:R>)\nTickets and plugin reviews are answered when the team is back.`;
 }
-const statusPanel = (s) => [{ type: 17, accent_color: COLORS[s.state], components: [
+let WORLD = null, WORLD_DAY = '';
+/** Holidays in the countries of the members, looked up once an hour. */
+async function worldText() {
+  const key = new Date().toISOString().slice(0, 13);
+  if (WORLD_DAY !== key) { WORLD = `${qi('calendar')} **Holidays today**\n${(await worldLines()).join('\n')}`; WORLD_DAY = key; }
+  return WORLD;
+}
+const statusPanel = (s, world) => [{ type: 17, accent_color: COLORS[s.state], components: [
   { type: 12, items: [{ media: { url: art('status').url } }] },
   { type: 10, content: '## Status' }, { type: 10, id: STATUS_TEXT, content: statusLine(s) }, { type: 14, divider: true, spacing: 1 },
   { type: 10, content: `${qi('clock')} **When the owner is offline**\n${weekText().join('\n')}` }, { type: 14, divider: true, spacing: 1 },
-  { type: 10, content: '-# Times in Central European time. This channel updates by itself.' }, translateRow(),
+  ...(world ? [{ type: 10, id: HOLIDAY_TEXT, content: world }, { type: 14, divider: true, spacing: 1 }] : []),
+  { type: 10, content: '-# Times in Central European time. Holidays come from openholidaysapi.org and date.nager.at. This channel updates by itself.' }, translateRow(),
 ] }];
 /** Every minute: the colour dot in the channel name, the panel, and the plugin reviews that wait for the team. */
 async function statusJob(env) {
   const cfg = await channels(env.REPO), id = cfg && cfg.channels && cfg.channels.status; if (!id) return;
-  const s = statusAt(new Date()), name = `${DOTS[s.state]}｜status`, comps = statusPanel(s);
+  await loadHolidays();
+  const world = await worldText().catch((e) => { console.log(`world holidays: ${e.message}`); return null; });
+  const s = statusAt(new Date()), name = `${DOTS[s.state]}｜status`, comps = statusPanel(s, world);
   const msgs = await dapi(env, 'GET', `/channels/${id}/messages?limit=10`), mine = msgs.filter((m) => m.author.bot && (m.flags & V2)).pop();
-  let now = ''; const find = (cs) => (cs || []).forEach((c) => { if (c.id === STATUS_TEXT) now = c.content; find(c.components); });
+  let now = '', hol = ''; const find = (cs) => (cs || []).forEach((c) => { if (c.id === STATUS_TEXT) now = c.content; if (c.id === HOLIDAY_TEXT) hol = c.content; find(c.components); });
   if (mine) find(mine.components);
   if (!mine) await dapi(env, 'POST', `/channels/${id}/messages`, { flags: V2, components: comps, allowed_mentions: { parse: [] } });
-  else if (now !== statusLine(s)) await dapi(env, 'PATCH', `/channels/${id}/messages/${mine.id}`, { components: comps, allowed_mentions: { parse: [] } });
+  else if (now !== statusLine(s) || (world && hol !== world)) await dapi(env, 'PATCH', `/channels/${id}/messages/${mine.id}`, { components: comps, allowed_mentions: { parse: [] } });
   const ch = await dapi(env, 'GET', `/channels/${id}`);
   if (ch.name !== name) { await dapi(env, 'PATCH', `/channels/${id}`, { name }, 'Status'); await refreshReviews(env, cfg, s).catch((e) => console.log(`reviews: ${e.message}`)); }
 }

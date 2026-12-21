@@ -11,7 +11,7 @@ let ctx = await context();
 // 0. names: one emoji per channel and category, always the same form ("👋｜welcome", "⚡ | START HERE"),
 //    and our own line icons (discord/icons/*.png) as the bot's own emoji, used in every panel
 const NAMES = {
-  welcome: '👋', rules: '📜', roles: '🎭', 'new-members': '🎉', announcements: '📢', changelog: '📝', giveaways: '🎁', tiktok: '🎬',
+  welcome: '👋', 'why-quillion': '💙', rules: '📜', roles: '🎭', 'new-members': '🎉', announcements: '📢', changelog: '📝', giveaways: '🎁', tiktok: '🎬',
   downloads: '📥', plugins: '🧩', 'beta-testers': '🧪', website: '🌐', 'is-it-safe': '🛡️', 'open-source': '🔓', help: '❓', tickets: '🎫',
   'bug-reports': '🐞', general: '💬', setups: '📸', ideas: '💡', 'plugin-lab': '🛠️', boosters: '💎', partners: '🤝', 'partner-chat': '🔐',
   staff: '🔒', 'admin-panel': '🔑', 'ticket-logs': '📄', 'security-log': '🛡️', 'dont-type-here': '🚫', 'Quillion Talk': '🎙️', Gaming: '🎮', Chill: '🎧',
@@ -119,6 +119,9 @@ await ensureChannel('dont-type-here', 'dont-type-here', /community/i, '⚠️ Do
 
 // 0f. #is-it-safe: why antivirus tools sometimes flag Quillion, and how to check it yourself
 await ensureChannel('is-it-safe', 'is-it-safe', /quillion/i, 'Why a virus scanner can flag Quillion - and how to check it is safe yourself.');
+
+// 0f2. #why-quillion: why Quillion was made, and what is coming
+await ensureChannel('why-quillion', 'why-quillion', /info|start here/i, 'Why Quillion exists, and what is coming next.', ctx.ch.welcome);
 
 // 0e. #roles: members pick or drop roles with buttons any time, plus an opt-in role for update pings
 await ensureChannel('roles', 'roles', /info|start here/i, 'Click a button to get or remove a role.');

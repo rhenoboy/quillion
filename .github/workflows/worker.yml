@@ -4,7 +4,7 @@ name: Deploy bot
 on:
   push:
     branches: [main]
-    paths: ['worker/**', 'discord/lib.mjs', 'discord/v2.mjs', 'discord/status.mjs', 'discord/lang.mjs', 'discord/knowledge.mjs', 'discord/public-key.mjs', 'discord/set-endpoint.mjs', '.github/workflows/worker.yml']
+    paths: ['worker/**', 'discord/lib.mjs', 'discord/v2.mjs', 'discord/status.mjs', 'discord/holidays.mjs', 'discord/lang.mjs', 'discord/knowledge.mjs', 'discord/public-key.mjs', 'discord/set-endpoint.mjs', '.github/workflows/worker.yml']
   workflow_dispatch:
 
 jobs:

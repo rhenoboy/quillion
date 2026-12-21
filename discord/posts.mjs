@@ -213,6 +213,22 @@ export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
       head('Show your setup', 'Post a photo of your laptop, PC or desk.'), sep(),
       item('gamepad', 'What do you play on it?'), item('rocket', 'Your FPS before and after Quillion?'), item('palette', 'Which Quillion look do you use?')), []],
 
+    ['why-quillion', panel(null,
+      head('Why I made Quillion', 'A short story from the person who started it.'), sep(),
+      item('heart', 'Everything got expensive', 'A new PC or laptop costs a lot right now, and many people play on one that is a few years old. I wanted to help them get more out of what they already have, instead of buying something new.'),
+      item('gamepad', 'Free, for everyone', 'Quillion is free and open source. No ads, no paid version, no account. You can read every line of the code yourself.'),
+      item('idea', 'My first app', 'This is the first app I ever made. I built it with the help of AI, and I learned a lot along the way. That is also why I keep it open: you can see what it does, and you can help make it better.'),
+      item('chat', 'Made with you', `Many changes came from people in this server. Found a bug or have an idea? Tell us in ${L('ideas')} or ${L('bug-reports')}.`),
+      sep(), text(`### ${ic('rocketlaunch')} What is coming`,
+        'We are working on a big set of new plugins for games. They come out when they are tested, not before.',
+        `**Aim lab**: train your aim inside Quillion, and get advice on your sensitivity, with the same feel in every game.`,
+        `**Aim ready**: mouse acceleration off, and a test of how fast your mouse reports.`,
+        `**Fortnite, CS2 and Roblox**: competitive settings, a clean CS2 config and a higher Roblox FPS limit, with one click back to how it was.`,
+        `**FiveM fix** and **Shader cleaner**: clear the caches that cause stutters and long loading.`,
+        `**Game mode+** and **Session stats**: your game gets priority while you play, and after playing you see your playtime and FPS.`,
+        `**Server picker**: find the game servers with the lowest ping for you.`),
+      sep(), foot(`New plugins show up in ${L('plugins')}. Want a ping when they are out? Pick Update pings in ${L('roles')}.`)), []],
+
     ['dont-type-here', panel('trap',
       head('Do not type here', 'This channel catches spam bots.'), sep(),
       item('stop', 'If you post anything here', 'You automatically get a mute of **5 hours**, and no access to the server for **5 hours**.'),
@@ -222,7 +238,7 @@ export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
 
 // ---------- where every channel lives: [category, test for its name, channels in order]
 export const LAYOUT = [
-  ['START HERE', /info|start here/i, ['welcome', 'rules', 'roles', 'status', 'new-members']],
+  ['START HERE', /info|start here/i, ['welcome', 'why-quillion', 'rules', 'roles', 'status', 'new-members']],
   ['NEWS', /\bnews\b/i, ['announcements', 'changelog', 'giveaways', 'tiktok']],
   ['QUILLION', /^\W*\|?\s*quillion$/i, ['downloads', 'plugins', 'beta-testers', 'website', 'is-it-safe', 'open-source']],
   ['SUPPORT', /\bsupport\b/i, ['help', 'tickets', 'bug-reports']],
