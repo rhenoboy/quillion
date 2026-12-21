@@ -125,11 +125,15 @@ await ensureChannel('why-quillion', 'why-quillion', /info|start here/i, 'Why Qui
 
 // 0f3. #plans (team only): one plan per message. The Worker shows them in #why-quillion under "What is coming".
 await ensureChannel('plans', 'plans', /staff/i, 'One plan per message: first line the name, then a short text. It shows in #why-quillion by itself. Delete a message to remove it.', ctx.ch.staff);
-if (ctx.ch.plans && !(await api('GET', `/channels/${ctx.ch.plans}/messages?limit=50`)).some((m) => !(m.flags & V2) && m.content)) {
-  // one plan per coming plugin, with its exact name: it leaves the list by itself once the plugin is online. Oldest first.
-  for (const t of ["**Aim lab**\nA small aim trainer that looks at how you aim, gives advice for your sensitivity and the same feel in every game.","**Aim ready**\nMouse acceleration off, Windows pointer speed 1:1, and a test of how fast your mouse reports.","**Fortnite comp**\nFortnite in one click on the settings that competitive players use, and back to your own settings with one click.","**CS2 config**\nA CS2 autoexec with settings for more FPS and less delay, made and removed in one click.","**Roblox FPS**\nSets the Maximum Frame Rate of Roblox to what your screen can show, with the setting of Roblox itself.","**FiveM fix**\nClears the FiveM cache, the best known fix for stutters, crashes and long loading.","**Shader cleaner**\nClears the shader caches of NVIDIA, AMD, Intel and DirectX, for stutters after a driver update.","**Game mode+**\nWhile you play, your game goes first and apps in the background wait. Everything goes back after.","**Session stats**\nHow long you played each game, and your average FPS per session.","**Server picker**\nYour ping to the CS2 data centres, so you only play on servers with good ping."])
-    await api('POST', `/channels/${ctx.ch.plans}/messages`, { content: t, allowed_mentions: { parse: [] } });
-  console.log('plans: the first plans are in.');
+// Plans the bot wrote itself get the newest short text; plans of the team are never changed.
+if (ctx.ch.plans) {
+  const PLANS = ["**Aim lab**\nTrain your aim and find your best sensitivity.","**Aim ready**\nMouse acceleration off, and a test of your mouse.","**Fortnite comp**\nPro settings in one click, and back in one click.","**CS2 config**\nMore FPS and less delay with one autoexec.","**Roblox FPS**\nA higher FPS limit, with the setting of Roblox itself.","**FiveM fix**\nClears the cache: fewer stutters and crashes.","**Shader cleaner**\nFixes stutters after a driver update.","**Game mode+**\nYour game goes first while you play.","**Session stats**\nYour playtime and average FPS per game.","**Server picker**\nOnly CS2 servers with good ping."];
+  const plain = (await api('GET', `/channels/${ctx.ch.plans}/messages?limit=50`)).filter((m) => !(m.flags & V2) && m.content);
+  if (!plain.length) { for (const t of PLANS) await api('POST', `/channels/${ctx.ch.plans}/messages`, { content: t, allowed_mentions: { parse: [] } }); console.log('plans: the first plans are in.'); }
+  else for (const m of plain.filter((x) => x.author.id === ctx.me.id)) {
+    const t = PLANS.find((p) => p.split('\n')[0] === m.content.split('\n')[0]);
+    if (t && t !== m.content) { await api('PATCH', `/channels/${ctx.ch.plans}/messages/${m.id}`, { content: t, allowed_mentions: { parse: [] } }); console.log(`plans: shorter text for ${t.split('\n')[0]}`); }
+  }
 }
 
 // 0e. #roles: members pick or drop roles with buttons any time, plus an opt-in role for update pings

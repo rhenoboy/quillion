@@ -215,12 +215,11 @@ export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
       item('gamepad', 'What do you play on it?'), item('rocket', 'Your FPS before and after Quillion?'), item('palette', 'Which Quillion look do you use?')), []],
 
     ['why-quillion', panel(null,
-      head('Why I made Quillion', 'A short story from the person who started it.'), sep(),
-      item('heart', 'Everything got expensive', 'A new PC or laptop costs a lot right now, and many people play on one that is a few years old. I wanted to help them get more out of what they already have, instead of buying something new.'),
-      item('gamepad', 'Free, for everyone', 'Quillion is free and open source. No ads, no paid version, no account. You can read every line of the code yourself.'),
-      item('idea', 'My first app', 'This is the first app I ever made. I built it with the help of AI, and I learned a lot along the way. That is also why I keep it open: you can see what it does, and you can help make it better.'),
-      item('chat', 'Made with you', `Many changes came from people in this server. Found a bug or have an idea? Tell us in ${L('ideas')} or ${L('bug-reports')}.`),
-      sep(), foot('What is coming is in the panel below. It updates by itself.')), []],
+      head('Why I made Quillion'), sep(),
+      item('heart', 'Everything got expensive', 'A new PC costs a lot. I want to help you get more out of the one you have.'),
+      item('gamepad', 'Free, for everyone', 'No ads, no paid version, no account. The code is open for everyone to read.'),
+      item('idea', 'My first app', 'I made it with the help of AI and learned a lot. You can help make it better.'),
+      item('chat', 'Made with you', `Many updates came from you. Ideas go in ${L('ideas')}, bugs in ${L('bug-reports')}.`)), []],
 
     ['plans', panel(null,
       head('Plans', 'What you write here shows in #why-quillion under What is coming, within 5 minutes.'), sep(),

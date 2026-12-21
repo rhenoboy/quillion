@@ -850,14 +850,14 @@ export function comingPlans(msgs, online) {
 const PLAN_ICON = [[/aim|sens|crosshair/i, 'crosshair'], [/fortnite|cs2|roblox|valorant|minecraft|game mode/i, 'gamepad'], [/fivem|shader|clean|fix/i, 'bolt'],
   [/server|ping|wi-?fi|lag/i, 'wifi'], [/stats|fps|time/i, 'clock'], [/browser|web/i, 'globe'], [/android|phone|app/i, 'apps'], [/music|lyrics/i, 'music']];
 const planIcon = (name) => { const m = PLAN_ICON.find(([re]) => re.test(name)); return qi(m ? m[1] : 'rocketlaunch') || qi('star'); };
-/** The panel: a title, then each plan on its own: icon, name in bold, its text under it. */
+/** The panel: a title, then one short line per plan (icon, name in bold, its text), so it all fits on a screen or two. */
 export function comingPanel(plans, ch) {
-  const list = plans.length ? plans.map((p) => ({ type: 10, content: `${planIcon(p.name)} **${p.name}**${p.about ? `\n${p.about}` : ''}` }))
-    : [{ type: 10, content: `Nothing announced right now. Ideas go in <#${ch.ideas}>.` }];
+  const lines = plans.length ? plans.map((p) => `${planIcon(p.name)} **${p.name}**${p.about ? ` · ${p.about.length > 90 ? p.about.slice(0, 89).trim() + '…' : p.about}` : ''}`)
+    : [`Nothing announced right now. Ideas go in <#${ch.ideas}>.`];
   return [{ type: 17, accent_color: BRAND, components: [
-    { type: 10, id: COMING_TEXT, content: `## ${qi('rocketlaunch')} What is coming\nWhat we are working on now. Each one comes out when it is tested, not before.` }, { type: 14, divider: true, spacing: 2 },
-    ...list.flatMap((t, i) => (i ? [{ type: 14, divider: false, spacing: 1 }, t] : [t])), { type: 14, divider: true, spacing: 2 },
-    { type: 10, content: `-# New plugins show up in <#${ch.plugins}>. Want a ping when they are out? Pick Update pings in <#${ch.roles}>.` }, translateRow()] }];
+    { type: 10, id: COMING_TEXT, content: `## ${qi('rocketlaunch')} What is coming\nOut when it is tested, not before.` }, { type: 14, divider: true, spacing: 1 },
+    { type: 10, content: lines.join('\n') }, { type: 14, divider: true, spacing: 1 },
+    { type: 10, content: `-# New plugins show up in <#${ch.plugins}>. Pings: Update pings in <#${ch.roles}>.` }, translateRow()] }];
 }
 const texts = (cs, out = []) => { (cs || []).forEach((c) => { if (c.type === 10) out.push(c.content); texts(c.components, out); }); return out; };
 async function comingJob(env) {
