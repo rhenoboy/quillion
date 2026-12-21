@@ -9,7 +9,7 @@ QUILLION
 - Menu: Home, Optimize (PC, Laptop, RAM, Junk files, Startup apps), Gaming (Game Boost, Ping, FPS Overlay, Crosshair, Game colors, Lyrics), Apps (Launcher, Get apps, Faster apps, Planner, Spotify, Discord), Tools, Plugins, Profile, Settings.
 - Plugins: parts you add or remove on the Plugins page (Get apps, Faster apps, Launcher, Planner, Ping, Game colors, Lyrics, Crosshair, Potato mode). Two ways to get one: click Add on the Plugins page, or click its button in #plugins to download it, then in Quillion: Plugins > Install a .qln file, pick the file, Yes. Both need Restart as admin. Official plugins are signed by the team. Making your own: see #plugin-lab and click Submit a plugin (you need the QLN server tag).
 - Potato mode (plugin, since 20 December 2026, page Gaming > Potato mode): click Load potato screen, pick a game, it opens with a lower screen resolution, for more FPS. Fortnite and other Unreal games, Roblox and Minecraft Java also get low graphics settings. Other games: screen only, and you can add a game yourself. Keep Quillion open; everything goes back when the game is closed. It never touches game files or memory, but we can not promise anything about the rules of a game.
-- Tweaks can be undone: Optimize > PC > Undo all (called Restore defaults before 3.5.4), and Optimize > Laptop > Undo all.
+- Tweaks can be undone: Optimize > PC > Undo all (called Restore defaults before 3.5.3), and Optimize > Laptop > Undo all.
 - Hotkeys: Ctrl+Shift+F FPS overlay, Ctrl+Shift+X crosshair, Ctrl+Shift+L lyrics, Ctrl+Shift+K game colors.
 
 KNOWN FIXES
