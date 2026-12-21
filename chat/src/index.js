@@ -108,7 +108,7 @@ export class Hub extends DurableObject {
     this.sql.exec('INSERT INTO used_codes VALUES (?, ?)', t.r, t.e * 1000 + 60000);
     if (!this.one('SELECT id FROM users WHERE id = ?', t.u)) {
       const base = (String(t.n || '').toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 16) || 'player').padEnd(2, '_'); let name = base;
-      for (let i = 2; this.one('SELECT id FROM users WHERE username = ?', name); i++) name = base + i;
+      for (let i = 2; this.one('SELECT id FROM users WHERE username = ? OR own = ? OR invite = ?', name, name, name); i++) name = base + i;
       this.sql.exec('INSERT INTO users (id, username, name, invite, created) VALUES (?, ?, ?, ?, ?)', t.u, name, line(t.n, 24) || name, this.newInvite(), now);
     }
     this.sql.exec('INSERT INTO sessions VALUES (?, ?, ?)', hash, t.u, now + SESSION);
@@ -199,7 +199,7 @@ const ops = {
     const u = h.one('SELECT * FROM users WHERE id = ?', me), v = q.v || {}, text = (k, n) => (v[k] === undefined ? u[k] : line(v[k], n));
     const username = v.username === undefined ? u.username : String(v.username).trim().toLowerCase();
     need(/^[a-z0-9_.]{2,20}$/.test(username), 'A username has 2 to 20 letters, numbers, dots or underscores.');
-    need(!h.one('SELECT 1 AS n FROM users WHERE (username = ? OR own = ?) AND id <> ?', username, username, me), 'Someone else already has this username.');
+    need(!h.one('SELECT 1 AS n FROM users WHERE (username = ? OR own = ? OR invite = ?) AND id <> ?', username, username, username, me), 'Someone else already has this username.');
     h.sql.exec('UPDATE users SET username = ?, name = ?, status = ?, bio = ?, plays = ?, color = ?, banner = ?, look = ? WHERE id = ?', username, text('name', 24) || username, text('status', 40), text('bio', 190), text('plays', 60),
       /^#[0-9a-f]{6}$/i.test(v.color || '') ? v.color : u.color, ['Line', 'Grid', 'Plain'].includes(v.banner) ? v.banner : u.banner, look === undefined ? u.look : look, me);
     h.refresh(...h.friendsOf(me)); h.push(me, { ev: 'friends' }); return { me: h.card(me, true) };
