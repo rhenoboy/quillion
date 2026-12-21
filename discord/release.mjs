@@ -23,6 +23,10 @@ const downloadsOnly = process.env.DOWNLOADS_ONLY === '1'; // only replace the do
 // "<!-- no ping -->" in the release notes (or NO_PING=1): post everything, but nobody gets a ping or a notification
 const quiet = process.env.NO_PING === '1' || /<!--\s*no ping\s*-->/i.test(rel.body || '');
 const flags = quiet ? 4096 : 0; // 4096 = Discord's own @silent
+// "<!-- not latest -->": public, but the website, the bot and the app still offer the older version, so #downloads stays as it is
+const side = /<!--\s*not latest\s*-->/i.test(rel.body || ''), text = (rel.body || '').replace(/<!--[\s\S]*?-->/g, '').trim();
+/** Did an earlier run that stopped halfway already post this version here? */
+const done = async (key) => (await botMessages(ctx, key)).some((m) => (JSON.stringify([m.embeds, m.components]).match(/Quillion v(\d+\.\d+\.\d+)/) || [])[1] === ver);
 const { L, footer, icon, ch } = ctx;
 const when = new Date().toISOString();
 await allowBotToPost(ctx, ['downloads', 'changelog', 'announcements']);
@@ -48,7 +52,7 @@ const siteButtons = (v) => [{ type: 1, components: [
 ] }];
 
 // 1. download: the newest version with the Download button; older download posts are removed
-if (ch.downloads) {
+if (ch.downloads && !side) {
   await removeOldPlainPosts(ctx, 'downloads', ['# 📥 Quillion v']);
   const embed = {
     title: `📥 Quillion v${ver}`, color: BRAND, timestamp: when, url: rel.html_url, image: art('downloads'),
@@ -72,11 +76,11 @@ if (ch.downloads) {
 const jump = posted ? `https://discord.com/channels/${ctx.guild.id}/${ch.downloads}/${posted.id}` : rel.html_url;
 
 // 2. changelog (kept as history)
-if (ch.changelog && !downloadsOnly) {
+if (ch.changelog && !downloadsOnly && !(await done('changelog'))) {
   await removeOldPlainPosts(ctx, 'changelog', ['# 📝 Quillion v']);
   const post = { flags, embeds: [{
     title: `📝 Quillion v${ver}`, image: art('changelog'), color: BRAND, timestamp: when, url: rel.html_url,
-    description: changes.length ? '​' : (rel.body || `A new version is out - see ${L('downloads')}.`).slice(0, 4000),
+    description: changes.length ? '​' : (text || `A new version is out - see ${L('downloads')}.`).slice(0, 4000),
     fields: [...changes, field('​', `[**Download v${ver}**](${jump})`)],
     footer: footer(),
   }], components: siteButtons(ver) };
@@ -94,12 +98,12 @@ if (ch.changelog && !downloadsOnly) {
 }
 
 // 3. announcement
-if (ch.announcements && !downloadsOnly) {
+if (ch.announcements && !downloadsOnly && !(await done('announcements'))) {
   const top = changes.length ? changes[0].value.split('\n').slice(0, 3).join('\n') + '\n\n' : '';
   const ping = quiet ? null : ctx.guild.roles.find((r) => /update pings/i.test(r.name)); // members who asked for a ping in #roles
   await api('POST', `/channels/${ch.announcements}/messages`, { flags, content: ping ? `<@&${ping.id}>` : undefined, allowed_mentions: { roles: ping ? [ping.id] : [] }, embeds: [{
     title: `🚀 Quillion v${ver} is out`, image: art('announcements'), color: BRAND, timestamp: when, url: jump,
-    description: `${top ? 'Highlights:\n' + top : ''}📥 **Download:** ${L('downloads')}\n📝 **Everything new:** ${L('changelog')}`,
+    description: `${top ? 'Highlights:\n' + top : ''}📥 **Download:** ${side ? `[GitHub](${rel.html_url})` : L('downloads')}\n📝 **Everything new:** ${L('changelog')}`,
     footer: footer(),
   }], components: siteButtons(ver) });
   console.log('Announcement posted.');

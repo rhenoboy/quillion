@@ -27,6 +27,11 @@ jobs:
         run: |
           .\app\build.ps1
           .\app\build-setup.ps1
+      # Does Defender flag these exact files? Then nothing is released. Clean here is not a promise: names that end in !ml come
+      # from a check in the cloud, and that can still change its mind when people open the file.
+      - name: Scan with Windows Defender
+        shell: powershell
+        run: .\app\scan.ps1 'Quillion.exe', 'Quillion Setup.exe'
       - name: Sign the build provenance
         uses: actions/attest-build-provenance@v2
         with:

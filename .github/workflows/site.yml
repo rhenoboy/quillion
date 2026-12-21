@@ -10,6 +10,10 @@ on:
     - cron: '23 4 * * *' # every morning: the newest downloads for Get apps in Quillion
   workflow_dispatch:
 
+# two runs at once could put an older website over a newer one
+concurrency:
+  group: website
+
 jobs:
   # the official plugins: built against Quillion.exe and signed with QLN_PLUGIN_KEY, then they go to /plugins/
   plugins:
@@ -52,6 +56,8 @@ jobs:
         with:
           name: plugins
           path: site/plugins
+      - name: Never online without the plugins
+        run: test -s site/plugins/index.json || { echo "::error::The signed plugins are missing. The website that is online stays as it is."; exit 1; }
       - name: Plugins of members only while they wear the QLN tag
         env:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}

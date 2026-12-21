@@ -5,6 +5,10 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Post this version again, like v3.5.0'
+        required: true
 
 jobs:
   post:
@@ -16,4 +20,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node discord/release.mjs
+      - name: Post it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "$TAG" ]; then gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" | jq '{release: .}' > event.json; export GITHUB_EVENT_PATH=event.json; fi
+          node discord/release.mjs

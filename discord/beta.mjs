@@ -1,6 +1,8 @@
 // New versions are for the Beta testers first. After BETA_HOURS they come out for everyone by themselves.
 //   node discord/beta.mjs post      right after the build: puts the files in the private #beta-testers channel
 //   node discord/beta.mjs publish   every 15 minutes (.github/workflows/beta.yml): is the time over? Then the release goes public
+//   node discord/beta.mjs posted    after the post in Discord. Until then the notes hold a mark, so a post that failed is tried again
+// <!-- not latest --> in the notes: it comes out for everyone, but the standard download stays the older version (see latest.yml).
 // Until then the release is a draft on GitHub, which only the owner of the repository can see. The apps and the website look
 // at public releases, so they do not know about a beta. The end time is written in the notes of the draft.
 // The code of Quillion is public, so someone could always build a new version from it. This only keeps our own files private.
@@ -8,7 +10,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const BETA_HOURS = 24;
-const MARK = /<!-- beta until (\d{13}) -->/;
+const MARK = /<!-- beta until (\d{13}) -->/, TODO = '<!-- discord post waiting -->';
+export const notLatest = (rel) => /<!--\s*not latest\s*-->/i.test(rel.body || '');
+/** A release that is public, but whose post in Discord did not work out yet. */
+export const unposted = (rels) => rels.filter((r) => !r.draft && (r.body || '').includes(TODO)).reduce((a, r) => (a && newer(a.tag_name, r.tag_name) ? a : r), null);
 export const mark = (now) => `<!-- beta until ${now + BETA_HOURS * 3600000} -->`;
 export const until = (rel) => Number(((rel.body || '').match(MARK) || [])[1]) || 0;
 const nums = (tag) => tag.replace(/^v/i, '').split('.').map(Number);
@@ -47,16 +52,26 @@ async function post() {
 }
 
 async function publish() {
-  const rels = await hub('GET', '/releases?per_page=30'), rel = waiting(rels), now = process.env.NOW === '1', say = (x) => { console.log(x); if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, `out=${rel && (now || until(rel) <= Date.now()) ? 'yes' : 'no'}\n`, { flag: 'a' }); };
+  const rels = await hub('GET', '/releases?per_page=30'), rel = waiting(rels), now = process.env.NOW === '1', say = (x, out = 'no') => { console.log(x); if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, `out=${out}\n`, { flag: 'a' }); };
+  if (!rel || (!now && until(rel) > Date.now())) {
+    const again = unposted(rels); // the last run made it public, and then the post in Discord failed
+    if (again) { writeFileSync('event.json', JSON.stringify({ release: again })); return say(`${again.tag_name} is public, but not posted in Discord yet.`, 'yes'); }
+  }
   if (!rel) return say('No beta is waiting.');
   if (!now && until(rel) > Date.now()) return say(`Beta ${rel.tag_name} has ${Math.ceil((until(rel) - Date.now()) / 3600000)} hours left.`);
   if (now) for (const r of skipped(rels)) { await hub('PATCH', `/releases/${r.id}`, { draft: false, make_latest: 'false', body: r.body.replace(MARK, '').trim() + '\n' }); console.log(`${r.tag_name} is public too.`); }
-  const done = await hub('PATCH', `/releases/${rel.id}`, { draft: false, make_latest: 'true', body: rel.body.replace(MARK, '').trim() + '\n' });
-  writeFileSync('event.json', JSON.stringify({ release: done })); say(`${done.tag_name} is out for everyone.`); // release.mjs posts it in Discord after this
+  const done = await hub('PATCH', `/releases/${rel.id}`, { draft: false, make_latest: notLatest(rel) ? 'false' : 'true', body: `${rel.body.replace(MARK, '').trim()}\n${TODO}\n` });
+  writeFileSync('event.json', JSON.stringify({ release: done })); say(`${done.tag_name} is out for everyone${notLatest(rel) ? ', but it is not the standard download' : ''}.`, 'yes'); // release.mjs posts it in Discord after this
+}
+
+/** The post in Discord worked: take the mark away. */
+async function posted() {
+  const { release } = JSON.parse(readFileSync('event.json', 'utf8')); if (!(release.body || '').includes(TODO)) return;
+  await hub('PATCH', `/releases/${release.id}`, { body: release.body.replace(TODO, '').trim() + '\n' }); console.log(`${release.tag_name} is posted.`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const what = process.argv[2];
   if (what === 'mark') { const f = process.argv[3], t = readFileSync(f, 'utf8'); writeFileSync('notes.md', `${t.trim()}\n${mark(Date.now())}\n`); }
-  else if (what === 'post') await post(); else if (what === 'publish') await publish(); else throw new Error('Say post, publish or mark.');
+  else if (what === 'post') await post(); else if (what === 'publish') await publish(); else if (what === 'posted') await posted(); else throw new Error('Say post, publish, posted or mark.');
 }

@@ -21,4 +21,12 @@ r = run('publish', [rel('v3.3.0', true, now + H)], { NOW: '1' }); ok('the owner 
 r = run('publish', [rel('v3.4.0', true, now + H), rel('v3.10.0', true, now + H), rel('v3.3.0', true, now - H), { ...rel('v3.3.5', true), body: 'mine' }, rel('v3.2.1', false)], { NOW: '1' });
 ok('now: the skipped betas come out too, oldest first, the newest is the latest, own drafts stay', r.out === 'out=yes' && r.log.map((x) => x.u.split('/').pop() + x.body.make_latest).join() === '330false,340false,3100true' && r.log.every((x) => x.body.draft === false && !x.body.body.includes('beta until')), r);
 r = run('publish', [rel('v3.4.0', true, now - H), rel('v3.3.0', true, now - H), rel('v3.2.1', false)]); ok('by itself only the newest comes out', r.log.length === 1 && r.log[0].u.endsWith('/340'), r);
+r = run('publish', [rel('v3.3.0', true, now - 1000, '<!-- not latest -->\n- x'), rel('v3.2.1', false)]); ok('"not latest": public, but not the standard download', r.log.length === 1 && r.log[0].body.draft === false && r.log[0].body.make_latest === 'false' && r.log[0].body.body.includes('not latest'), r);
+const TODO = '<!-- discord post waiting -->', open = { ...rel('v3.3.0', false), body: `- x\n${TODO}\n` };
+r = run('publish', [rel('v3.3.0', true, now - 1000)]); ok('a new public release is marked until Discord has it', r.log[0].body.body.includes(TODO), r);
+r = run('publish', [open, rel('v3.2.1', false)]); ok('the post failed: the next run posts it, and changes nothing on GitHub', r.out === 'out=yes' && !r.log.length && JSON.parse(readFileSync(join(dir, 'event.json'))).release.tag_name === 'v3.3.0', r);
+r = run('publish', [rel('v3.4.0', true, now + H), open]); ok('also while a newer beta waits', r.out === 'out=yes' && !r.log.length, r);
+r = run('publish', [rel('v3.4.0', true, now - H), open]); ok('a beta that is ready goes first', r.out === 'out=yes' && r.log[0].u.endsWith('/340'), r);
+writeFileSync(join(dir, 'event.json'), JSON.stringify({ release: open })); r = run('posted', [open]); ok('after the post the mark is gone', r.code === 0 && r.log.length === 1 && r.log[0].body.body === '- x\n' && !('draft' in r.log[0].body), r);
+writeFileSync(join(dir, 'event.json'), JSON.stringify({ release: rel('v3.3.0', false) })); r = run('posted', [open]); ok('no mark: nothing to do', r.code === 0 && !r.log.length, r);
 console.log(bad ? bad + ' FAILED' : 'ALL GOOD'); process.exit(bad ? 1 : 0);
