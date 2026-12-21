@@ -483,6 +483,44 @@ namespace Pulse
             catch (Exception ex) { PfTell("Could not save it: " + ex.Message, true); }
         }
 
+        /// --profiletest without anything set: safe values. No file window, no plugins, Discord, log or music history of this person.
+        void TestDefaults(string dir)
+        {
+            dir = System.IO.Path.GetFullPath(dir); Directory.CreateDirectory(dir); logDir = dir; logFile = System.IO.Path.Combine(dir, "activity.log");
+            Action<string, string> def = (k, v) => { if (Environment.GetEnvironmentVariable(k) == null) Environment.SetEnvironmentVariable(k, v); };
+            Func<string, string> sub = n => { string p = System.IO.Path.Combine(dir, n); Directory.CreateDirectory(p); return p; };
+            foreach (var n in new[] { "face.png", "banner.jpg" }) // pretend pictures
+            {
+                string f = System.IO.Path.Combine(dir, n); if (File.Exists(f)) continue; bool face = n == "face.png"; int w = face ? 256 : 1200, h = face ? 256 : 400;
+                var dv = new DrawingVisual(); using (var dc = dv.RenderOpen()) { dc.DrawRectangle(Brush("#101317"), null, new Rect(0, 0, w, h)); dc.DrawEllipse(Brush("#6CB6FF"), null, new Point(w / 2.0, h / 2.0), h / 3.0, h / 3.0); }
+                var b = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32); b.Render(dv); BitmapEncoder enc = face ? (BitmapEncoder)new PngBitmapEncoder() : new JpegBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(b)); using (var fs = File.Create(f)) enc.Save(fs);
+            }
+            def("QUILLION_PLUGINDIR", sub("no-plugins")); def("QUILLION_PRESENCEDIR", sub("presence")); def("QUILLION_DISCORDPIPE", "quillion-test-");
+            def("QUILLION_BANNERFILE", System.IO.Path.Combine(dir, "banner.jpg")); def("QUILLION_CARDFILE", System.IO.Path.Combine(dir, "card-out.png"));
+            def("QUILLION_TESTPLUGIN", System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "dist-plugins", "aimready.qln"));
+        }
+
+        /// Switching a tweak off gives back what was there. Only in a registry key of its own, that is gone afterwards.
+        void UndoTest(Action<string, bool> ok)
+        {
+            const string sub = "Software\\QuillionTest", at = "HKCU\\" + sub;
+            var t = new Tweak { Id = "undo_test", Cat = "Test", Test = () => Reg.IsDword(at, "num", 1), Apply = () => { Reg.SetDword(at, "num", 1); Reg.SetString(at, "text", "on"); Reg.SetString(at, "path", "on"); Reg.Remove(at, "gone"); Reg.SetDword(at, "extra", 5); },
+                Revert = () => { Reg.SetDword(at, "num", 0); Reg.SetString(at, "text", "default"); Reg.Remove(at, "extra"); } };
+            try
+            {
+                Reg.SetDword(at, "num", 7); Reg.SetString(at, "text", "mine = 1|2"); Reg.SetExpand(at, "path", "%TEMP%\\x"); Reg.SetDword(at, "gone", -3);
+                t.TurnOn(); ok("undo: the tweak is on", t.IsOn && Reg.IsString(at, "text", "on"));
+                t.TurnOff(); ok("undo: numbers and texts are back", Reg.IsDword(at, "num", 7) && Reg.IsString(at, "text", "mine = 1|2"));
+                ok("undo: a path keeps its kind", Reg.IsString(at, "path", "%TEMP%\\x") && Reg.IsExpand(at, "path"));
+                ok("undo: what was removed is back, what was added is gone", Reg.IsDword(at, "gone", -3) && Reg.Get(at, "extra") == null);
+                ok("undo: nothing is left in the settings", Settings.Keys("was.undo_test.").Count == 0);
+                t.TurnOn(); Undo.Forget("undo_test"); t.TurnOff(); ok("undo: not remembered (switched on by an older Quillion): the default", Reg.IsDword(at, "num", 0) && Reg.IsString(at, "text", "default"));
+                Reg.SetDword(at, "num", 7); t.TurnOn(); Reg.SetDword(at, "num", 9); t.TurnOn(); t.TurnOff(); ok("undo: changed by something else meanwhile: the newest own value", Reg.IsDword(at, "num", 9));
+            }
+            finally { try { Reg.DeleteKey(at); } catch { } }
+            ok("undo: no trace of the test", Reg.ValueNames(at).Length == 0);
+        }
+
         // ------------------------------------------------------------ --profiletest <folder>: pretend person, pictures of the page
         void ProfileTest(string dir)
         {
@@ -536,7 +574,7 @@ namespace Pulse
                 if (File.Exists(pic)) { Avatar.SetCustom(pic); Settings.SetMem("avatarSrc", "Custom"); LoadAvatarUi(); }
                 { var ps = Below(page).OfType<ToggleButton>().First(b => AutomationProperties.GetName(b) == "Show Quillion on your Discord profile"); ps.IsChecked = true; ps.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); ok("Discord switch works on both pages", Settings.Get("presence") == "1" && E<ToggleButton>("PresenceToggle").IsChecked == true); { var mine = Below(page).OfType<TextBox>().First(t => AutomationProperties.GetName(t) == "Discord: second line"); ok("own Discord text can be written when it is on", mine.IsVisible); mine.Text = "Ranked tonight"; ok("and is kept", Settings.Get("presence2") == "Ranked tonight"); } ps.BringIntoView(); wait(0.3); Shot("pf_presence"); ps.IsChecked = false; ps.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); ok("and off again", Settings.Get("presence") == null && Presence.State == ""); }
                 PluginsTest(dir, ok, wait);
-                LaptopKeeperTest(ok); go("Laptop"); Shot("laptop"); E<ScrollViewer>("PageLaptop").ScrollToBottom(); wait(0.3); Shot("laptop_more");
+                UndoTest(ok); LaptopKeeperTest(ok); go("Laptop"); Shot("laptop"); E<ScrollViewer>("PageLaptop").ScrollToBottom(); wait(0.3); Shot("laptop_more");
                 go("Dashboard"); ok("Home shows your card, and no chat when you are not in it", homeCard != null && homeChat.Children.Count == 0); ok("nothing stays after leaving", pfCard == null && E<StackPanel>("PfLeft").Children.Count == 0); Shot("pf_dashboard");
                 go("Settings"); Shot("pf_settings"); go("Profile"); ok("everything is still there", says("Milo") && says("RTX"));
                 foreach (var vr in new[] { new[] { "Top", "Pop", "Ocean" }, new[] { "Compact", "Terminal", "Toxic" } })

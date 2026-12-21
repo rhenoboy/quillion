@@ -388,6 +388,7 @@ namespace Pulse
         /// After the window is up: every plugin starts, and a .qln that opened Quillion is offered.
         void StartPlugins()
         {
+            if (!selfTest && Settings.Get("plugRestart") != null) Settings.Set("plugRestart", null); // this is that restart, also when it was not done with our button
             foreach (var p in plugs.Values.ToList()) { plugStarting = p.Id; PlugSafe(p, () => p.Start()); } plugStarting = null;
             foreach (var r in plugRefused) Log("Plugin not loaded: " + r, "warn");
             string off = Settings.Get("scanOff");
@@ -493,23 +494,24 @@ namespace Pulse
             if (first && Settings.Get("plugWant") == null) Settings.Set("plugWant", Settings.Get("v3") != null ? "1" : "0"); // 1: had Quillion before plugins, so the parts come back
             bool before = Settings.Get("plugWant") == "1";
             if (!isAdmin) return; // PlugWaits tells why they are not there yet
+            var mine = new Dictionary<string, PluginFile>(plugFiles); // a copy: the window changes the real one meanwhile
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 string why; var list = PluginStore.Index(out why); if (why != null) return; bool all = true;
                 foreach (var d in list)
                 {
-                    string id = J.Str(d, "id"), ver = J.Str(d, "version"); PluginFile have; bool had; lock (plugFiles) had = plugFiles.TryGetValue(id, out have);
+                    string id = J.Str(d, "id"), ver = J.Str(d, "version"); PluginFile have; bool had = mine.TryGetValue(id, out have);
                     bool wasIn = J.Yes(d, "wasBuiltIn") && first && before && Settings.Get("plugGone." + id) == null;
                     if (!(had && have.Official && PluginStore.Newer(ver, have.Version)) && !(wasIn && !had)) continue;
                     try
                     {
                         var p = PluginStore.Read(PluginStore.Get(id), out why);
-                        if (p != null && p.Official && p.Id == id) win.Dispatcher.BeginInvoke(new Action(() => PlugPut(p, false)));
-                        else if (wasIn) all = false;
+                        bool put = p != null && p.Official && p.Id == id && (bool)win.Dispatcher.Invoke(new Func<bool>(() => PlugPut(p, false)));
+                        if (!put && wasIn) all = false;
                     }
                     catch { if (wasIn) all = false; }
                 }
-                if (all) win.Dispatcher.BeginInvoke(new Action(() => Settings.Set("plugStart", "1"))); // a download failed: the next start tries again
+                if (all) win.Dispatcher.BeginInvoke(new Action(() => Settings.Set("plugStart", "1"))); // a download failed, or it could not be saved: the next start tries again
             });
         }
 

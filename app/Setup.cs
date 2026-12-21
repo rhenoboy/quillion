@@ -242,8 +242,9 @@ namespace PulseSetup
     // ---------------------------------------------------------------- the setup window
     class SetupWindow : Window
     {
-        static readonly Color Bg = Color.FromRgb(0x16, 0x10, 0x13), Panel = Color.FromRgb(0x22, 0x1A, 0x1E), Line = Color.FromRgb(0x3A, 0x2C, 0x32),
-            Accent = Color.FromRgb(0xFF, 0x2D, 0x55), Accent2 = Color.FromRgb(0xC8, 0x10, 0x2E), Muted = Color.FromRgb(0xB5, 0xA6, 0xAC);
+        // the colours of the website and the app: ink and one blue, flat
+        static readonly Color Bg = Color.FromRgb(0x10, 0x13, 0x17), Panel = Color.FromRgb(0x18, 0x1D, 0x23), Line = Color.FromRgb(0x2A, 0x32, 0x3B),
+            Accent = Color.FromRgb(0x6C, 0xB6, 0xFF), OnAccent = Color.FromRgb(0x0B, 0x10, 0x16), Muted = Color.FromRgb(0x9A, 0xA7, 0xB4);
 
         readonly StackPanel options, working, done;
         readonly CheckBox chkDesktop, chkOpen;
@@ -262,7 +263,7 @@ namespace PulseSetup
             var root = new Border
             {
                 CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Line),
-                Background = new LinearGradientBrush(Color.FromRgb(0x2A, 0x10, 0x18), Bg, 60), Padding = new Thickness(28, 18, 28, 26)
+                Background = new SolidColorBrush(Bg), Padding = new Thickness(28, 18, 28, 26)
             };
             root.MouseLeftButtonDown += (s, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
             var main = new StackPanel();
@@ -304,7 +305,7 @@ namespace PulseSetup
             // --- working
             working = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 8) };
             status = new TextBlock { Text = "Starting...", FontSize = 14, Foreground = Brushes.White, Margin = new Thickness(0, 0, 0, 10) };
-            bar = new ProgressBar { Height = 8, Maximum = 1, Foreground = new LinearGradientBrush(Accent, Accent2, 0), Background = new SolidColorBrush(Panel), BorderThickness = new Thickness(0) };
+            bar = new ProgressBar { Height = 8, Maximum = 1, Foreground = new SolidColorBrush(Accent), Background = new SolidColorBrush(Panel), BorderThickness = new Thickness(0) };
             working.Children.Add(status); working.Children.Add(bar);
             main.Children.Add(working);
 
@@ -387,8 +388,8 @@ namespace PulseSetup
             return new Button
             {
                 Content = text, Height = 40, MinWidth = 120, Padding = new Thickness(20, 0, 20, 0), Margin = new Thickness(10, 0, 0, 0),
-                FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, Cursor = Cursors.Hand, Template = FlatTemplate(),
-                Background = primary ? (Brush)new LinearGradientBrush(Accent, Accent2, 0) : new SolidColorBrush(Panel),
+                FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = primary ? new SolidColorBrush(OnAccent) : Brushes.White, Cursor = Cursors.Hand, Template = FlatTemplate(),
+                Background = new SolidColorBrush(primary ? Accent : Panel),
                 BorderBrush = new SolidColorBrush(primary ? Colors.Transparent : Line), BorderThickness = new Thickness(1)
             };
         }

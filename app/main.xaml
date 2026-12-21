@@ -1262,7 +1262,7 @@
             <ScrollViewer x:Name="PagePerformance" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
               <StackPanel Margin="36,0,36,28">
                 <TextBlock Text="PC Optimize" Style="{StaticResource H1}"/>
-                <TextBlock Text="Fine-tune Windows for speed. Every tweak is reversible: switch it off again to restore the Windows default." Style="{StaticResource Sub}" Margin="0,4,0,18"/>
+                <TextBlock Text="Fine-tune Windows for speed. Every tweak is reversible: switch it off again and you get back what you had." Style="{StaticResource Sub}" Margin="0,4,0,18"/>
                 <Border Style="{StaticResource Card}" Margin="0,0,0,18">
                   <StackPanel>
                     <TextBlock Text="PC behaviour" Style="{StaticResource CardTitle}"/>
@@ -1280,7 +1280,7 @@
                     <TextBlock x:Name="TweakSummary" Text="" Style="{StaticResource Small}" Margin="0,2,0,0"/>
                   </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button x:Name="BtnRevertAll" Style="{StaticResource Ghost}" Content="Restore defaults" Margin="0,0,8,0"/>
+                    <Button x:Name="BtnRevertAll" Style="{StaticResource Ghost}" Content="Undo all" Margin="0,0,8,0"/>
                     <Button x:Name="BtnApplyRec" Style="{StaticResource Primary}" Content="Apply all recommended"/>
                   </StackPanel>
                 </Grid>

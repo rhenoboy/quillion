@@ -247,6 +247,7 @@ namespace Pulse
         }
         static void SetValue(string path, string name, object value, RegistryValueKind kind)
         {
+            Undo.Remember(path, name);
             string h, s; Split(path, out h, out s);
             using (var b = Hive(h))
             using (var k = b.CreateSubKey(s))
@@ -257,9 +258,15 @@ namespace Pulse
         }
         public static void SetDword(string path, string name, int value) { SetValue(path, name, value, RegistryValueKind.DWord); }
         public static void SetString(string path, string name, string value) { SetValue(path, name, value, RegistryValueKind.String); }
+        public static void SetExpand(string path, string name, string value) { SetValue(path, name, value, RegistryValueKind.ExpandString); }
+        public static bool IsExpand(string path, string name)
+        {
+            try { string h, s; Split(path, out h, out s); using (var b = Hive(h)) using (var k = b.OpenSubKey(s, false)) return k != null && k.GetValueKind(name) == RegistryValueKind.ExpandString; } catch { return false; }
+        }
         public static void SetBinary(string path, string name, byte[] value) { SetValue(path, name, value, RegistryValueKind.Binary); }
         public static void Remove(string path, string name)
         {
+            Undo.Remember(path, name);
             string h, s; Split(path, out h, out s);
             using (var b = Hive(h))
             using (var k = b.OpenSubKey(s, true))
@@ -303,6 +310,45 @@ namespace Pulse
         }
     }
 
+    // ------------------------------------------------------------------ undo
+    /// While a tweak is switched on, this writes down what every registry value was before. Switching it off gives exactly that
+    /// back, and not only the Windows default: someone who had their own setting keeps it.
+    static class Undo
+    {
+        [ThreadStatic] static string id;
+        static string Key(string path, string name) { return "was." + id + "." + path + "|" + name; }
+
+        public static void Start(string tweak) { Forget(tweak); id = tweak; }
+        public static void Stop() { id = null; }
+        public static void Forget(string tweak) { foreach (var k in Settings.Keys("was." + tweak + ".")) Settings.Set(k, null); }
+
+        public static void Remember(string path, string name)
+        {
+            if (id == null) return; string key = Key(path, name); if (Settings.Get(key) != null) return; // the first one counts: later ones are ours
+            object v = Reg.Get(path, name); string t = v as string;
+            if (v == null) Settings.Set(key, "none");
+            else if (v is int) Settings.Set(key, "d:" + (int)v);
+            else if (t != null && t.IndexOf('\n') < 0 && t.IndexOf('\r') < 0) Settings.Set(key, (Reg.IsExpand(path, name) ? "x:" : "s:") + t);
+        }
+
+        /// Puts back what was there. Returns how many values.
+        public static int Restore(string tweak)
+        {
+            int n = 0; string start = "was." + tweak + ".";
+            foreach (var key in Settings.Keys(start))
+            {
+                string at = key.Substring(start.Length), v = Settings.Get(key); int i = at.LastIndexOf('|'), d; if (i < 0 || v == null) continue;
+                string path = at.Substring(0, i), name = at.Substring(i + 1);
+                if (v == "none") Reg.Remove(path, name);
+                else if (v.StartsWith("d:") && int.TryParse(v.Substring(2), out d)) Reg.SetDword(path, name, d);
+                else if (v.StartsWith("s:")) Reg.SetString(path, name, v.Substring(2));
+                else if (v.StartsWith("x:")) Reg.SetExpand(path, name, v.Substring(2));
+                Settings.Set(key, null); n++;
+            }
+            return n;
+        }
+    }
+
     // ------------------------------------------------------------------ settings
     static class Settings
     {
@@ -324,6 +370,7 @@ namespace Pulse
             catch { }
         }
         public static string Get(string key) { string v; lock (data) return data.TryGetValue(key, out v) ? v : null; } // installers and other work on their own thread use this too
+        public static List<string> Keys(string start) { lock (data) return data.Keys.Where(k => k.StartsWith(start, StringComparison.Ordinal)).ToList(); }
         public static void Set(string key, string value)
         {
             lock (data) { if (value == null) data.Remove(key); else data[key] = value; }

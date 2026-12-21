@@ -229,6 +229,7 @@ namespace Pulse
             try { Directory.CreateDirectory(logDir); } catch { }
             logFile = IOPath.Combine(logDir, "activity.log");
             Settings.Load(logDir);
+            if (profileTest) TestDefaults(args[1]); // the test never writes in the log or music history of the person at this PC
             Settings.Test = selfTest || args.Length > 0 && (args[0] == "--ramtest" || args[0] == "--stresstest");
             string testLook = selfTest ? Environment.GetEnvironmentVariable("QUILLION_LOOK") : null; // "Solid,Ocean,Sidebar", in memory only
             if (testLook != null) { var l = testLook.Split(','); Settings.SetMem("look", l[0]); Settings.SetMem("accent", l[1]); Settings.SetMem("layout", l[2]); Settings.SetMem("wall", null); }
@@ -898,7 +899,7 @@ namespace Pulse
             if (!CanUse(t)) { Log("'" + t.Name + "' needs administrator rights.", "warn"); return false; }
             try
             {
-                if (enable) t.Apply(); else t.Revert();
+                if (enable) t.TurnOn(); else t.TurnOff();
                 if (t.Power) Settings.Set("keep." + t.Id, enable ? "1" : null); // Quillion keeps it on, see LaptopKeeper
                 Log((enable ? "Applied: " : "Reverted: ") + t.Name + (t.Note != null && t.Note != "Plugged in only" ? " (" + t.Note + " to take full effect)" : ""), "ok");
                 return true;
@@ -973,8 +974,8 @@ namespace Pulse
         void RevertTweaks(List<Tweak> scope)
         {
             var active = scope.Where(t => !t.DefaultOn && CanUse(t) && t.IsOn).ToList();
-            if (active.Count == 0) { Ask("Nothing to undo - these settings are already at the Windows defaults."); return; }
-            if (Ask("Restore Windows defaults for " + active.Count + " active tweak(s)?", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (active.Count == 0) { Ask("Nothing to undo: none of these tweaks is on."); return; }
+            if (Ask("Switch off " + active.Count + " active tweak(s)?\n\nYou get back the settings you had before. Where Quillion does not know those, you get the Windows default.", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             foreach (var t in active) RunTweak(t, false);
             SyncToggles();
             UpdateHealth();

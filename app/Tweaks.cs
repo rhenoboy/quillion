@@ -15,6 +15,18 @@ namespace Pulse
         public bool Admin, Rec, DefaultOn, Power; // Power: a power plan setting that Quillion keeps on (see LaptopKeeper)
         public Func<bool> Test, Available;
         public Action Apply, Revert;
+        /// Power settings and "Best performance while charging" remember the old value themselves, plugins do what they want.
+        bool Remembers { get { return !Power && Id != "lap_mode" && !(Cat ?? "").StartsWith("p:"); } }
+        public void TurnOn()
+        {
+            if (!Remembers) { Apply(); return; }
+            Undo.Start(Id); try { Apply(); } finally { Undo.Stop(); }
+        }
+        public void TurnOff()
+        {
+            Revert(); if (!Remembers) return;
+            if (Undo.Restore(Id) > 0 && IsOn) Revert(); // whatever was there before: off is off
+        }
         public bool IsOn { get { try { return Test(); } catch { return false; } } }
         public bool IsAvailable { get { try { return Available == null || Available(); } catch { return false; } } }
         /// Who else sets this on this PC, so it can not stay on (null = nobody). Quillion then does not fight it.
@@ -182,7 +194,8 @@ namespace Pulse
                 Id = "lap_keyboard", Cat = CatLaptop, Name = "Instant keyboard response", Rec = true,
                 Desc = "Sets the key-repeat delay to the shortest value and the repeat rate to the fastest. Holding a key responds immediately.",
                 Test = () => Reg.IsString(Kbd, "KeyboardDelay", "0"),
-                Apply = () => { Native.SystemParametersInfoPtr(0x0017, 0, IntPtr.Zero, 3); Native.SystemParametersInfoPtr(0x000B, 31, IntPtr.Zero, 3); Reg.SetString(Kbd, "KeyboardDelay", "0"); Reg.SetString(Kbd, "KeyboardSpeed", "31"); },
+                // the registry first: Windows writes the same values itself, and then the old ones are gone before they are remembered (see Undo)
+                Apply = () => { Reg.SetString(Kbd, "KeyboardDelay", "0"); Reg.SetString(Kbd, "KeyboardSpeed", "31"); Native.SystemParametersInfoPtr(0x0017, 0, IntPtr.Zero, 3); Native.SystemParametersInfoPtr(0x000B, 31, IntPtr.Zero, 3); },
                 Revert = () => { Native.SystemParametersInfoPtr(0x0017, 1, IntPtr.Zero, 3); Reg.SetString(Kbd, "KeyboardDelay", "1"); }
             });
             L.Add(new Tweak
@@ -269,7 +282,7 @@ namespace Pulse
                 Id = "animations", Cat = "Visual effects", Name = "Disable window animations", Rec = true,
                 Desc = "Turns off minimize/maximize and taskbar animations so windows appear instantly.",
                 Test = () => Reg.IsString(Desktop + "\\WindowMetrics", "MinAnimate", "0"),
-                Apply = () => { SetAnimation(false); Reg.SetString(Desktop + "\\WindowMetrics", "MinAnimate", "0"); Reg.SetDword(Adv, "TaskbarAnimations", 0); },
+                Apply = () => { Reg.SetString(Desktop + "\\WindowMetrics", "MinAnimate", "0"); Reg.SetDword(Adv, "TaskbarAnimations", 0); SetAnimation(false); },
                 Revert = () => { SetAnimation(true); Reg.SetString(Desktop + "\\WindowMetrics", "MinAnimate", "1"); Reg.SetDword(Adv, "TaskbarAnimations", 1); }
             });
             L.Add(new Tweak
@@ -353,7 +366,7 @@ namespace Pulse
                 Id = "mouse_accel", Cat = "Gaming", Name = "Disable mouse acceleration",
                 Desc = "Turns off \"Enhance pointer precision\" for 1:1 mouse movement, preferred for gaming with a mouse.",
                 Test = () => Reg.IsString(Mouse, "MouseSpeed", "0"),
-                Apply = () => { Native.SystemParametersInfo(0x0004, 0, new[] { 0, 0, 0 }, 3); Reg.SetString(Mouse, "MouseSpeed", "0"); Reg.SetString(Mouse, "MouseThreshold1", "0"); Reg.SetString(Mouse, "MouseThreshold2", "0"); },
+                Apply = () => { Reg.SetString(Mouse, "MouseSpeed", "0"); Reg.SetString(Mouse, "MouseThreshold1", "0"); Reg.SetString(Mouse, "MouseThreshold2", "0"); Native.SystemParametersInfo(0x0004, 0, new[] { 0, 0, 0 }, 3); },
                 Revert = () => { Native.SystemParametersInfo(0x0004, 0, new[] { 6, 10, 1 }, 3); Reg.SetString(Mouse, "MouseSpeed", "1"); Reg.SetString(Mouse, "MouseThreshold1", "6"); Reg.SetString(Mouse, "MouseThreshold2", "10"); }
             });
 
