@@ -36,7 +36,8 @@ export const foot = (...lines) => text(lines.map((l) => `-# ${l}`));
 export const DL_NOTE = 'The team can see who clicks Download. Names are deleted after 30 days.';
 export const download = (from) => btn(`dl:${from}`, 'Download', 'download', 1);
 
-const PLUGIN_ICON = { ping: 'wifi', colors: 'palette', lyrics: 'music', crosshair: 'crosshair', getapps: 'download', fasterapps: 'rocket', launcher: 'gamepad', planner: 'calendar', potato: 'laptop' };
+const PLUGIN_ICON = { ping: 'wifi', colors: 'palette', lyrics: 'music', crosshair: 'crosshair', getapps: 'download', fasterapps: 'rocket', launcher: 'gamepad', planner: 'calendar', potato: 'laptop',
+  aimready: 'crosshair', aimlab: 'star', fncomp: 'gamepad', cs2config: 'code', robloxfps: 'rocket', fivemfix: 'setup', shaderclean: 'bolt', gamemodeplus: 'rocketlaunch', sessionstats: 'clock', serverpicker: 'globe' };
 
 /** The news post about Quillion Browser (sync.mjs sends it once). */
 export const browserNews = () => panel('announcements',
@@ -179,7 +180,7 @@ export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
       head('Plugins', 'Pick the parts you want in Quillion. You need Quillion 3.5 or newer.'), sep(),
       item('setup', 'How to install one', '**1.** Click the button of the plugin below, then you get a .qln file\n**2.** Open Quillion and go to **Plugins**\n**3.** Click **Install a .qln file**, pick the file and say **Yes**\n-# Or skip the file: click **Add** next to the plugin in Quillion. Both need **Restart as admin** (bottom left).'),
       sep(), ...plugs('Gaming', PLUGINS.filter((p) => p.group === 'Gaming')), ...plugs('Apps and more', PLUGINS.filter((p) => p.group !== 'Gaming')),
-      text(`### ${ic('lab')} Coming soon`), ...(SOON.length ? SOON.map((p) => item(p.icon || 'plugin', p.name, `${p.about}${p.group ? `\n-# ${p.group}` : ''}`)) : [text(`New plugins we are working on show up here. Ideas go in ${L('plugin-lab')}.`)]),
+      ...(SOON.length ? [text(`### ${ic('lab')} Coming soon`), ...SOON.map((p) => item(p.icon || 'plugin', p.name, `${p.about}${p.group ? `\n-# ${p.group}` : ''}`))] : [text(`### ${ic('lab')} Coming soon`, `New plugins we are working on show up here. Ideas go in ${L('plugin-lab')}.`)]), // one part when empty: the panel has 19 plugins and Discord allows 40 parts
       sep(), row(link('How to make a plugin', `${REPO_URL}/tree/main/plugins`, 'code')),
       foot('Official plugins are checked and signed by our team. Quillion checks that every time it starts.', 'Only use the download buttons here. Never open a .qln file someone sends you.')), []],
 
@@ -219,15 +220,13 @@ export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
       item('gamepad', 'Free, for everyone', 'Quillion is free and open source. No ads, no paid version, no account. You can read every line of the code yourself.'),
       item('idea', 'My first app', 'This is the first app I ever made. I built it with the help of AI, and I learned a lot along the way. That is also why I keep it open: you can see what it does, and you can help make it better.'),
       item('chat', 'Made with you', `Many changes came from people in this server. Found a bug or have an idea? Tell us in ${L('ideas')} or ${L('bug-reports')}.`),
-      sep(), text(`### ${ic('rocketlaunch')} What is coming`,
-        'We are working on a big set of new plugins for games. They come out when they are tested, not before.',
-        `**Aim lab**: train your aim inside Quillion, and get advice on your sensitivity, with the same feel in every game.`,
-        `**Aim ready**: mouse acceleration off, and a test of how fast your mouse reports.`,
-        `**Fortnite, CS2 and Roblox**: competitive settings, a clean CS2 config and a higher Roblox FPS limit, with one click back to how it was.`,
-        `**FiveM fix** and **Shader cleaner**: clear the caches that cause stutters and long loading.`,
-        `**Game mode+** and **Session stats**: your game gets priority while you play, and after playing you see your playtime and FPS.`,
-        `**Server picker**: find the game servers with the lowest ping for you.`),
-      sep(), foot(`New plugins show up in ${L('plugins')}. Want a ping when they are out? Pick Update pings in ${L('roles')}.`)), []],
+      sep(), foot('What is coming is in the panel below. It updates by itself.')), []],
+
+    ['plans', panel(null,
+      head('Plans', 'What you write here shows in #why-quillion under What is coming, within 5 minutes.'), sep(),
+      item('idea', 'One plan per message', 'The first line is the name, like **Aim lab**. The lines under it are a short text.'),
+      item('stop', 'Done or cancelled?', 'Delete the message. A plugin also leaves the list by itself once it is online.'),
+      sep(), foot('Only the team can see this channel. Write in English: everyone reads it.')), []],
 
     ['dont-type-here', panel('trap',
       head('Do not type here', 'This channel catches spam bots.'), sep(),

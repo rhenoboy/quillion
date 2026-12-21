@@ -39,6 +39,7 @@ export default {
       if (minute % 5 === 3) await job('members', () => memberCounter(env));
       if (minute % 5 === 2) await job('tiktok', () => tiktokWatch(env));
       if (minute % 5 === 4) await job('beta', () => betaWatch(env));
+      if (minute % 5 === 1) await job('plans', () => comingJob(env));
     })());
   },
 
@@ -802,7 +803,7 @@ async function websitePost(env, cfg, rels, total) {
 }
 
 // ------------------------------------------------------------ #status: when the owner is around (discord/status.mjs)
-const STATUS_TEXT = 400, REVIEW_STATE = 401, HOLIDAY_TEXT = 402; // ids of texts in panels that the Worker changes later
+const STATUS_TEXT = 400, REVIEW_STATE = 401, HOLIDAY_TEXT = 402, COMING_TEXT = 403; // ids of texts in panels that the Worker changes later
 const qi = (k) => { const e = v2Emojis()[k]; return e ? `<:${e.name}:${e.id}>` : ''; };
 function statusLine(s) {
   const t = s.next ? Math.floor(s.next.getTime() / 1000) : 0;
@@ -836,6 +837,37 @@ async function statusJob(env) {
   else if (now !== statusLine(s) || (world && hol !== world)) await dapi(env, 'PATCH', `/channels/${id}/messages/${mine.id}`, { components: comps, allowed_mentions: { parse: [] } });
   const ch = await dapi(env, 'GET', `/channels/${id}`);
   if (ch.name !== name) { await dapi(env, 'PATCH', `/channels/${id}`, { name }, 'Status'); await refreshReviews(env, cfg, s).catch((e) => console.log(`reviews: ${e.message}`)); }
+}
+
+// ------------------------------------------------------------ "What is coming" in #why-quillion, from the messages in #plans (team only)
+/** The plans: one message is one plan (first line the name, the rest its text). A plugin that is online leaves the list by itself. */
+export function comingPlans(msgs, online) {
+  return msgs.filter((m) => !(m.flags & V2) && (m.content || '').trim()).reverse().map((m) => {
+    const [first, ...rest] = m.content.trim().split('\n');
+    return { name: first.replace(/[*_#`>]/g, '').trim().slice(0, 80), about: rest.join(' ').replace(/\s+/g, ' ').trim().slice(0, 250) };
+  }).filter((p) => p.name && !online.has(p.name.toLowerCase())).slice(0, 12);
+}
+const PLAN_ICON = [[/aim|sens|crosshair/i, 'crosshair'], [/fortnite|cs2|roblox|valorant|minecraft|game mode/i, 'gamepad'], [/fivem|shader|clean|fix/i, 'bolt'],
+  [/server|ping|wi-?fi|lag/i, 'wifi'], [/stats|fps|time/i, 'clock'], [/browser|web/i, 'globe'], [/android|phone|app/i, 'apps'], [/music|lyrics/i, 'music']];
+const planIcon = (name) => { const m = PLAN_ICON.find(([re]) => re.test(name)); return qi(m ? m[1] : 'rocketlaunch') || qi('star'); };
+/** The panel: a title, then each plan on its own: icon, name in bold, its text under it. */
+export function comingPanel(plans, ch) {
+  const list = plans.length ? plans.map((p) => ({ type: 10, content: `${planIcon(p.name)} **${p.name}**${p.about ? `\n${p.about}` : ''}` }))
+    : [{ type: 10, content: `Nothing announced right now. Ideas go in <#${ch.ideas}>.` }];
+  return [{ type: 17, accent_color: BRAND, components: [
+    { type: 10, id: COMING_TEXT, content: `## ${qi('rocketlaunch')} What is coming\nWhat we are working on now. Each one comes out when it is tested, not before.` }, { type: 14, divider: true, spacing: 2 },
+    ...list.flatMap((t, i) => (i ? [{ type: 14, divider: false, spacing: 1 }, t] : [t])), { type: 14, divider: true, spacing: 2 },
+    { type: 10, content: `-# New plugins show up in <#${ch.plugins}>. Want a ping when they are out? Pick Update pings in <#${ch.roles}>.` }, translateRow()] }];
+}
+const texts = (cs, out = []) => { (cs || []).forEach((c) => { if (c.type === 10) out.push(c.content); texts(c.components, out); }); return out; };
+async function comingJob(env) {
+  const cfg = await channels(env.REPO), ch = (cfg && cfg.channels) || {}, wid = ch['why-quillion'], pid = ch.plans; if (!wid || !pid) return;
+  const [plans, idx] = await Promise.all([dapi(env, 'GET', `/channels/${pid}/messages?limit=50`), getJson('https://quillion-optimizer.pages.dev/plugins/index.json', 300)]);
+  const online = new Set(((idx && idx.plugins) || []).map((p) => String(p.name).toLowerCase()));
+  const comps = comingPanel(comingPlans(plans, online), ch);
+  const mine = (await dapi(env, 'GET', `/channels/${wid}/messages?limit=20`)).find((m) => m.author.bot && hasPart(m, COMING_TEXT));
+  if (!mine) await dapi(env, 'POST', `/channels/${wid}/messages`, { flags: V2, components: comps, allowed_mentions: { parse: [] } });
+  else if (texts(mine.components).join('\n') !== texts(comps).join('\n')) await dapi(env, 'PATCH', `/channels/${wid}/messages/${mine.id}`, { components: comps, allowed_mentions: { parse: [] } });
 }
 
 // ------------------------------------------------------------ plugin reviews: a ticket, an upload page, the AI, then the team

@@ -11,7 +11,7 @@ let ctx = await context();
 // 0. names: one emoji per channel and category, always the same form ("👋｜welcome", "⚡ | START HERE"),
 //    and our own line icons (discord/icons/*.png) as the bot's own emoji, used in every panel
 const NAMES = {
-  welcome: '👋', 'why-quillion': '💙', rules: '📜', roles: '🎭', 'new-members': '🎉', announcements: '📢', changelog: '📝', giveaways: '🎁', tiktok: '🎬',
+  welcome: '👋', 'why-quillion': '💙', plans: '🗺️', rules: '📜', roles: '🎭', 'new-members': '🎉', announcements: '📢', changelog: '📝', giveaways: '🎁', tiktok: '🎬',
   downloads: '📥', plugins: '🧩', 'beta-testers': '🧪', website: '🌐', 'is-it-safe': '🛡️', 'open-source': '🔓', help: '❓', tickets: '🎫',
   'bug-reports': '🐞', general: '💬', setups: '📸', ideas: '💡', 'plugin-lab': '🛠️', boosters: '💎', partners: '🤝', 'partner-chat': '🔐',
   staff: '🔒', 'admin-panel': '🔑', 'ticket-logs': '📄', 'security-log': '🛡️', 'dont-type-here': '🚫', 'Quillion Talk': '🎙️', Gaming: '🎮', Chill: '🎧',
@@ -122,6 +122,15 @@ await ensureChannel('is-it-safe', 'is-it-safe', /quillion/i, 'Why a virus scanne
 
 // 0f2. #why-quillion: why Quillion was made, and what is coming
 await ensureChannel('why-quillion', 'why-quillion', /info|start here/i, 'Why Quillion exists, and what is coming next.', ctx.ch.welcome);
+
+// 0f3. #plans (team only): one plan per message. The Worker shows them in #why-quillion under "What is coming".
+await ensureChannel('plans', 'plans', /staff/i, 'One plan per message: first line the name, then a short text. It shows in #why-quillion by itself. Delete a message to remove it.', ctx.ch.staff);
+if (ctx.ch.plans && !(await api('GET', `/channels/${ctx.ch.plans}/messages?limit=50`)).some((m) => !(m.flags & V2) && m.content)) {
+  // one plan per coming plugin, with its exact name: it leaves the list by itself once the plugin is online. Oldest first.
+  for (const t of ["**Aim lab**\nA small aim trainer that looks at how you aim, gives advice for your sensitivity and the same feel in every game.","**Aim ready**\nMouse acceleration off, Windows pointer speed 1:1, and a test of how fast your mouse reports.","**Fortnite comp**\nFortnite in one click on the settings that competitive players use, and back to your own settings with one click.","**CS2 config**\nA CS2 autoexec with settings for more FPS and less delay, made and removed in one click.","**Roblox FPS**\nSets the Maximum Frame Rate of Roblox to what your screen can show, with the setting of Roblox itself.","**FiveM fix**\nClears the FiveM cache, the best known fix for stutters, crashes and long loading.","**Shader cleaner**\nClears the shader caches of NVIDIA, AMD, Intel and DirectX, for stutters after a driver update.","**Game mode+**\nWhile you play, your game goes first and apps in the background wait. Everything goes back after.","**Session stats**\nHow long you played each game, and your average FPS per session.","**Server picker**\nYour ping to the CS2 data centres, so you only play on servers with good ping."])
+    await api('POST', `/channels/${ctx.ch.plans}/messages`, { content: t, allowed_mentions: { parse: [] } });
+  console.log('plans: the first plans are in.');
+}
 
 // 0e. #roles: members pick or drop roles with buttons any time, plus an opt-in role for update pings
 await ensureChannel('roles', 'roles', /info|start here/i, 'Click a button to get or remove a role.');
