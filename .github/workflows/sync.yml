@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: 20
       - run: node discord/refresh.test.mjs
+      - run: node discord/posts.test.mjs # a panel that is too big stops the whole update
       - run: node discord/sync.mjs
       # a commit message with [look] also sends the server banner, icon and invite background again
       - run: node discord/boost.mjs

@@ -51,11 +51,18 @@ export const browserNews = () => panel('announcements',
   foot('Free and open source. Only download it from our website.'));
 
 /** [channel, panel, old plain-text posts it replaces, a second panel under it] */
+/** How many parts Discord counts in a message (it allows 40), and how many letters (4000). */
+export const parts = (cs) => (cs || []).reduce((n, c) => n + 1 + parts(c.components) + (c.accessory ? 1 : 0), 0);
+export const letters = (cs) => (cs || []).reduce((n, c) => n + (c.type === 10 ? c.content.length : 0) + letters(c.components), 0);
+
 export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
   const verify = `\`\`\`\ngh attestation verify "Quillion.Setup.exe" --repo ${REPO}\n\`\`\``;
   // one text per group and the buttons under it: a message can have 40 parts, and this way about 20 plugins fit
-  const plugs = (title, list) => (list.length ? [text(`### ${title}`, ...list.map((p) => `${ic(PLUGIN_ICON[p.id] || 'plugin')} **${p.name}**\n${p.about}`)),
-    ...Array.from({ length: Math.ceil(list.length / 5) }, (_, i) => row(...list.slice(i * 5, i * 5 + 5).map((p) => link(p.name, `${SITE}/plugins/${p.id}.qln`, 'download')))), sep()] : []);
+  // more plugins than that? Then the name is the download link and there are no buttons, and with even more only the names:
+  // Discord refuses a panel that is too big, and then nothing of it changes any more
+  const plugs = (title, list, buttons, about = true) => (list.length ? [text(`### ${title}`, ...list.map((p) => `${ic(PLUGIN_ICON[p.id] || 'plugin')} ${buttons ? `**${p.name}**` : `**[${p.name}](${SITE}/plugins/${p.id}.qln)**`}${about ? `\n${p.about}` : ''}`)),
+    ...(!buttons ? [] : Array.from({ length: Math.ceil(list.length / 5) }, (_, i) => row(...list.slice(i * 5, i * 5 + 5).map((p) => link(p.name, `${SITE}/plugins/${p.id}.qln`, 'download'))))), sep()] : []);
+  const fits = (make) => [make(true, true), make(true, false), make(false, false)].find((p) => parts(p) <= 40 && letters(p) <= 4000) || make(false, false, false);
   return [
     ['welcome', panel('welcome',
       head('Welcome to Quillion', 'A free, open source app that gets your Windows PC ready for gaming.'), sep(),
@@ -176,13 +183,13 @@ export function infoPosts({ L, U, REPO, REPO_URL, PLUGINS = [], SOON = [] }) {
       sep(), { type: 10, id: 50, content: '-# Newest version, downloads and members: updated by the bot.' },
       row(link('Open the website', SITE, 'globe'), link('Changelog', `${SITE}/changelog`, 'changelog'), download('website')), foot(DL_NOTE)), []],
 
-    ['plugins', panel('plugins',
+    ['plugins', fits((games, apps, about) => panel('plugins',
       head('Plugins', 'Pick the parts you want in Quillion. You need Quillion 3.5 or newer.'), sep(),
-      item('setup', 'How to install one', '**1.** Click the button of the plugin below, then you get a .qln file\n**2.** Open Quillion and go to **Plugins**\n**3.** Click **Install a .qln file**, pick the file and say **Yes**\n-# Or skip the file: click **Add** next to the plugin in Quillion. Both need **Restart as admin** (bottom left).'),
-      sep(), ...plugs('Gaming', PLUGINS.filter((p) => p.group === 'Gaming')), ...plugs('Apps and more', PLUGINS.filter((p) => p.group !== 'Gaming')),
+      item('setup', 'How to install one', '**1.** Click the plugin you want below, then you get a .qln file\n**2.** Open Quillion and go to **Plugins**\n**3.** Click **Install a .qln file**, pick the file and say **Yes**\n-# Or skip the file: click **Add** next to the plugin in Quillion. Both need **Restart as admin** (bottom left).'),
+      sep(), ...plugs('Gaming', PLUGINS.filter((p) => p.group === 'Gaming'), games, about), ...plugs('Apps and more', PLUGINS.filter((p) => p.group !== 'Gaming'), apps, about),
       ...(SOON.length ? [text(`### ${ic('lab')} Coming soon`), ...SOON.map((p) => item(p.icon || 'plugin', p.name, `${p.about}${p.group ? `\n-# ${p.group}` : ''}`))] : [text(`### ${ic('lab')} Coming soon`, `New plugins we are working on show up here. Ideas go in ${L('plugin-lab')}.`)]), // one part when empty: the panel has 19 plugins and Discord allows 40 parts
       sep(), row(link('How to make a plugin', `${REPO_URL}/tree/main/plugins`, 'code')),
-      foot('Official plugins are checked and signed by our team. Quillion checks that every time it starts.', 'Only use the download buttons here. Never open a .qln file someone sends you.')), []],
+      foot('Official plugins are checked and signed by our team. Quillion checks that every time it starts.', 'Only download plugins here or in Quillion. Never open a .qln file someone sends you.'))), []],
 
     ['plugin-lab', panel('lab',
       head('Plugin lab', 'Make Quillion plugins together: ideas, questions and help.'), sep(),

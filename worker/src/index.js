@@ -30,7 +30,7 @@ export default {
       await job('ticket AI', () => ticketHelper(env));
       await job('welcome', () => welcomeNewMembers(env));
       await job('trap', () => trapChannel(env));
-      await job('release', () => releaseQuarantine(env));
+      await job('release', () => releaseQuarantine(env, new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 === 7));
       await job('anti-nuke', () => antiNuke(env));
       await job('ideas', () => thankAddedIdeas(env));
       await job('giveaways', () => giveawayJob(env));
@@ -651,13 +651,20 @@ async function trapChannel(env) {
 }
 
 /** Gives trap-channel members their access back once their 5 hours are over (the log line holds the end time). */
-async function releaseQuarantine(env) {
+/** deep: also look further back than 100 messages (every ten minutes), so a busy log never keeps someone hidden. */
+async function releaseQuarantine(env, deep = false) {
   const cfg = await channels(env.REPO);
   const log = cfg && cfg.channels && (cfg.channels['security-log'] || cfg.channels.staff);
   if (!log) return;
   const now = Math.floor(Date.now() / 1000);
-  const all = (await dapi(env, 'GET', `/channels/${log}/messages?limit=100`))
-    .map((m) => ({ m, x: m.author.bot && (m.content || '').match(/-# release:(\d+) uid:(\d+)/) })).filter(({ x }) => x);
+  const all = []; let from = '';
+  for (let page = 0; page < 6; page++) {
+    const list = await dapi(env, 'GET', `/channels/${log}/messages?limit=100${from}`);
+    all.push(...list.map((m) => ({ m, x: m.author.bot && (m.content || '').match(/-# release:(\d+) uid:(\d+)/) })).filter(({ x }) => x));
+    // someone is due? Then the older ones matter too: a longer punishment can stand there
+    if (list.length < 100 || !(deep || all.some(({ x }) => Number(x[1]) <= now))) break;
+    from = `&before=${list[list.length - 1].id}`;
+  }
   const due = all.filter(({ x }) => Number(x[1]) <= now), longer = new Set(all.filter(({ x }) => Number(x[1]) > now).map(({ x }) => x[2])); // still hidden for something else
   if (!due.length) return;
   const roles = await dapi(env, 'GET', `/guilds/${cfg.guild}/roles`);
@@ -793,8 +800,9 @@ async function websitePost(env, cfg, rels, total) {
   if (!post) return;
   const guild = await dapi(env, 'GET', `/guilds/${cfg.guild}?with_counts=true`);
   const members = await memberTotal(env, guild).catch(() => guild.approximate_member_count);
-  const latest = rels.find((r) => !r.draft), v = latest.tag_name.replace(/^v/i, '');
-  const line = `**Newest version** [v${v}](https://quillion-optimizer.pages.dev/changelog.html#v${v}) · <t:${Math.floor(Date.parse(latest.published_at) / 1000)}:R>\n**Downloads** ${total}  ·  **Discord** ${members} members, ${guild.approximate_presence_count} online`;
+  // the version you get with the download button: after a bad version that is an older one than rels[0]
+  const latest = (await latestRelease(env.REPO)) || rels.find((r) => !r.draft), v = latest.tag_name.replace(/^v/i, '');
+  const line = `**Download** [v${v}](https://quillion-optimizer.pages.dev/changelog.html#v${v}) · <t:${Math.floor(Date.parse(latest.published_at) / 1000)}:R>\n**Downloads** ${total}  ·  **Discord** ${members} members, ${guild.approximate_presence_count} online`;
   let found = false, same = false;
   const walk = (cs) => (cs || []).forEach((c) => { if (c.id === 50 && c.type === 10) { found = true; same = c.content === line; c.content = line; } walk(c.components); });
   walk(post.components);

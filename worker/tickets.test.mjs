@@ -125,5 +125,12 @@ for (let n = 0; n < 4; n++) await W.ticketHelper(env); check('13 tickets: all lo
 const now = Math.floor(Date.now() / 1000), del = []; let lines = [[now - 5, '11'], [now + 9999, '11'], [now - 5, '22']].map(([t, u], n) => ({ id: String(n), author: { bot: true }, content: `x\n-# release:${t} uid:${u}` }));
 globalThis.fetch = async (u, o = {}) => { const x = String(u); if (o.method === 'DELETE') { del.push(x); return new Response(null, { status: 204 }); } if (/messages\?limit=100/.test(x)) return new Response(JSON.stringify(lines)); if (/roles$/.test(x)) return new Response(JSON.stringify([{ id: '3', name: '⏳ | Quarantine' }])); if (o.method === 'PATCH') return new Response('{}'); return f0(u, o); };
 await W.releaseQuarantine(env); check('only the one without a longer time comes back', del.length === 1 && del[0].includes('/members/22/')); globalThis.fetch = f0;
+// 16. a busy log: the end of a punishment is further back than 100 messages
+const page = (n) => Array.from({ length: 100 }, (_, i) => ({ id: `${n}${i}`, author: { bot: true }, content: 'joined' })), asked2 = []; let old = [{ id: 'old', author: { bot: true }, content: `x\n-# release:${now - 5} uid:33` }], first = page(1); del.length = 0;
+globalThis.fetch = async (u, o = {}) => { const x = String(u); if (o.method === 'DELETE') { del.push(x); return new Response(null, { status: 204 }); } if (/messages\?limit=100/.test(x)) { asked2.push(x); return new Response(JSON.stringify(/before=/.test(x) ? old : first)); } if (/roles$/.test(x)) return new Response(JSON.stringify([{ id: '3', name: '⏳ | Quarantine' }])); if (o.method === 'PATCH') return new Response('{}'); return f0(u, o); };
+await W.releaseQuarantine(env); check('busy log: a normal minute asks for one page', asked2.length === 1 && !del.length);
+await W.releaseQuarantine(env, true); check('busy log: the deep look finds and frees them', del.length === 1 && del[0].includes('/members/33/'));
+first = [{ id: 'new', author: { bot: true }, content: `x\n-# release:${now - 5} uid:44` }, ...page(2).slice(1)]; old = [{ id: 'old', author: { bot: true }, content: `x\n-# release:${now + 9999} uid:44` }]; del.length = 0;
+await W.releaseQuarantine(env); check('busy log: a longer punishment further back still counts', !del.length); globalThis.fetch = f0;
 console.log('ok', ok, 'failed', bad);
 process.exit(bad ? 1 : 0);
