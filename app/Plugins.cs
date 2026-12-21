@@ -644,6 +644,7 @@ namespace Pulse
             File.WriteAllBytes(Path.Combine(folder, p.Id + ".qln"), signed);
             File.WriteAllText(Path.Combine(folder, "index.json"), "{\"plugins\":[{\"id\":\"" + p.Id + "\",\"name\":\"" + p.Name + "\",\"version\":\"" + p.Version + "\",\"group\":\"" + p.Group + "\",\"about\":\"" + p.About + "\"}]}");
             Environment.SetEnvironmentVariable("QUILLION_PLUGININDEX", Path.Combine(folder, "index.json"));
+            bool realAdmin = isAdmin; isAdmin = true; // the list only offers Add as admin: test it like that, also from a shell without admin rights
             plugIndex = null; E<RadioButton>("NavPlugins").IsChecked = true; for (int i = 0; i < 50 && plugBusy; i++) wait(0.1); wait(0.2);
             var add = Below(E<ScrollViewer>("PagePlugins")).OfType<Button>().FirstOrDefault(b => AutomationProperties.GetName(b) == "Add " + p.Name);
             ok("plugins: the list shows it", add != null); Shot("plugins");
@@ -655,7 +656,7 @@ namespace Pulse
                 isAdmin = adm; Settings.SetMem("plugStart", st); Settings.SetMem("plugWant", wa); PlugDraw(); UpdateHealth();
                 add = Below(E<ScrollViewer>("PagePlugins")).OfType<Button>().FirstOrDefault(b => AutomationProperties.GetName(b) == "Add " + p.Name);
             }
-            if (add == null) return;
+            if (add == null) { isAdmin = realAdmin; return; }
             bool admin = isAdmin; isAdmin = true; PlugDraw(); add = Below(E<ScrollViewer>("PagePlugins")).OfType<Button>().First(b => AutomationProperties.GetName(b) == "Add " + p.Name);
             add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); for (int i = 0; i < 50 && !plugs.ContainsKey(p.Id); i++) wait(0.1);
             ok("plugins: added from the list", plugs.ContainsKey(p.Id) && File.Exists(Path.Combine(PluginStore.Dir, p.Id + ".qln")));
@@ -689,6 +690,7 @@ namespace Pulse
             }
             foreach (var id in plugs.Keys.ToList()) PlugRemove(id);
             foreach (var id in plugFiles.Keys.ToList()) Settings.SetMem("plugGone." + id, null);
+            isAdmin = realAdmin;
 
             // QUILLION_ONLINE=1: the real list and the real signed files from our website, like a person adds them
             if (Environment.GetEnvironmentVariable("QUILLION_ONLINE") == "1")

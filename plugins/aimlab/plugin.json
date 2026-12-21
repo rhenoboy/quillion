@@ -1,0 +1,12 @@
+{
+  "id": "aimlab",
+  "name": "Aim lab",
+  "version": "1.0.0",
+  "about": "A small aim trainer that looks at how you aim, gives advice for your sensitivity and the same feel in every game.",
+  "by": "Quillion team",
+  "group": "Gaming",
+  "class": "QuillionAimLab.AimLabPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "pages": [ { "id": "AimLab", "tab": "Aim lab", "icon": "\uE7C1", "title": "Aim lab", "sub": "Train your aim, and find a sensitivity that fits your hand." } ]
+}

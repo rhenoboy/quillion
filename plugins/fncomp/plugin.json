@@ -1,0 +1,12 @@
+{
+  "id": "fncomp",
+  "name": "Fortnite comp",
+  "version": "1.0.0",
+  "about": "Fortnite in one click on the settings that competitive players use, and back to your own settings with one click.",
+  "by": "Quillion team",
+  "group": "Gaming",
+  "class": "QuillionFnComp.FnCompPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "pages": [ { "id": "FnComp", "tab": "Fortnite comp", "icon": "\uE7FC", "title": "Fortnite comp", "sub": "Performance mode and the settings of competitive players." } ]
+}

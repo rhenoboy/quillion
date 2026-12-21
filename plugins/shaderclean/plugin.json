@@ -1,0 +1,12 @@
+{
+  "id": "shaderclean",
+  "name": "Shader cleaner",
+  "version": "1.0.0",
+  "about": "Clears the shader caches of NVIDIA, AMD, Intel and DirectX, for stutters after a driver update.",
+  "by": "Quillion team",
+  "group": "Gaming",
+  "class": "QuillionShaders.ShadersPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "pages": [ { "id": "ShaderClean", "tab": "Shader cleaner", "icon": "\uE74D", "title": "Shader cleaner", "sub": "Old shaders gone: less stutter after a driver update." } ]
+}

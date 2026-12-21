@@ -1,0 +1,12 @@
+{
+  "id": "sessionstats",
+  "name": "Session stats",
+  "version": "1.0.0",
+  "about": "How long you played each game, and your average FPS and low points per session.",
+  "by": "Quillion team",
+  "group": "Gaming",
+  "class": "QuillionStats.StatsPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "pages": [ { "id": "SessionStats", "tab": "Session stats", "icon": "\uE916", "title": "Session stats", "sub": "How long you played, and how smooth it ran." } ]
+}

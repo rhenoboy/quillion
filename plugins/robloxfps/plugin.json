@@ -1,0 +1,12 @@
+{
+  "id": "robloxfps",
+  "name": "Roblox FPS",
+  "version": "1.0.0",
+  "about": "Sets the Maximum Frame Rate of Roblox to what your screen can show, with the setting of Roblox itself.",
+  "by": "Quillion team",
+  "group": "Gaming",
+  "class": "QuillionRobloxFps.RobloxFpsPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "pages": [ { "id": "RobloxFps", "tab": "Roblox FPS", "icon": "\uE7FC", "title": "Roblox FPS", "sub": "More than 60 FPS in Roblox, with its own setting." } ]
+}

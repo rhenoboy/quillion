@@ -1,0 +1,12 @@
+{
+  "id": "fivemfix",
+  "name": "FiveM fix",
+  "version": "1.0.0",
+  "about": "Clears the FiveM cache, the best known fix for stutters, crashes and long loading, and gives tips for GTA V settings.",
+  "by": "Quillion team",
+  "group": "Gaming",
+  "class": "QuillionFivem.FivemPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "pages": [ { "id": "FivemFix", "tab": "FiveM fix", "icon": "\uE90F", "title": "FiveM fix", "sub": "Less stutter and faster loading in FiveM." } ]
+}

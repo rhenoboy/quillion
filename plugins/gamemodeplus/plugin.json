@@ -1,0 +1,12 @@
+{
+  "id": "gamemodeplus",
+  "name": "Game mode+",
+  "version": "1.0.0",
+  "about": "While you play, your game goes first and browsers, Discord and launchers in the background wait. Everything goes back after.",
+  "by": "Quillion team",
+  "group": "Gaming",
+  "class": "QuillionGameMode.GameModePlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "pages": [ { "id": "GameModePlus", "tab": "Game mode+", "icon": "\uE945", "title": "Game mode+", "sub": "Your game first, the rest waits while you play." } ]
+}

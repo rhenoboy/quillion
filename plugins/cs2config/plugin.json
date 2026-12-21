@@ -1,0 +1,12 @@
+{
+  "id": "cs2config",
+  "name": "CS2 config",
+  "version": "1.0.0",
+  "about": "A CS2 autoexec with settings for more FPS and less delay, made and removed in one click.",
+  "by": "Quillion team",
+  "group": "Gaming",
+  "class": "QuillionCs2.Cs2Plugin",
+  "api": 1,
+  "min": "3.5.0",
+  "pages": [ { "id": "Cs2Config", "tab": "CS2 config", "icon": "\uE713", "title": "CS2 config", "sub": "Settings for more FPS and less delay, in a file CS2 runs itself." } ]
+}

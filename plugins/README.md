@@ -101,6 +101,8 @@ Your `.qln` is in `dist-plugins\`. In Quillion, turn on *Allow my own plugins* o
 | --- | --- |
 | Get apps, Faster apps, Launcher, Planner | Apps |
 | Ping, Game colors, Lyrics, Crosshair, Potato mode | Gaming |
+| Aim ready, Aim lab, Fortnite comp, CS2 config, Roblox FPS, FiveM fix | Gaming |
+| Shader cleaner, Game mode+, Session stats, Server picker | Gaming |
 
 They use `shared/Kit.cs` with the same helper names as inside Quillion, and may use the inside of Quillion
 because they are built from this repository.

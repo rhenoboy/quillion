@@ -1,0 +1,12 @@
+{
+  "id": "aimready",
+  "name": "Aim ready",
+  "version": "1.0.0",
+  "about": "Mouse acceleration off, Windows pointer speed 1:1, and a test of how fast your mouse reports.",
+  "by": "Quillion team",
+  "group": "Gaming",
+  "class": "QuillionAimReady.AimReadyPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "pages": [ { "id": "AimReady", "tab": "Aim ready", "icon": "\uE962", "title": "Aim ready", "sub": "Your mouse set up the way games want it." } ]
+}

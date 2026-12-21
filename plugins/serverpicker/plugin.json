@@ -1,0 +1,12 @@
+{
+  "id": "serverpicker",
+  "name": "Server picker",
+  "version": "1.0.0",
+  "about": "Measures your ping to the CS2 data centres and sets CS2 to only find matches on servers with good ping.",
+  "by": "Quillion team",
+  "group": "Gaming",
+  "class": "QuillionServers.ServersPlugin",
+  "api": 1,
+  "min": "3.5.0",
+  "pages": [ { "id": "ServerPicker", "tab": "Server picker", "icon": "\uE968", "title": "Server picker", "sub": "Which game servers are close to you." } ]
+}
