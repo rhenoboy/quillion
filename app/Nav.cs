@@ -40,6 +40,33 @@ namespace Pulse
         string curGroup, curPage = "Dashboard";
         readonly Dictionary<string, string> lastPage = new Dictionary<string, string>();
         readonly Dictionary<string, RadioButton> tabButtons = new Dictionary<string, RadioButton>();
+        bool tabScrollReady;
+
+        /// With many tabs (plugins) the row is wider than the window: it scrolls with the mouse wheel and the arrows.
+        void TabScrollSetup()
+        {
+            if (tabScrollReady) return; tabScrollReady = true;
+            var sv = E<ScrollViewer>("TabScroll"); Button left = E<Button>("TabLeft"), right = E<Button>("TabRight");
+            Action arrows = () =>
+            {
+                bool more = sv.ScrollableWidth > 1;
+                left.Visibility = more ? Visibility.Visible : Visibility.Collapsed; right.Visibility = left.Visibility;
+                left.IsEnabled = sv.HorizontalOffset > 1; right.IsEnabled = sv.HorizontalOffset < sv.ScrollableWidth - 1;
+            };
+            sv.ScrollChanged += (s, e) => arrows();
+            sv.SizeChanged += (s, e) => arrows();
+            sv.PreviewMouseWheel += (s, e) => { if (sv.ScrollableWidth <= 1) return; sv.ScrollToHorizontalOffset(sv.HorizontalOffset - e.Delta); e.Handled = true; };
+            left.Click += (s, e) => sv.ScrollToHorizontalOffset(sv.HorizontalOffset - Math.Max(120, sv.ViewportWidth * 0.6));
+            right.Click += (s, e) => sv.ScrollToHorizontalOffset(sv.HorizontalOffset + Math.Max(120, sv.ViewportWidth * 0.6));
+        }
+        /// The open tab is always fully in view.
+        void TabIntoView(RadioButton tb)
+        {
+            var sv = E<ScrollViewer>("TabScroll"); if (sv == null || tb == null || tb.ActualWidth <= 0) return;
+            double x = tb.TranslatePoint(new Point(0, 0), E<StackPanel>("TabRow")).X;
+            if (x < sv.HorizontalOffset) sv.ScrollToHorizontalOffset(Math.Max(0, x - 24));
+            else if (x + tb.ActualWidth > sv.HorizontalOffset + sv.ViewportWidth) sv.ScrollToHorizontalOffset(x + tb.ActualWidth - sv.ViewportWidth + 24);
+        }
         bool syncingNav;
         int pageDir; // -1 / +1 = sideways between sub-tabs, 0 = new category
 
@@ -79,7 +106,7 @@ namespace Pulse
                 int shown = g.Skip(1).Count(Pages.Contains);
                 bool newStrip = curGroup != g[0] || shown > 1 && !tabButtons.ContainsKey(page);
                 curGroup = g[0];
-                var strip = E<Border>("SubTabs");
+                var strip = E<Border>("SubTabs"); TabScrollSetup();
                 if (newStrip)
                 {
                     var row = E<StackPanel>("TabRow");
@@ -113,6 +140,7 @@ namespace Pulse
         {
             RadioButton tb;
             if (!tabButtons.TryGetValue(page, out tb) || tb.ActualWidth <= 0) return;
+            TabIntoView(tb);
             var pill = E<Border>("TabPill");
             var tt = (TranslateTransform)pill.RenderTransform;
             double x = tb.TranslatePoint(new Point(0, 0), E<StackPanel>("TabRow")).X;

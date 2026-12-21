@@ -728,11 +728,19 @@
           <Grid x:Name="PageHost" Grid.Row="1">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
             <Border x:Name="SubTabs" Grid.Row="0" Margin="36,6,36,12" HorizontalAlignment="Left" Padding="4" CornerRadius="13" Background="{DynamicResource TabBg}" BorderBrush="{DynamicResource TabLine}" BorderThickness="1" Visibility="Collapsed">
+              <!-- many tabs (plugins): the row scrolls with the mouse wheel and the arrows, and the open tab stays in view -->
               <Grid>
-                <Border x:Name="TabPill" HorizontalAlignment="Left" CornerRadius="9" Background="{DynamicResource TabPillBg}" BorderBrush="{DynamicResource TabPillLine}" BorderThickness="1">
-                  <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
-                </Border>
-                <StackPanel x:Name="TabRow" Orientation="Horizontal"/>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Button x:Name="TabLeft" Grid.Column="0" Style="{StaticResource Quiet}" Padding="8,0" Margin="0,0,2,0" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Content="&#xE76B;" ToolTip="More tabs" AutomationProperties.Name="Scroll tabs left" Visibility="Collapsed"/>
+                <ScrollViewer x:Name="TabScroll" Grid.Column="1" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False" CanContentScroll="False">
+                  <Grid>
+                    <Border x:Name="TabPill" HorizontalAlignment="Left" CornerRadius="9" Background="{DynamicResource TabPillBg}" BorderBrush="{DynamicResource TabPillLine}" BorderThickness="1">
+                      <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
+                    </Border>
+                    <StackPanel x:Name="TabRow" Orientation="Horizontal"/>
+                  </Grid>
+                </ScrollViewer>
+                <Button x:Name="TabRight" Grid.Column="2" Style="{StaticResource Quiet}" Padding="8,0" Margin="2,0,0,0" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Content="&#xE76C;" ToolTip="More tabs" AutomationProperties.Name="Scroll tabs right" Visibility="Collapsed"/>
               </Grid>
             </Border>
 

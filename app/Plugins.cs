@@ -688,6 +688,21 @@ namespace Pulse
                 }
                 var x1 = plugs[one.Id]; try { x1.Test(ok); } catch (Exception ex) { ok("plugins: " + one.Name + " test: " + ex.Message, false); }
             }
+            // with every plugin the Gaming tabs are wider than the window: the row scrolls, and the open tab is in view
+            {
+                var gaming = GroupOf("Game").Skip(1).Where(Pages.Contains).ToList();
+                if (gaming.Count > 8)
+                {
+                    E<RadioButton>("NavGame").IsChecked = true; wait(0.5); Shot("tabs_start");
+                    var sv = E<ScrollViewer>("TabScroll");
+                    ok("tabs: many tabs scroll, with arrows", sv.ScrollableWidth > 1 && E<Button>("TabRight").Visibility == Visibility.Visible && E<Button>("TabLeft").IsEnabled == false);
+                    string last = gaming[gaming.Count - 1]; E<RadioButton>("Nav" + last).IsChecked = true; wait(0.6);
+                    RadioButton tb; bool seen = tabButtons.TryGetValue(last, out tb) && tb.TranslatePoint(new Point(tb.ActualWidth, 0), sv).X <= sv.ViewportWidth + 1 && tb.TranslatePoint(new Point(0, 0), sv).X >= -1;
+                    ok("tabs: the last tab opens and is in view", curPage == last && seen); Shot("tabs_many");
+                    E<Button>("TabLeft").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); wait(0.3);
+                    ok("tabs: the left arrow scrolls back", sv.HorizontalOffset < sv.ScrollableWidth - 1);
+                }
+            }
             foreach (var id in plugs.Keys.ToList()) PlugRemove(id);
             foreach (var id in plugFiles.Keys.ToList()) Settings.SetMem("plugGone." + id, null);
             isAdmin = realAdmin;
