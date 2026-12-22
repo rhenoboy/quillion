@@ -746,8 +746,17 @@
 
             <!-- ============ DASHBOARD ============ -->
             <ScrollViewer x:Name="PageDashboard" VerticalScrollBarVisibility="Auto">
-              <StackPanel Margin="36,0,36,28">
-                <Grid>
+              <StackPanel x:Name="HomeStack" Margin="36,0,36,28">
+                <!-- the Home blocks (HbHello, HbHealth, HbGraph, HbTiles, HbReco, HomeYou, HbPc, HomeMusic) are moved and hidden by HomeBlocks.cs -->
+                <Grid x:Name="HbHello" Margin="0,0,0,24">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock x:Name="HelloLine" Text="" Style="{StaticResource H1}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="HelloDate" Text="" Style="{StaticResource Sub}" Margin="0,4,0,0"/>
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" x:Name="HelloClock" VerticalAlignment="Center" Margin="24,0,0,0" FontFamily="{DynamicResource HeadFont}" FontSize="40" FontWeight="SemiBold" Foreground="{DynamicResource Text}"/>
+                </Grid>
+                <Grid x:Name="HbHealth">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <StackPanel>
                     <TextBlock x:Name="HealthHint" Text="Checking your PC" Style="{StaticResource H1}" TextWrapping="Wrap"/>
@@ -767,14 +776,14 @@
                 </Grid>
 
                 <!-- how busy the processor is, live: nervous when the PC works hard, calm when it is not -->
-                <Grid Height="140" Margin="-36,22,-36,0">
+                <Grid x:Name="HbGraph" Height="140" Margin="-36,22,-36,0">
                   <TextBlock Text="How busy your processor is, last two minutes" Style="{StaticResource Small}" Foreground="{DynamicResource Muted}" Margin="36,0,0,0" VerticalAlignment="Top" IsHitTestVisible="False"/>
                   <Canvas x:Name="CpuCanvas" ClipToBounds="True" Margin="0,22,0,0">
                     <Polyline x:Name="CpuLine" Stroke="{DynamicResource Accent}" StrokeThickness="2.2" StrokeLineJoin="Round"/>
                   </Canvas>
                 </Grid>
 
-                <UniformGrid Columns="4" Margin="0,18,-28,0">
+                <UniformGrid x:Name="HbTiles" Columns="4" Margin="0,18,-28,0">
                   <StackPanel Margin="0,0,28,0">
                     <TextBlock Text="Processor" Style="{StaticResource Small}"/>
                     <TextBlock x:Name="CpuVal" Text="--" FontSize="30" FontWeight="SemiBold" FontFamily="{DynamicResource HeadFont}" Foreground="{DynamicResource Text}" Margin="0,2,0,8"/>
@@ -817,14 +826,17 @@
                   </StackPanel>
                 </UniformGrid>
 
-                <Grid Margin="0,40,0,0">
+                <Grid x:Name="HbCols" Margin="0,40,0,0">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="1.55*"/><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                  <StackPanel>
-                    <TextBlock Text="What you can do" Style="{StaticResource H2}" Margin="0,0,0,8"/>
-                    <StackPanel x:Name="RecoList"/>
+                  <StackPanel x:Name="HbLeft">
+                    <StackPanel x:Name="HbReco">
+                      <TextBlock Text="What you can do" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                      <StackPanel x:Name="RecoList"/>
+                    </StackPanel>
                     <Grid x:Name="HomeYou" Margin="0,36,0,0"/>
                   </StackPanel>
-                  <StackPanel Grid.Column="2">
+                  <StackPanel x:Name="HbRight" Grid.Column="2">
+                    <StackPanel x:Name="HbPc">
                     <TextBlock Text="This PC" Style="{StaticResource H2}" Margin="0,0,0,12"/>
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -842,6 +854,7 @@
                       <TextBlock Grid.Row="5" Text="Uptime" Style="{StaticResource Label}"/>
                       <TextBlock Grid.Row="5" Grid.Column="1" x:Name="InfoUptime" Text="..." Style="{StaticResource Value}"/>
                     </Grid>
+                    </StackPanel>
                     <StackPanel x:Name="HomeMusic" Margin="0,36,0,0"/>
                   </StackPanel>
                 </Grid>
@@ -1789,6 +1802,26 @@
                       <TextBlock Grid.Column="2" x:Name="HoverStrengthVal" Foreground="{DynamicResource SubText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                     </Grid>
                   </StackPanel>
+                </Border>
+
+                <!-- home blocks and intro (HomeBlocks.cs) -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                  <StackPanel>
+                    <TextBlock Text="Home blocks" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="Move the blocks of the Home page up or down, or hide them." Style="{StaticResource Small}" Margin="0,2,0,12"/>
+                    <StackPanel x:Name="HbRows"/>
+                    <Button x:Name="HbReset" Style="{StaticResource Ghost}" Content="Back to normal" HorizontalAlignment="Left" Margin="0,12,0,0" Padding="14,7"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="18,14">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Show the intro when Quillion starts" FontSize="14" FontWeight="SemiBold"/>
+                      <TextBlock Text="A short welcome when the app opens." Style="{StaticResource Small}" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <ToggleButton Grid.Column="1" x:Name="HbIntroToggle" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
+                  </Grid>
                 </Border>
 
                 <!-- motion -->

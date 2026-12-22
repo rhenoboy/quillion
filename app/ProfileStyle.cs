@@ -363,7 +363,7 @@ namespace Pulse
         {
             var s = PfStyle.Mine; var c = Theme.C(PfColor); var box = E<Grid>("SideDeco"); if (box == null) return; HomeCard();
             box.Children.Clear(); var d = PfDeco(s.Deco, 38, c, false); if (d != null) box.Children.Add(d);
-            var card = E<Border>("ProfileCard"); var plate = layoutMode == "Sidebar" ? PfPlate(s.Plate, c, PfSecond(s, c)) : null;
+            var card = E<Border>("ProfileCard"); var plate = (layoutMode == "Sidebar" || layoutMode == "Right") ? PfPlate(s.Plate, c, PfSecond(s, c)) : null;
             if (plate != null) card.Background = plate; else card.SetResourceReference(Border.BackgroundProperty, "Inset");
             var n = E<TextBlock>("SideName"); PfDressName(n, s, c); var sub = E<TextBlock>("SideSub"); n.MaxWidth = sub.MaxWidth = plate != null && s.Plate != "duo" ? 98 : 150; // the drawing on the right stays free
             if (plate != null) { if (s.Name == "" || s.Name == "outline" || Theme.IsLight(Theme.Look)) n.Foreground = Brushes.White; sub.Foreground = Solid(Theme.C("#C4CBD4")); } else Themed(sub, TextBlock.ForegroundProperty, "Muted");

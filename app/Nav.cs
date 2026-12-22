@@ -82,7 +82,7 @@ namespace Pulse
                 navLabels[rb] = (string)rb.Content;
                 rb.Checked += (s, e) =>
                 {
-                    if (layoutMode == "Top") ApplyNavLabels();
+                    if (layoutMode == "Top" || layoutMode == "Bottom") ApplyNavLabels();
                     if (syncingNav) return;
                     string target;
                     if (!lastPage.TryGetValue(grp[0], out target) || !Pages.Contains(target)) target = grp.Skip(1).FirstOrDefault(Pages.Contains) ?? "Plugins"; // a page of a plugin that is not there is skipped

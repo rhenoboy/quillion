@@ -360,14 +360,42 @@ namespace Pulse
             try
             {
                 string from = File.Exists(file) && new FileInfo(file).Length > 0 ? file : file + ".bak"; // the copy of the time before, if the PC stopped while saving
-                if (!File.Exists(from)) return;
-                foreach (var line in File.ReadAllLines(from))
-                {
-                    int i = line.IndexOf('=');
-                    if (i > 0) data[line.Substring(0, i)] = line.Substring(i + 1);
-                }
+                Existed = File.Exists(file) || File.Exists(file + ".bak");
+                if (File.Exists(from))
+                    foreach (var line in File.ReadAllLines(from))
+                    {
+                        int i = line.IndexOf('=');
+                        if (i > 0) data[line.Substring(0, i)] = line.Substring(i + 1);
+                    }
+                // everyone who already has a settings file never sees the first run flow ("0" = a new person who stopped in the middle of it)
+                if (Existed && Get("setupDone") != "1" && Get("setupDone") != "0") { SetMem("setupDone", "1"); } // in memory only: nothing is written at start (Existed keeps it true next time)
             }
             catch { }
+        }
+        /// True when settings.ini existed when the app started (set by Load).
+        public static bool Existed;
+        /// For tests: takes a copy of the whole state (values, file, Existed) and empties it, so Load can run on a temp folder.
+        public static object TestIsolate()
+        {
+            lock (data)
+            {
+                var copy = new Dictionary<string, string>(data);
+                data.Clear();
+                var s = new object[] { copy, file, Existed };
+                Existed = false;
+                return s;
+            }
+        }
+        /// For tests: puts back what TestIsolate took.
+        public static void TestRestore(object saved)
+        {
+            var s = (object[])saved;
+            lock (data)
+            {
+                data.Clear();
+                foreach (var kv in (Dictionary<string, string>)s[0]) data[kv.Key] = kv.Value;
+                file = (string)s[1]; Existed = (bool)s[2];
+            }
         }
         public static string Get(string key) { string v; lock (data) return data.TryGetValue(key, out v) ? v : null; } // installers and other work on their own thread use this too
         public static List<string> Keys(string start) { lock (data) return data.Keys.Where(k => k.StartsWith(start, StringComparison.Ordinal)).ToList(); }

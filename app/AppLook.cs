@@ -89,12 +89,20 @@ namespace Pulse
         // ------------------------------------------------------------ layout
         readonly Dictionary<RadioButton, string> navLabels = new Dictionary<RadioButton, string>();
         string layoutMode = "Sidebar";
+        static readonly string[] LayoutModes = { "Sidebar", "Compact", "Top", "Bottom", "Right" };
 
         void ApplyLayout()
         {
             string mode = S("layout", "Sidebar");
+            if (Array.IndexOf(LayoutModes, mode) < 0) mode = "Sidebar"; // an unknown value is the Sidebar
             layoutMode = mode;
-            bool top = mode == "Top", compact = mode == "Compact";
+            bool top = mode == "Top", bottom = mode == "Bottom", bar = top || bottom, compact = mode == "Compact", right = mode == "Right";
+            var frame = E<Grid>("Frame");
+            // the bar sits under the content for Bottom, the side menu on the right for Right
+            frame.RowDefinitions[0].Height = bottom ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+            frame.RowDefinitions[1].Height = bottom ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+            frame.ColumnDefinitions[0].Width = right ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+            frame.ColumnDefinitions[1].Width = right ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
             var r = win.Resources;
             var side = E<Border>("Sidebar");
             var main = E<Grid>("MainArea");
@@ -120,12 +128,12 @@ namespace Pulse
                 main.Children.Add(cap);
             }
 
-            if (top)
+            if (bar)
             {
-                Grid.SetRow(side, 0); Grid.SetRowSpan(side, 1); Grid.SetColumn(side, 0); Grid.SetColumnSpan(side, 2);
-                side.Width = double.NaN; side.Height = 66; side.BorderThickness = new Thickness(0, 0, 0, 1);
-                Grid.SetRow(main, 1); Grid.SetRowSpan(main, 1); Grid.SetColumn(main, 0); Grid.SetColumnSpan(main, 2);
-                main.RowDefinitions[0].Height = new GridLength(18);
+                Grid.SetRow(side, bottom ? 1 : 0); Grid.SetRowSpan(side, 1); Grid.SetColumn(side, 0); Grid.SetColumnSpan(side, 2);
+                side.Width = double.NaN; side.Height = 66; side.BorderThickness = bottom ? new Thickness(0, 1, 0, 0) : new Thickness(0, 0, 0, 1);
+                Grid.SetRow(main, bottom ? 0 : 1); Grid.SetRowSpan(main, 1); Grid.SetColumn(main, 0); Grid.SetColumnSpan(main, 2);
+                main.RowDefinitions[0].Height = new GridLength(bottom ? 44 : 18); // Bottom: the window buttons stay at the top of the content
                 DockPanel.SetDock(logo, Dock.Left); logo.Margin = new Thickness(22, 0, 18, 0);
                 E<FrameworkElement>("LogoText").Visibility = Visibility.Visible;
                 E<Border>("AdminCard").Visibility = Visibility.Collapsed;
@@ -147,9 +155,9 @@ namespace Pulse
             }
             else
             {
-                Grid.SetRow(side, 0); Grid.SetRowSpan(side, 2); Grid.SetColumn(side, 0); Grid.SetColumnSpan(side, 1);
-                side.Height = double.NaN; side.Width = compact ? 84 : 248; side.BorderThickness = new Thickness(0, 0, 1, 0);
-                Grid.SetRow(main, 0); Grid.SetRowSpan(main, 2); Grid.SetColumn(main, 1); Grid.SetColumnSpan(main, 1);
+                Grid.SetRow(side, 0); Grid.SetRowSpan(side, 2); Grid.SetColumn(side, right ? 1 : 0); Grid.SetColumnSpan(side, 1);
+                side.Height = double.NaN; side.Width = compact ? 84 : 248; side.BorderThickness = right ? new Thickness(1, 0, 0, 0) : new Thickness(0, 0, 1, 0);
+                Grid.SetRow(main, 0); Grid.SetRowSpan(main, 2); Grid.SetColumn(main, right ? 0 : 1); Grid.SetColumnSpan(main, 1);
                 main.RowDefinitions[0].Height = new GridLength(44);
                 DockPanel.SetDock(logo, Dock.Top); logo.Margin = compact ? new Thickness(22, 22, 0, 22) : new Thickness(24, 22, 0, 22);
                 E<FrameworkElement>("LogoText").Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
@@ -170,7 +178,7 @@ namespace Pulse
                 r["IndVis"] = Visibility.Visible;
             }
             foreach (var n in new[] { "MenuLabel1", "MenuLabel2" })
-                E<FrameworkElement>(n).Visibility = (top || compact) ? Visibility.Collapsed : Visibility.Visible;
+                E<FrameworkElement>(n).Visibility = (bar || compact) ? Visibility.Collapsed : Visibility.Visible;
             ApplyNavLabels();
             PfSide(); // the nameplate only fits in the wide menu
         }
@@ -194,14 +202,15 @@ namespace Pulse
         {
             foreach (var kv in navLabels)
             {
-                bool show = layoutMode == "Sidebar" || (layoutMode == "Top" && kv.Key.IsChecked == true);
+                bool show = layoutMode == "Sidebar" || layoutMode == "Right" || ((layoutMode == "Top" || layoutMode == "Bottom") && kv.Key.IsChecked == true);
                 kv.Key.Content = show ? kv.Value : null;
                 kv.Key.ToolTip = kv.Value;
             }
         }
 
         // ------------------------------------------------------------ page motion
-        bool Motion { get { return (!selfTest || stress) && S("anim", "1") == "1"; } }
+        internal bool motionForTest; // only the intro test switches it on
+        bool Motion { get { return (!selfTest || stress || motionForTest) && S("anim", "1") == "1"; } }
 
         /// Page switch: the cards slide in one after another (a short cascade), then the animations let go.
         void AnimatePage(FrameworkElement page)
@@ -551,7 +560,7 @@ namespace Pulse
             // ---- layouts
             var layouts = E<WrapPanel>("LayoutList");
             layouts.Children.Clear();
-            foreach (var lay in new[] { new[] { "Sidebar", "Sidebar", "Full menu on the left" }, new[] { "Compact", "Compact", "Icons only - more room" }, new[] { "Top", "Top bar", "Menu along the top" } })
+            foreach (var lay in new[] { new[] { "Sidebar", "Sidebar", "Full menu on the left" }, new[] { "Compact", "Compact", "Icons only - more room" }, new[] { "Top", "Top bar", "Menu along the top" }, new[] { "Bottom", "Bottom bar", "Menu along the bottom" }, new[] { "Right", "Right side", "Full menu on the right" } })
             {
                 string key = lay[0];
                 var sp = new StackPanel { Width = 150 };
@@ -649,11 +658,14 @@ namespace Pulse
             g.Children.Add(new Border { Background = CB(Theme.C("#12FFFFFF")), CornerRadius = new CornerRadius(8) });
             var bar = new Border { Background = CB(Theme.A(a1, 0x50)), CornerRadius = new CornerRadius(8, 0, 0, 8) };
             if (mode == "Top") { bar.Height = 16; bar.VerticalAlignment = VerticalAlignment.Top; bar.CornerRadius = new CornerRadius(8, 8, 0, 0); }
+            else if (mode == "Bottom") { bar.Height = 16; bar.VerticalAlignment = VerticalAlignment.Bottom; bar.CornerRadius = new CornerRadius(0, 0, 8, 8); }
+            else if (mode == "Right") { bar.Width = 40; bar.HorizontalAlignment = HorizontalAlignment.Right; bar.CornerRadius = new CornerRadius(0, 8, 8, 0); }
             else { bar.Width = mode == "Compact" ? 14 : 40; bar.HorizontalAlignment = HorizontalAlignment.Left; }
             g.Children.Add(bar);
-            double left = mode == "Top" ? 10 : mode == "Compact" ? 22 : 48, top = mode == "Top" ? 24 : 10;
-            g.Children.Add(new Border { Margin = new Thickness(left, top, 10, 84 - top - 28), Background = CB(Theme.C("#22FFFFFF")), CornerRadius = new CornerRadius(4) });
-            g.Children.Add(new Border { Margin = new Thickness(left, top + 34, 10, 8), Background = CB(Theme.C("#18FFFFFF")), CornerRadius = new CornerRadius(4) });
+            double left = mode == "Top" || mode == "Bottom" || mode == "Right" ? 10 : mode == "Compact" ? 22 : 48, top = mode == "Top" ? 24 : 10;
+            double right = mode == "Right" ? 48 : 10, low = mode == "Bottom" ? 24 : 8; // room left under the cards
+            g.Children.Add(new Border { Margin = new Thickness(left, top, right, 84 - top - 28), Background = CB(Theme.C("#22FFFFFF")), CornerRadius = new CornerRadius(4) });
+            g.Children.Add(new Border { Margin = new Thickness(left, top + 34, right, low), Background = CB(Theme.C("#18FFFFFF")), CornerRadius = new CornerRadius(4) });
             return g;
         }
 

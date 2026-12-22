@@ -1,9 +1,10 @@
-<!-- no ping -->
 <!-- not latest -->
-### 🔧 Fixed
-- **Many plugins, all in reach:** with a lot of plugins the tabs at the top went off the screen, and you could not get to the last ones. Now you can scroll them with the mouse wheel or the arrows on both sides
-- The tab you open is always fully in view
-- **Undo gives back what you had:** switch a tweak off and your own old setting returns, not only the Windows default. This works for tweaks you switch on from this version
-- Plugins that could not be saved during the move are tried again at the next start
-- "Restart Quillion" on the Plugins page goes away after any restart
-- The installer has the same calm look as the app
+### ✨ New: this is Quillion V2
+- **It says hello:** Home greets you by name, with the date and a clock that ticks. You can switch it off in Settings
+- **A calm intro:** when Quillion starts, the app zooms in smoothly. Click or press Escape to skip it. Switch it off in Settings > "Show the intro when Quillion starts". It never plays when animations are off
+- **Your Home, your order:** move the blocks of the Home page up or down, or hide the ones you do not need. Settings > Home blocks. "Back to normal" puts it all back
+- **The menu where you want it:** next to Sidebar, Compact and Top bar there are now **Bottom bar** and **Right side**
+- **Build your own app (new users):** the very first time you start Quillion you choose the menu place, your colour and your name. If you already use Quillion you will not see this, and all your settings stay
+### 🔧 Good to know
+- Everything else works as before, and your plugins keep working
+- This version is for testing first. If something looks wrong, tell us in the Discord

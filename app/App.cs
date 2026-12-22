@@ -26,8 +26,8 @@ using IOPath = System.IO.Path;
 [assembly: AssemblyCompany("Quillion contributors")]
 [assembly: AssemblyProduct("Quillion")]
 [assembly: AssemblyCopyright("Copyright (c) The Quillion contributors - MIT license")]
-[assembly: AssemblyVersion("3.5.3.0")]
-[assembly: AssemblyFileVersion("3.5.3.0")]
+[assembly: AssemblyVersion("4.0.0.0")]
+[assembly: AssemblyFileVersion("4.0.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace Pulse
@@ -35,7 +35,7 @@ namespace Pulse
     public partial class PulseApp
     {
         const string AppName = "Quillion";
-        const string Version = "3.5.3";
+        const string Version = "4.0.0";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static readonly List<string> Pages = new List<string> { "Dashboard", "Game", "Overlay", "Plugins", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
 
@@ -228,7 +228,7 @@ namespace Pulse
             try { if (!Directory.Exists(logDir) && Directory.Exists(oldDir)) Directory.Move(oldDir, logDir); } catch { }
             try { Directory.CreateDirectory(logDir); } catch { }
             logFile = IOPath.Combine(logDir, "activity.log");
-            Settings.Load(logDir);
+            Settings.Load(profileTest ? IOPath.GetFullPath(args[1]) : logDir); // the profile test is a new person: it never reads the settings of the person at this PC
             if (profileTest) TestDefaults(args[1]); // the test never writes in the log or music history of the person at this PC
             Settings.Test = selfTest || args.Length > 0 && (args[0] == "--ramtest" || args[0] == "--stresstest");
             string testLook = selfTest ? Environment.GetEnvironmentVariable("QUILLION_LOOK") : null; // "Solid,Ocean,Sidebar", in memory only
@@ -278,7 +278,17 @@ namespace Pulse
             if (teamTest) { TeamTest(args[1], args[2]); return 0; }
             if (selfTest) { RunSelfTest(); return 0; }
 
-            win.ContentRendered += (s, e) => { if (!started) { started = true; Initialize(); } };
+            // the first run flow shows at once. The intro puts its layer there at once too, but its words wait for the startup load, so they never stand still halfway
+            win.ContentRendered += (s, e) =>
+            {
+                if (started) return;
+                started = true;
+                win.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(Initialize));
+                if (!Settings.Test) // no test mode (--ramtest, --stresstest ...) ever sees the flow or the intro
+                {
+                    if (FirstRunNeeded()) ShowFirstRun(delegate { FirstRunDone(); StartIntro(); }); else StartIntro(true);
+                }
+            };
             if (args.Length > 1 && args[0] == "--ramtest") RamTest(args[1]);
             if (args.Length > 1 && args[0] == "--stresstest") StressTest(args[1], args.Length > 2 ? int.Parse(args[2]) : 120, args.Length > 3);
             app.Run(win);

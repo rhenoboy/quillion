@@ -629,6 +629,10 @@ namespace Pulse
                     win.Width = 1260; go("Dashboard"); wait(60); Shot("demo_Home");
                     foreach (var p in new[] { "Performance", "Memory", "Cleanup", "Game", "Overlay", "Settings", "Profile", "Discord" }) { go(p); Shot("demo_" + p); }
                 }
+                // V2: menu positions + first run, the new Home, the intro. A method that throws is reported, never hidden.
+                try { LayoutTests(); rep.Append(layoutTestReport); } catch (Exception ex) { rep.AppendLine("FAIL LayoutTests crashed: " + ex.Message); }
+                try { HomeTests(); rep.Append(homeTestReport); } catch (Exception ex) { rep.AppendLine("FAIL HomeTests crashed: " + ex.Message); }
+                try { IntroTests(); rep.Append(introTestReport); } catch (Exception ex) { rep.AppendLine("FAIL IntroTests crashed: " + ex.Message); }
             }
             catch (Exception ex) { rep.AppendLine("FAIL " + ex); }
             ok("no errors in the window", uiErrors == 0);

@@ -25,11 +25,13 @@ namespace Pulse
             if (box.RowDefinitions.Count == 0) for (int i = 0; i < 2; i++) box.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             box.Children.Add(open); box.Children.Add(homeChat);
             HomeFit(box.ActualWidth);
+            HbWire(); HbApply();
             HomeCard(); HomeChat(); HomeMusicBuild();
         }
 
         void HomeLeave()
         {
+            HelloStop();
             if (homeCard == null) return;
             if (pfCard == null) { PfGifStop(); pfGifBrush = null; pfBannerImg = null; }
             homeCard = null; homeChat = null; hmBox = null;
@@ -59,7 +61,7 @@ namespace Pulse
         void HomeMusicBuild()
         {
             var to = E<StackPanel>("HomeMusic"); to.Children.Clear();
-            if (Settings.Get("homeMusic") == "0") return;
+            if (Settings.Get("homeMusic") == "0" || !HbOn("music")) return;
             var head = TwoSides(TeamText("Spotify", "H2"), TeamButton("Open", "Quiet", b => E<RadioButton>("NavMusic").IsChecked = true)); head.Margin = new Thickness(0, 0, 0, 12); to.Children.Add(head);
             hmBox = new Border { Style = (Style)win.FindResource("Card") }; to.Children.Add(hmBox);
             var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); g.ColumnDefinitions.Add(new ColumnDefinition());
