@@ -14,7 +14,7 @@ namespace Pulse
 {
     public partial class PulseApp
     {
-        /// Four screens on the cover layer: Welcome, menu place, colour, name. Skip ends it with the defaults. Escape goes one step back (on the first step it is Skip).
+        /// Five screens on the cover layer: Welcome, menu place, colour, Christmas, name. Skip ends it with the defaults. Escape goes one step back (on the first step it is Skip).
         /// done() is called once, also when the layer could not be shown.
         void ShowFirstRun(Action done)
         {
@@ -24,7 +24,7 @@ namespace Pulse
 
             var appRoot = ovRoot as FrameworkElement;
             string layout0 = Settings.Get("layout"), accent0 = Settings.Get("accent");
-            string layoutPick = S("layout", "Sidebar"), accentPick = S("accent", "Sky"), nameText = "";
+            string layoutPick = S("layout", "Sidebar"), accentPick = S("accent", "Sky"), nameText = HelloName(), xOn0 = Settings.Get("xmasOn"), xStyle0 = Settings.Get("xmasStyle"), xmasPick = XmasOn ? S("xmasStyle", "classic") : "off"; bool desk0 = XmasCfg.Load(XmasDir).On, known = Settings.Get("setupDone") == "1";
             int step = 0;
             bool finished = false;
             KeyEventHandler keyH = null;
@@ -67,14 +67,14 @@ namespace Pulse
             {
                 for (int i = 0; i < tiles.Count; i++)
                 {
-                    bool on = tileKeys[i] == layoutPick || (step == 2 && string.Equals(tileKeys[i], accentPick, StringComparison.OrdinalIgnoreCase));
+                    bool on = step == 1 ? tileKeys[i] == layoutPick : step == 3 ? tileKeys[i] == xmasPick : string.Equals(tileKeys[i], accentPick, StringComparison.OrdinalIgnoreCase);
                     tiles[i].SetResourceReference(Control.BorderBrushProperty, on ? "Accent" : "GhostBorder");
                 }
             };
 
             Action advance = delegate
             {
-                if (step < 3) { step++; render(); }
+                if (step < 4) { step++; render(); }
                 else finish(false);
             };
             nameBox.KeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Enter) { e.Handled = true; advance(); } };
@@ -82,14 +82,14 @@ namespace Pulse
             render = delegate
             {
                 body.Children.Clear(); tiles.Clear(); tileKeys.Clear();
-                stepLine.Text = "Step " + (step + 1) + " of 4";
+                stepLine.Text = "Step " + (step + 1) + " of 5";
                 back.Visibility = step == 0 ? Visibility.Collapsed : Visibility.Visible;
-                next.Content = step == 3 ? "Finish" : "Next";
-                AutomationProperties.SetName(next, step == 3 ? "Finish" : "Next");
+                next.Content = step == 4 ? "Finish" : "Next";
+                AutomationProperties.SetName(next, step == 4 ? "Finish" : "Next");
                 if (step == 0)
                 {
-                    title.Text = "Welcome to Quillion.";
-                    sub.Text = "Let us build your app.";
+                    title.Text = known ? "Make Quillion yours." : "Welcome to Quillion.";
+                    sub.Text = known ? "A few quick choices. What you had is filled in already, and Skip changes nothing." : "Let us build your app.";
                     sub.Margin = new Thickness(0, 8, 0, 0);
                 }
                 else
@@ -140,6 +140,27 @@ namespace Pulse
                             tiles.Add(tile); tileKeys.Add(key); body.Children.Add(tile);
                         }
                     }
+                    else if (step == 3)
+                    {
+                        title.Text = "A little Christmas?";
+                        sub.Text = "Switch it on or off at any time in Settings.";
+                        Action<string, StackPanel, string> add = delegate(string key, StackPanel sp, string label)
+                        {
+                            var tile = Tile(sp, false, label, delegate
+                            {
+                                xmasPick = key;
+                                if (key == "off") Settings.Set("xmasOn", "0"); else { Settings.Set("xmasOn", "1"); Settings.Set("xmasStyle", key); }
+                                try { ApplyLook(); } catch { }
+                                mark();
+                            });
+                            AutomationProperties.SetName(tile, "Christmas " + label);
+                            tiles.Add(tile); tileKeys.Add(key); body.Children.Add(tile);
+                        };
+                        var none = new StackPanel { Width = 150, Height = 70 }; none.Children.Add(T("No Christmas", 14, true, "Text")); var no = T("Quillion as you know it", 12, false, "SubText"); no.Margin = new Thickness(0, 3, 0, 0); no.TextWrapping = TextWrapping.Wrap; none.Children.Add(no);
+                        add("off", none, "No Christmas");
+                        foreach (var st in XmasStyle.All) { var sp = new StackPanel { Width = 150, Height = 70 }; sp.Children.Add(new XmasDecor(st, true) { Width = 150, Height = 44, Margin = new Thickness(0, 0, 0, 7) }); sp.Children.Add(T(st.Name, 13.5, true, "Text")); add(st.Id, sp, st.Name); }
+                        var desk = XmasRow("Also on my whole screen", "Snow, lights and a snow plough on your taskbar. Your mouse goes right through it.", XmasCfg.Load(XmasDir).On, delegate(bool on) { XmasCfg.Set(XmasDir, "on", on ? "1" : "0"); if (on) XmasStart(); }, 12); desk.Width = 540; body.Children.Add(desk);
+                    }
                     else
                     {
                         title.Text = "What should we call you?";
@@ -150,7 +171,7 @@ namespace Pulse
                 }
                 mark();
                 if (Motion) col.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, new Duration(TimeSpan.FromMilliseconds(240))));
-                var focusThis = step == 3 ? (UIElement)nameBox : next;
+                var focusThis = step == 4 ? (UIElement)nameBox : next;
                 win.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(delegate { try { focusThis.Focus(); } catch { } }));
             };
 
@@ -164,6 +185,7 @@ namespace Pulse
                     if (useDefaults)
                     {
                         Settings.Set("layout", layout0); Settings.Set("accent", accent0);
+                        Settings.Set("xmasOn", xOn0); Settings.Set("xmasStyle", xStyle0); XmasCfg.Set(XmasDir, "on", desk0 ? "1" : "0");
                         ApplyLayout(); ApplyLook();
                     }
                     else

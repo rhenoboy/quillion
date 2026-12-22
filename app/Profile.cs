@@ -632,6 +632,7 @@ namespace Pulse
                 // V2: menu positions + first run, the new Home, the intro. A method that throws is reported, never hidden.
                 try { LayoutTests(); rep.Append(layoutTestReport); } catch (Exception ex) { rep.AppendLine("FAIL LayoutTests crashed: " + ex.Message); }
                 try { HomeTests(); rep.Append(homeTestReport); } catch (Exception ex) { rep.AppendLine("FAIL HomeTests crashed: " + ex.Message); }
+                try { XmasTests(rep); } catch (Exception ex) { rep.AppendLine("FAIL XmasTests crashed: " + ex.Message); }
                 try { IntroTests(); rep.Append(introTestReport); } catch (Exception ex) { rep.AppendLine("FAIL IntroTests crashed: " + ex.Message); }
             }
             catch (Exception ex) { rep.AppendLine("FAIL " + ex); }

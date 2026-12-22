@@ -1804,6 +1804,15 @@
                   </StackPanel>
                 </Border>
 
+                <!-- Christmas (ChristmasLook.cs) -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                  <StackPanel>
+                    <TextBlock Text="Christmas" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="Lights and snow in Quillion, and on your whole screen. Everything here is off until you switch it on." Style="{StaticResource Small}" Margin="0,2,0,14" TextWrapping="Wrap"/>
+                    <StackPanel x:Name="XmasBox"/>
+                  </StackPanel>
+                </Border>
+
                 <!-- home blocks and intro (HomeBlocks.cs) -->
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                   <StackPanel>

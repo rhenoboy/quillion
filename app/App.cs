@@ -26,8 +26,8 @@ using IOPath = System.IO.Path;
 [assembly: AssemblyCompany("Quillion contributors")]
 [assembly: AssemblyProduct("Quillion")]
 [assembly: AssemblyCopyright("Copyright (c) The Quillion contributors - MIT license")]
-[assembly: AssemblyVersion("4.0.0.0")]
-[assembly: AssemblyFileVersion("4.0.0.0")]
+[assembly: AssemblyVersion("4.1.0.0")]
+[assembly: AssemblyFileVersion("4.1.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace Pulse
@@ -35,7 +35,7 @@ namespace Pulse
     public partial class PulseApp
     {
         const string AppName = "Quillion";
-        const string Version = "4.0.0";
+        const string Version = "4.1.0";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static readonly List<string> Pages = new List<string> { "Dashboard", "Game", "Overlay", "Plugins", "Music", "Discord", "Laptop", "Memory", "Cleanup", "Performance", "Startup", "Tools", "Activity", "Settings", "Chat", "Profile", "Support", "Team" };
 
@@ -85,8 +85,7 @@ namespace Pulse
         const string PlanHighCopy = "4a7c2d3b-8e5f-4b6c-ad9e-2f3a4b5c6d7e";
         const string PlanUltimateCopy = "3f6b1c2a-7d4e-4a5b-9c8d-1e2f3a4b5c6d";
 
-        [STAThread]
-        public static int Main(string[] args)
+        public static int Start(string[] args) // the first step is Program.Main in Christmas.cs
         {
             if (args.Length > 2 && args[0] == "--media") return MediaHelper.Run(args); // a moment as the desktop user, see MediaHelper.cs
             if (args.Length > 1 && args[0] == "--scantest")
@@ -284,6 +283,7 @@ namespace Pulse
                 if (started) return;
                 started = true;
                 win.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(Initialize));
+                XmasStart();
                 if (!Settings.Test) // no test mode (--ramtest, --stresstest ...) ever sees the flow or the intro
                 {
                     if (FirstRunNeeded()) ShowFirstRun(delegate { FirstRunDone(); StartIntro(); }); else StartIntro(true);

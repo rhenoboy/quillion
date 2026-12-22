@@ -126,7 +126,7 @@ namespace Pulse
                         Settings.Load(dir);
                         ok("first run: Load sees the settings.ini", Settings.Existed && Settings.Get("look") == "Solid");
                         ok("first run: an old profile is marked done in memory by Load", Settings.Get("setupDone") == "1");
-                        ok("first run: a folder with settings.ini does not need the first run", !FirstRunNeeded());
+                        ok("first run: someone who already used Quillion sees it once, after the update", FirstRunNeeded()); FirstRunDone(); ok("first run: and never again", !FirstRunNeeded());
                         ok("first run: the old file was not changed (no key added, removed or changed)", File.ReadAllText(ini) == text);
                         // (b) an empty new folder
                         string empty = Path.Combine(dir, "new"); Directory.CreateDirectory(empty);
@@ -145,7 +145,7 @@ namespace Pulse
                         File.WriteAllText(ini, "setupDone=1\r\n");
                         Settings.TestRestore(new object[] { new Dictionary<string, string>(), null, false });
                         Settings.Load(dir);
-                        ok("first run: finished stays finished", !FirstRunNeeded());
+                        FirstRunDone(); ok("first run: finished stays finished", !FirstRunNeeded());
                         // done sticks
                         Settings.TestRestore(new object[] { new Dictionary<string, string>(), null, false });
                         Settings.Load(empty);

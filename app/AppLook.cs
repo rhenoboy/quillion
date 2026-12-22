@@ -25,7 +25,7 @@ namespace Pulse
         static string AccA(byte a) { return "#" + a.ToString("X2") + Acc.Substring(1); }
 
         static string S(string key, string def) { string v = Settings.Get(key); return string.IsNullOrEmpty(v) ? def : v; }
-        static string AuraDefault { get { return S("look", "Quillion") == "Quillion" ? "0" : "1"; } } // the calm look has no light behind the mouse, unless you want it
+        static string AuraDefault { get { return LookNow == "Quillion" ? "0" : "1"; } } // the calm look has no light behind the mouse, unless you want it
         static double SD(string key, double def)
         {
             double d;
@@ -38,8 +38,9 @@ namespace Pulse
         {
             Color a1, a2;
             Theme.ResolveAccent(S("accent", "Sky"), out a1, out a2);
-            string look = S("look", "Quillion");
+            string look = LookNow;
             Theme.Apply(win.Resources, look, a1, a2, S("corners", "Rounded") == "Sharp");
+            XmasApply();
             Theme.ApplyHover(win.Resources, SD("hoverStrength", 60) / 100.0);
             ApplyGlow();
             UpdateAuraBrush();
@@ -48,7 +49,7 @@ namespace Pulse
 
         void ApplyGlow()
         {
-            string look = S("look", "Quillion");
+            string look = LookNow;
             double glow = SD("glow", 70) / 100.0;
             if (look == "Solid") glow *= 0.35; else if (!Theme.Glows(look)) glow = 0;
             SetBlob("Blob1", Theme.Acc1, 0.62 * glow);

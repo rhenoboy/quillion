@@ -25,7 +25,7 @@ namespace Pulse
             if (box.RowDefinitions.Count == 0) for (int i = 0; i < 2; i++) box.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             box.Children.Add(open); box.Children.Add(homeChat);
             HomeFit(box.ActualWidth);
-            HbWire(); HbApply();
+            HbWire(); HbApply(); if (!xmasWired) XmasCard();
             HomeCard(); HomeChat(); HomeMusicBuild();
         }
 
